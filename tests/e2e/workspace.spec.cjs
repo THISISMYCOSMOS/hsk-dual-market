@@ -225,3 +225,125 @@ test("mobile archive review and unavailable market never show a transaction rece
     await page.evaluate(() => document.body.scrollWidth <= innerWidth),
   ).toBeTruthy();
 });
+
+test("retail preorder carries the draft into a signed limit order", async ({
+  page,
+  request,
+}) => {
+  const user = localAccount();
+  await wallet(page, user);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Quote preview", exact: true }).click();
+  await page.getByRole("button", { name: "Buy", exact: true }).click();
+  await page.getByLabel("WHSK quantity").fill("123");
+  await page.getByRole("button", { name: "Conditional order", exact: true }).click();
+  const dialog = page.getByRole("region", { name: "Retail pre-order" });
+  await expect(dialog.getByLabel("Side")).toHaveValue("BUY");
+  await expect(dialog.getByLabel("Quantity (WHSK)")).toHaveValue("123");
+  await dialog.getByText("Execution settings", { exact: true }).click();
+  await expect(dialog.getByLabel("Maximum cost (USDT)")).toBeVisible();
+  await expect(dialog).not.toContainText(/[가-힣]/);
+  await dialog.getByText("Execution settings", { exact: true }).click();
+  await dialog.getByLabel("Limit price").fill("0.075");
+  await dialog.getByRole("button", { name: "Connect wallet" }).click();
+  await expect(
+    dialog.getByRole("button", { name: /Disconnect/ }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Review order" }).click();
+  await expect(dialog).toContainText("Pay at most 9.225 USDT");
+  await expect(dialog).not.toContainText(/[가-힣]/);
+  await dialog.getByRole("button", { name: "Sign & place order" }).click();
+  await expect(dialog.getByRole("status")).toContainText("Order submitted.");
+  const history = page.getByRole("region", { name: "Your conditional orders" });
+  await expect(history).toContainText("Pending");
+  await page.reload();
+  await page.getByRole("button", { name: "Conditional order", exact: true }).click();
+  await expect(history).toContainText("Buy 123 WHSK");
+  await expect(history).toContainText("Pending");
+  const orders = await (await request.get("/engine/orders")).json();
+  expect(orders.find((o) => o.order.maker === user.address)).toMatchObject({
+    status: "OPEN",
+    order: {
+      timing: "LIMIT",
+      kind: "EXACT_OUT",
+      fixedAmount: (123n * 10n ** 18n).toString(),
+      limitAmount: "9225000",
+    },
+  });
+});
+
+test("retail crossing pre-order fills against a signed resting order", async ({
+  page,
+  request,
+}) => {
+  const maker = await register(request, localAccount(), {
+    kind: "EXACT_OUT",
+    limitAmount: "84000000",
+    allowPartial: false,
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Quote preview", exact: true }).click();
+  await page.getByRole("button", { name: "Conditional order", exact: true }).click();
+  const form = page.getByRole("region", { name: "Retail pre-order" });
+  await expect(form).toContainText("Demo account");
+  if (process.env.HSK_CAPTURE) {
+    await page.setViewportSize({ width: 1440, height: 810 });
+    await page.screenshot({
+      animations: "disabled",
+      path: resolve(__dirname, "../../docs/dual-market/retail-preorders.png"),
+    });
+  }
+  await form.getByRole("button", { name: "Connect wallet" }).click();
+  await expect(form.getByRole("alert")).toHaveText(
+    "Open an EVM wallet extension, then connect again.",
+  );
+  await form.getByLabel("Limit price").fill("0");
+  await form.getByRole("button", { name: "Review order" }).click();
+  await expect(form).toContainText(
+    "Check the quantity, limit price and expiry.",
+  );
+  await form.getByLabel("Limit price").fill("0.079");
+  await form.getByRole("button", { name: "Review order" }).click();
+  await form.getByRole("button", { name: "Sign & place order" }).click();
+  await expect(
+    page.getByRole("region", { name: "Your conditional orders" }),
+  ).toContainText("Filled");
+  await expect
+    .poll(
+      async () =>
+        (
+          await (
+            await request.get("/engine/orders/" + maker.view.orderId)
+          ).json()
+        ).status,
+    )
+    .toBe("FILLED");
+});
+
+test("a resting retail seller fills automatically when a second trader places a qualifying buy", async ({ page, browser }) => {
+  const other = await browser.newContext({ baseURL: "http://127.0.0.1:5188" });
+  try {
+    const buyer = await other.newPage();
+    async function place(tab, side, price) {
+      await tab.goto("/");
+      const form = tab.getByRole("region", { name: "Retail pre-order" });
+      await form.getByLabel("Side").selectOption(side);
+      await form.getByLabel("Quantity (WHSK)").fill("777");
+      await form.getByLabel("Limit price").fill(price);
+      await form.getByText("Execution settings", { exact: true }).click();
+      await form.getByLabel("Maximum cost (USDT)").fill("0.20");
+      await form.getByRole("button", { name: "Review order" }).click();
+      await form.getByRole("button", { name: "Sign & place order" }).click();
+      return tab.getByRole("region", { name: "Your conditional orders" });
+    }
+    const sellerHistory = await place(page, "SELL", "0.079");
+    await expect(sellerHistory).toContainText("Pending");
+    const buyerHistory = await place(buyer, "BUY", "0.084");
+    for (const history of [sellerHistory, buyerHistory]) {
+      await expect(history).toContainText("Filled");
+      await expect(history).toContainText(/Net savings · 0\.[0-9]*[1-9][0-9]* USDT/);
+    }
+  } finally {
+    await other.close();
+  }
+});

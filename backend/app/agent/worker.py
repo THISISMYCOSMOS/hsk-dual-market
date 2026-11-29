@@ -1,8 +1,11 @@
 import asyncio
 import time
+from decimal import Decimal
+from ..trace import emit, optional_trace
 from sqlalchemy import select
 from web3.exceptions import ContractLogicError, Web3Exception
 from sqlalchemy.exc import OperationalError
+from ..quote_engine.window import collect, QuoteUnavailable
 from ..models import tables as db
 from ..optimizer.search import Search, compare, select_candidate
 from ..execution.mock import MockLimits, check, settle
@@ -34,7 +37,9 @@ class Worker:
         state("QUOTE_GENERATION")
         others = [e for e in book if e.sequence <= entry.sequence or entry.order.timing != "IMMEDIATE"]
         sizes = tuple(entry.remaining // 2**k for k in range(1, 9)) if entry.order.allowPartial else ()
-        result = compare(entry, others, market, now, Search(sizes=sizes))
+        search = Search(sizes=sizes)
+        market = collect(market if callable(market) else lambda snapshot=market: snapshot, entry, others, now, search)
+        result = compare(entry, others, market, int(time.time()), search)
         state("OPTIMIZATION")
         qid = conn.execute(
             db.quotes.insert().values(order_id=entry.id, comparison=result)
@@ -91,6 +96,7 @@ class Worker:
         if self.fork and self.fork.process(self.store):
             return True
         now = int(time.time())
+        outcomes = []
         with self.store.write() as conn:
             self.store.expire(conn, now)
             rows = list(
@@ -104,25 +110,68 @@ class Worker:
             )
             if not rows:
                 return False
+            if self.mode == "MOCK":
+                outcomes.extend((r["payload"]["orderId"], r["kind"], {}) for r in rows
+                                if r["kind"] in {"ORDER_EXPIRED", "ORDER_CANCELLED"})
             book = self.store.active(conn, now)
             by_id = {e.id: e for e in book}
             ids = dict.fromkeys(
                 r["payload"]["orderId"] for r in rows if r["kind"] in ("ORDER_CREATED", "ORDER_RECHECK")
             )
+            # New liquidity can complete an older multi-leg limit order even when
+            # the incoming order cannot initiate that same route.
+            new_sides = {
+                by_id[r["payload"]["orderId"]].order.selling
+                for r in rows if r["kind"] == "ORDER_CREATED" and r["payload"]["orderId"] in by_id
+            }
+            for resting in book:
+                if resting.order.timing == "LIMIT" and (not resting.order.selling) in new_sides:
+                    ids.setdefault(resting.id, None)
             if any(r["kind"] in MARKET_EVENTS for r in rows):
                 ids.update(by_id)
             ids = [i for i in ids if i in by_id]
             if ids:
                 self.store.emit(conn, "EVENT_DETECTED", {"orders": len(ids)})
-                market = self.market()
+                market = self.market
                 for id_ in ids:
                     book = self.store.active(conn, int(time.time()))
                     entry = next((e for e in book if e.id == id_), None)
                     if entry:
-                        self.evaluate(conn, entry, book, market, now, execute=True)
+                        try:
+                            if self.mode != "MOCK" or entry.order.timing != "LIMIT":
+                                self.evaluate(conn, entry, book, market, now, execute=True)
+                                continue
+                            with optional_trace("Retail conditional order", entry.id):
+                                emit("CONDITIONS_RECHECKED", side="Sell" if entry.order.selling else "Buy")
+                                _, comparison = self.evaluate(conn, entry, book, market, now, execute=True)
+                            selected = comparison["selected"]
+                            if selected is None:
+                                outcomes.append((entry.id, "ORDER_OPEN", {}))
+                            else:
+                                fills = [(entry.id, selected["fixedFilled"])] + [
+                                    (f["orderId"], f["fixed"]) for f in selected["fills"]
+                                ]
+                                for (order_id, fixed), savings in zip(fills, selected["savings"], strict=True):
+                                    status = self.store.one(conn, order_id)["status"]
+                                    outcomes.append((order_id, "ORDER_FILLED" if status == "FILLED" else "PARTIAL_FILL", dict(
+                                        quantity=str(Decimal(fixed) / 10**18),
+                                        route=selected["kind"],
+                                        counterparties=[other[:10] for other, _ in fills if other != order_id],
+                                        saving=str(Decimal(savings["conservativeSaving"]) / 10**6),
+                                        total=str(Decimal(selected["totalConservativeSavingUSDT"]) / 10**6),
+                                        currency="USDT",
+                                    )))
+                        except QuoteUnavailable as exc:
+                            if entry.order.timing == "LIMIT":
+                                raise OSError(str(exc)) from exc
+                            self.store.emit(conn, str(exc), {"orderId":entry.id})
+                            self.store.status(conn, entry.id, "UNFILLED")
             conn.execute(db.outbox.update().where(db.outbox.c.id.in_([r["id"] for r in rows])).values(done=1))
             self.store.emit(conn, "IDLE", {})
-            return True
+        for order_id, event, details in outcomes:
+            with optional_trace("Retail conditional order", order_id):
+                emit(event, **details)
+        return True
 
     async def run(self):
         delay = 1

@@ -40,7 +40,9 @@ def typed_data(order: Order = None, *, cancel=None):
         raise ValueError("select one message")
     kind = "Cancel" if cancel is not None else "SandboxOrder"
     spec = {"orderId": "bytes32"} if cancel is not None else ORDER_FIELDS
-    msg = {"orderId": cancel} if cancel is not None else order.model_dump()
+    msg = {"orderId": cancel} if cancel is not None else order.model_dump(exclude_none=True)
+    if order is not None and order.maxServiceFee is not None:
+        spec = {**spec, "maxServiceFee": "uint256"}
     return dict(
         domain=DOMAIN.copy(),
         primaryType=kind,

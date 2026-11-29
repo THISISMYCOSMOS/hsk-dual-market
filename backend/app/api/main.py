@@ -6,6 +6,9 @@ import time
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import func, select
+from .retail import original_dex_result, retail_route_costs, router as retail_router
+from ..institutional.api import private_api
+from ..institutional.preorders import Preorders
 from ..agent.intent import Intent, parse_user_intent
 from ..agent.worker import Worker
 from ..agent.tools import Ask, LocalPlanner, handlers, route_tools
@@ -18,6 +21,7 @@ from ..orderbook.signatures import typed_data
 from ..orderbook.store import Store
 from ..quote_engine.market import synthetic_snapshot
 from ..quote_engine.provider import read_market
+from ..trace import publish_with_result, prepare_order_log, optional_trace, emit
 from ..schemas.orders import Cancel, Order, Registration
 from ..schemas.results import (
     AgentEvent,
@@ -29,7 +33,8 @@ from ..schemas.results import (
 )
 
 
-def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution=None, planner=None):
+def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution=None, planner=None, institutional_relay=None):
+    prepare_order_log()
     mode = mode or os.getenv("HSK_EXECUTION_MODE", "READ_ONLY")
     store = Store(url or os.getenv("HSK_ENGINE_DB", "sqlite:///backend/hsk-engine.db"))
     use_default_reads = mode == "READ_ONLY" and market is None
@@ -38,9 +43,12 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
     market = market or (synthetic_snapshot if mode == "MOCK" else lambda: read_market(usage.provider()))
     worker = Worker(store, market, mode, fork_execution=fork_execution)
 
+    preorders = Preorders(store)
+
     @asynccontextmanager
     async def lifespan(app):
         task = asyncio.create_task(worker.run()) if run_worker else None
+        private_task = asyncio.create_task(preorders.run())
         monitor_task = None
         if use_monitor:
             from ..monitoring.chain import ChainMonitor
@@ -56,9 +64,15 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
             task.cancel()
             with suppress(asyncio.CancelledError):
                 await task
+        private_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await private_task
         store.engine.dispose()
 
-    app = FastAPI(title="HSK Smart Execution", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="HSK Dual-Market", version="0.2.0", lifespan=lifespan)
+    app.middleware("http")(publish_with_result)
+    app.include_router(private_api(preorders, institutional_relay))
+    app.include_router(retail_router)
     app.state.worker = worker
     model = os.getenv("HSK_LOCAL_PLANNER_MODEL")
     planner = planner or (LocalPlanner(model) if model else None)
@@ -129,6 +143,13 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
         elif request.settlementSignature:
             raise ValueError("UNEXPECTED_SETTLEMENT_SIGNATURE")
         digest = await asyncio.to_thread(store.register, request, int(time.time()), proof)
+        if mode == "FORK":
+            with optional_trace("FORK_SIMULATION", digest):
+                emit("ORDER_REGISTERED")
+        if mode == "MOCK" and request.order.timing == "LIMIT":
+            with optional_trace("Retail conditional order", digest):
+                emit("ORDER_REGISTERED", side="매도" if request.order.selling else "매수",
+                     fixed=request.order.fixedAmount)
         worker.wakeup.set()
         return order_by_id(digest)
 
@@ -150,7 +171,64 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
     @app.get("/orders/{order_id}", response_model=OrderView)
     def order_by_id(order_id: str):
         with store.engine.connect() as conn:
-            return store.public(store.one(conn, order_id))
+            view = store.public(store.one(conn, order_id))
+            if mode == "MOCK" and view["status"] == "FILLED":
+                plans = conn.execute(select(db.plans.c.plan, db.executions.c.receipt)
+                    .select_from(db.fills.join(db.executions, db.fills.c.execution_id == db.executions.c.id)
+                                .join(db.plans, db.executions.c.plan_id == db.plans.c.id))
+                    .where(db.fills.c.order_id == order_id, db.executions.c.status == "MOCK_CONFIRMED"))
+                savings = [int(row["conservativeSaving"]) for plan, receipt in plans
+                           for participant, row in zip(receipt["participants"], plan["candidate"]["savings"], strict=True)
+                           if participant["orderId"] == order_id]
+                if savings:
+                    view["netSavingMicroUSDT"] = str(sum(savings))
+            return view
+
+    @app.get("/retail/orders/{order_id}/result")
+    def retail_result(order_id: str):
+        with store.engine.connect() as conn:
+            order = store.one(conn, order_id)
+            run = conn.execute(select(db.executions.c.status, db.executions.c.receipt, db.quotes.c.comparison)
+                               .select_from(db.executions.join(db.plans, db.executions.c.plan_id == db.plans.c.id)
+                                            .join(db.quotes, db.plans.c.quote_id == db.quotes.c.id))
+                               .where(db.quotes.c.order_id == order_id).order_by(db.executions.c.id.desc()).limit(1)).mappings().first()
+            last_quote = None
+            if not run and order["status"] == "UNFILLED":
+                last_quote = conn.scalar(select(db.quotes.c.comparison).where(db.quotes.c.order_id == order_id).order_by(db.quotes.c.id.desc()).limit(1))
+        side = "Sell" if order["body"]["kind"] == "EXACT_IN" else "Buy"
+        amount = int(order["body"]["fixedAmount"])/10**18
+        result = dict(status="Submitting", mode="HSK Fork", side=side, amount=amount, asset="WHSK", unit="USDT",
+                      total=None, seller=None, buyer=None, legs=[], details={"orderStatus":order["status"]})
+        if not run:
+            if order["status"] in {"UNFILLED","EXPIRED","CANCELLED"}:
+                result["status"]="No Better Route"
+                if last_quote:
+                    return original_dex_result(result,last_quote,reference_only=True)
+            return result
+        if run["status"]=="PENDING_CONFIRMATION":
+            return result
+        receipt=run["receipt"] or {}
+        gas_units, gas_price = receipt.get("gasUnits"), receipt.get("effectiveGasPriceWei")
+        l2_fee = str(int(gas_units) * int(gas_price)) if gas_units is not None and gas_price is not None else None
+        if run["status"]!="FORK_CONFIRMED" or not receipt.get("transactionHash"):
+            return result | dict(status="Failed",details={"execution":run["status"],"gasUsed":gas_units,"l2FeeWei":l2_fee})
+        selected=run["comparison"]["selected"]
+        primary=receipt["participants"][0]
+        filled=int(primary["spent" if side=="Sell" else "received"])
+        direct=sum(int(p["received" if side=="Sell" else "spent"]) for p in receipt["participants"][1:])
+        legs=[dict(label=name,qty=n/10**18) for name,n in (("Direct",direct),("DEX",filled-direct)) if n]
+        gains=[int(s["conservativeSaving"])/10**6 for s in selected["savings"]]
+        owner=gains[0] if direct else 0
+        others=sum(gains[1:]) if direct else None
+        # A conditional fallback can settle a different route than the saved estimate.
+        matches_estimate = selected.get("fixedFilled") == str(filled) and selected.get("dexFixed") == str(filled - direct)
+        route_costs = retail_route_costs(selected) if matches_estimate else None
+        return result | dict(status="Confirmed",legs=legs,routeCosts=route_costs,
+                             traderCosts=retail_route_costs({"savings":selected["savings"][:1]}) if matches_estimate else None,seller=owner if side=="Sell" else others,
+                             buyer=others if side=="Sell" else owner,total=sum(gains) if direct else 0,
+                             details=dict(txHash=receipt["transactionHash"],gasUsed=receipt["gasUnits"],l2FeeWei=l2_fee,
+                                          execution="Reconciled local fork",savingsBasis="Estimated cost bounds",
+                                          realizedSavings=None))
 
     @app.get("/orders/{order_id}/cancel-typed-data")
     def cancel_data(order_id: str):
@@ -172,7 +250,7 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
             if entry is None:
                 raise ValueError("ORDER_NOT_OPEN")
             try:
-                id_, result = worker.evaluate(conn, entry, book, snapshot(), now, execute=False)
+                id_, result = worker.evaluate(conn, entry, book, snapshot, now, execute=False)
             except OSError as exc:
                 raise HTTPException(503, "RPC_UNAVAILABLE") from exc
             return dict(quoteId=str(id_), orderId=entry.id, comparison=result)

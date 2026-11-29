@@ -83,3 +83,81 @@ def test_rounding_and_string_boundary(actors):
     for v in [0, 1, 1.5, "01", "-1", str(2**256)]:
         with pytest.raises(pydantic.ValidationError):
             terms(actors[0], fixedAmount=v)
+
+
+@pytest.mark.parametrize("sell", [True, False])
+@pytest.mark.parametrize("floor", [1, 43, 104])
+@pytest.mark.parametrize("expense,cap", [(0, 20), (40, 0), (2, 1), (40, 20)])
+def test_direct_price_matches_exhaustive_net_then_gap(sell, floor, expense, cap):
+    from backend.app.economics.bounds import Terms, allocate
+    from backend.app.economics.fees import pair_price
+
+    cost = CostBreakdown(1, 1, 1, 0, 0, 0, 0, 0, 0)
+    seller = Terms("seller", True, 900, cost, 905, floor, 30)
+    buyer = Terms("buyer", False, 1110, cost, 1100, 2, 25)
+    t, m = (seller, buyer) if sell else (buyer, seller)
+    residual = 11  # primary's separate DEX cash leg
+    caps = [cap, 10]
+    initial = allocate(t, [m], residual)[0]
+    price, fee = pair_price(t, m, residual, initial, caps, expense)
+
+    # Independent integer price sweep, including each user's price headroom.
+    def score(cash):
+        values = [cash + residual, cash]
+        gains = [term.net_saving(gross) for term, gross in zip((t, m), values)]
+        room = [
+            (gross - term.limit if term.selling else term.limit - gross)
+            - term.cost.upper
+            for term, gross in zip((t, m), values)
+        ]
+        fee_room = [g - max(1, term.min_saving) for g, term in zip(gains, (t, m))]
+        if min(*room, *fee_room) < 0:
+            return None
+        charge = min(
+            expense // 2,
+            3 * min(gains) // 100,
+            *caps,
+            *room,
+            *fee_room,
+            t.max_cost - t.cost.upper,
+            m.max_cost - m.cost.upper,
+        )
+        return (sum(gains) - 2 * charge, -abs(gains[0] - gains[1])), charge
+
+    feasible = [value for cash in range(1, 1200) if (value := score(cash)) is not None]
+    objective, actual_fee = score(price)
+    assert objective == max(value[0] for value in feasible)
+    assert actual_fee == fee
+
+
+def test_multi_price_redistributes_when_small_buy_leg_reaches_one():
+    from backend.app.economics.bounds import Terms, allocate
+
+    free = CostBreakdown(*(0,) * 9)
+    seller = Terms("s", True, 100, free, 1, 1, 0)
+    buyers = [
+        Terms("b1", False, 3, free, 2, 1, 0),
+        Terms("b2", False, 1000, free, 999, 1, 0),
+    ]
+    cash = allocate(seller, buyers, 0)
+    assert min(cash) >= 1
+    assert (
+        abs(
+            seller.net_saving(sum(cash))
+            - sum(b.net_saving(p) for b, p in zip(buyers, cash))
+        )
+        <= 1
+    )
+
+
+def test_signed_minimum_forces_unequal_but_profitable_direct_fill(actors):
+    taker, makers = books(actors, [1000])
+    makers = [
+        replace(
+            makers[0], order=makers[0].order.model_copy(update={"minSaving": "500000"})
+        )
+    ]
+    result = compare(taker, makers, synthetic_snapshot(), int(time.time()))
+    chosen = result["selected"]
+    assert chosen["kind"] == "DIRECT_MATCH"
+    assert [int(s["conservativeSaving"]) for s in chosen["savings"]] == [148052, 500000]

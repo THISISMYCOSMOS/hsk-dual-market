@@ -1,0 +1,75 @@
+{
+  "evidence": "SYNTHETIC",
+  "asset": "USD",
+  "unit": "HKD",
+  "quantity": 10000,
+  "timing": "Local processing, seven repetitions. RFQ network latency and client signatures excluded.",
+  "rows": [
+    {
+      "model": "General RFQ",
+      "grossHKD": 77986.0,
+      "executionCostHKD": 0.3,
+      "netHKD": 77985.7,
+      "filled": 10000,
+      "requests": 4,
+      "recipients": 4,
+      "unfilledRecipients": 2,
+      "requestedVolume": 40000,
+      "fieldsDisclosed": [
+        "currency pair",
+        "side",
+        "requested USD"
+      ],
+      "medianSearchMs": 108.962,
+      "tamperingDetected": null
+    },
+    {
+      "model": "Two RFQs",
+      "grossHKD": 77960.0,
+      "executionCostHKD": 0.1,
+      "netHKD": 77959.9,
+      "filled": 10000,
+      "requests": 2,
+      "recipients": 2,
+      "unfilledRecipients": 1,
+      "requestedVolume": 20000,
+      "fieldsDisclosed": [
+        "currency pair",
+        "side",
+        "requested USD"
+      ],
+      "medianSearchMs": 108.709,
+      "tamperingDetected": null
+    },
+    {
+      "model": "Private first",
+      "grossHKD": 77986.0,
+      "executionCostHKD": 0.3,
+      "netHKD": 77985.7,
+      "filled": 10000,
+      "requests": 0,
+      "recipients": 0,
+      "unfilledRecipients": 0,
+      "requestedVolume": 0,
+      "fieldsDisclosed": [],
+      "medianSearchMs": 115.3,
+      "tamperingDetected": true
+    },
+    {
+      "model": "Rules with identical private access",
+      "grossHKD": 77986.0,
+      "executionCostHKD": 0.3,
+      "netHKD": 77985.7,
+      "filled": 10000,
+      "requests": 0,
+      "recipients": 0,
+      "unfilledRecipients": 0,
+      "requestedVolume": 0,
+      "fieldsDisclosed": [],
+      "medianSearchMs": 110.08,
+      "tamperingDetected": true
+    }
+  ],
+  "incrementalModelSaving": 0,
+  "actualHSKInstitutionDemand": null
+}

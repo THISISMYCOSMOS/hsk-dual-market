@@ -1,0 +1,46 @@
+{
+  "source": "FORK_SIMULATION",
+  "anchor": "0x8e9ec7357cca666d04911b91bb3f5cf0292a7b4e5150a4e6febe30daa1280bda",
+  "receipt": {
+    "mode": "FORK",
+    "evidence": "FORK_SIMULATION",
+    "transactionHash": "0x65b6172c1f9d156442b47f8fce0dd965d2ed10b6ee8e7bc9eaf994c6226cc0f2",
+    "blockHash": "0x4545068345c69005ff8a986c385227bf8dbe67c0edc3b8def895056ecd280e50",
+    "gasUnits": "686068",
+    "effectiveGasPriceWei": "787702954882",
+    "walletDeltas": [],
+    "participants": [
+      {
+        "orderId": "0x0f1661145224860ece12bad27c025ec9797bbd9ead6e530ed93d92373354e039",
+        "settlementDigest": "0x71d0f58f16a79fc3c455e44ef53e704ba557f01413e086eab88a52cb63e6bb4f",
+        "spent": "1000000000000000000000",
+        "received": "80713128",
+        "feeUSDT": "0",
+        "cumulativeWHSK": "1000000000000000000000",
+        "benchmarkUSDT": "80558131"
+      },
+      {
+        "orderId": "0x68573f1e342122940537ed936e84312dfb3aa0e880683325116464e0c10e1bce",
+        "settlementDigest": "0x8abd118b6e9e2ee691d2a50e8d94e5c2d9cd448df89d3cdad1b90e6f168e6f78",
+        "spent": "48486163",
+        "received": "600000000000000000000",
+        "feeUSDT": "0",
+        "cumulativeWHSK": "600000000000000000000",
+        "benchmarkUSDT": "48641160"
+      }
+    ]
+  },
+  "balancesBefore": [
+    "2000000000000000000000",
+    "0",
+    "0",
+    "200000000"
+  ],
+  "balancesAfter": [
+    "1000000000000000000000",
+    "80713128",
+    "600000000000000000000",
+    "151513837"
+  ],
+  "realizedSavings": null
+}

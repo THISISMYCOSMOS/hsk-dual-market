@@ -7,12 +7,12 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 from paths import ROOT,role
 
-PREFIX="HSK-Smart-Execution/"
+PREFIX="HSK-Dual-Market/"
 def main():
     a=role("A")
     head=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
     archive=subprocess.check_output(["git","archive","--format=zip","--prefix="+PREFIX,head],cwd=ROOT)
-    release=ROOT/"release/HSK-Smart-Execution.zip"
+    release=ROOT/"release/HSK-Dual-Market.zip"
     release.parent.mkdir(exist_ok=True)
     market=json.loads((a/"reports/economics/market.json").read_text())
     processed=Path(market["coverage"]["processed"])

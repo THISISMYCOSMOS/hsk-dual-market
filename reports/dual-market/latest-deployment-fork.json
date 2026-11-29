@@ -1,0 +1,22 @@
+{
+  "environment": "Local Fork",
+  "chainId": 177,
+  "upstreamBlock": 30803393,
+  "blockHash": "0x4b1bf323092a418dcf8d19727123067ec91d9955cb51ae15175793f02886b8ad",
+  "deploymentTx": "0x26ebbe70e61813ae500e0a754365b6a31dafee9b96cf9ed177a8a1f24bc9e38c",
+  "gasEstimate": 2624901,
+  "gasUsed": 2624901,
+  "sampledGasPriceWei": 500001000000,
+  "estimatedExecutionFeeWei": 1312453124901000000,
+  "l1UpperWei": 264854492941847,
+  "operatorFeeWei": 0,
+  "estimatedTotalWei": 1312717979393941847,
+  "pauseVerified": true,
+  "market": [
+    "0xB210D2120d57b758EE163cFfb43e73728c471Cf1",
+    "0xF1B50eD67A9e2CC94Ad3c477779E2d4cBfFf9029",
+    "0x4ff515761864e7838B0AdB8b5b2B8B7A068905dC",
+    "0x2c16f75b95Cf1390c328aB70e2CEE7f4b80bD8F3",
+    "0x603f70466fDdbE3F238220B9a74FFF419a2BbFDD"
+  ]
+}

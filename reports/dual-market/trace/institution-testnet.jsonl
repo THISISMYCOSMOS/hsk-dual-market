@@ -1,0 +1,2 @@
+{"time": "2026-11-29T12:02:53.448262+00:00", "trace_id": "799f7d93e8734d4891f40ce23e597e64", "environment": "HSK Testnet", "event": "NETWORK_CHECK", "stage_ms": 5764.627, "chain_id": 133, "balance_wei": 0}
+{"time": "2026-11-29T12:02:53.448452+00:00", "trace_id": "799f7d93e8734d4891f40ce23e597e64", "environment": "HSK Testnet", "event": "SUBMISSION_SKIPPED", "stage_ms": 0.207, "reason": "TESTNET_FUNDS_REQUIRED"}

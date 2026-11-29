@@ -78,7 +78,7 @@ contract Settlement is OrderValidation, DexAdapter {
         emit PauseChanged(value);
     }
 
-    function settle(ExecutionPlan calldata p) external returns (Result result) {
+    function settle(ExecutionPlan calldata p) public returns (Result result) {
         if (msg.sender != operator || paused || entered) revert Forbidden();
         if (
             p.planId == 0 || executedPlan[p.planId] || p.executionDeadline < block.timestamp || p.legs.length == 0

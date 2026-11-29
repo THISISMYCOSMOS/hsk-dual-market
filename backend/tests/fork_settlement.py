@@ -41,7 +41,7 @@ UNIT = 10**18
 
 
 @contextmanager
-def fork(root, anvil, url):
+def fork(root, anvil, url, block=BLOCK, expected_hash=HASH):
     ipc = str(root / "node.ipc")
     command = [
         anvil,
@@ -60,7 +60,7 @@ def fork(root, anvil, url):
         "--fork-url",
         url,
         "--fork-block-number",
-        str(BLOCK),
+        str(block),
         "--fork-header",
         "User-Agent: HSK-Smart-Execution/1",
         "--fork-state-by-number",
@@ -74,7 +74,8 @@ def fork(root, anvil, url):
                 break
             time.sleep(0.1)
         w3 = Web3(IPCProvider(ipc, timeout=90))
-        assert w3.eth.chain_id == 31337 and w3.to_hex(w3.eth.get_block(BLOCK).hash) == HASH
+        if w3.eth.chain_id != 31337 or w3.to_hex(w3.eth.get_block(block).hash) != expected_hash:
+            raise RuntimeError("FORK_ANCHOR_MISMATCH")
         yield w3
     finally:
         proc.terminate()

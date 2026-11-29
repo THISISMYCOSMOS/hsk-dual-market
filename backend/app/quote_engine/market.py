@@ -13,6 +13,8 @@ class MarketSnapshot:
     costs: Callable  # (order ID, route, number of legs) -> CostBreakdown | None
     routes: tuple = ()  # (verified route identifier, quote callable); supplied only by market adapter
 
+    paid_direct_cost: int | None = None  # verified operator expense, micro-USDT
+
     def __post_init__(self):
         source = self.quote
 

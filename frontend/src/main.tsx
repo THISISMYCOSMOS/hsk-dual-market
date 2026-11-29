@@ -1,3 +1,4 @@
+import { DualMarket } from "./DualMarket";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Observations, ForkHistory } from "./Reports";
@@ -188,4 +189,13 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+function EntryPoint() {
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => {
+    const update = () => setHash(location.hash);
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+  return hash && tabs.some(t => "#" + encodeURIComponent(t) === hash) ? <><a href="#" className="return-market">HSK Dual-Market</a><App /></> : <DualMarket />;
+}
+createRoot(document.getElementById("root")!).render(<EntryPoint />);

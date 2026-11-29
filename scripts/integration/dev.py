@@ -2,6 +2,7 @@
 import argparse
 import os
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -23,11 +24,19 @@ def main():
     python=backend_python()
     if backend and not Path(python).is_file():
         raise SystemExit("Agent B dependencies missing. Run make setup.")
-    web_port,api_port=(5188,8766) if options.test else (5173,8765)
+    web_port,api_port=(5188,8766) if options.test else (int(os.getenv("HSK_WEB_PORT","5173")),int(os.getenv("HSK_API_PORT","8765")))
+    if not options.test and not os.getenv("HSK_API_PORT"):
+        with socket.socket() as probe:
+            try:
+                probe.bind(("127.0.0.1",api_port))
+            except OSError:
+                probe.bind(("127.0.0.1",0))
+                api_port=probe.getsockname()[1]
+    print(f"Demo http://127.0.0.1:{web_port} · Engine http://127.0.0.1:{api_port}", flush=True)
     with ExitStack() as stack:
         work=Path(stack.enter_context(tempfile.TemporaryDirectory())) if options.test else ROOT/".runtime"
         work.mkdir(exist_ok=True)
-        env=dict(os.environ,AGENT_B_API=f"http://127.0.0.1:{api_port}")
+        env=dict(os.environ,HSK_VITE_PORT=str(web_port),AGENT_B_API=f"http://127.0.0.1:{api_port}")
         if market:
             env.update(AGENT_A_ROOT=str(market),VITE_AGENT_A_PROVIDER="1")
         procs=[]
@@ -45,7 +54,8 @@ def main():
         signal.signal(signal.SIGTERM,lambda *_:sys.exit(0))
         if backend:
             be=dict(env,HSK_EXECUTION_MODE="MOCK",HSK_ENGINE_DB="sqlite:///"+str(work/"orders.db"),
-                    PYTHONPATH=str(backend),PYTHONDONTWRITEBYTECODE="1")
+                    PYTHONPATH=str(backend),PYTHONDONTWRITEBYTECODE="1",
+                    HSK_ORDER_LOG=os.getenv("HSK_ORDER_LOG",str(work/"auto-trade.jsonl")))
             launch([python,"-m","uvicorn","backend.app.api.main:create_app","--factory","--host","127.0.0.1","--port",str(api_port)],backend,be)
             for _ in range(120):
                 if procs[0].poll() is not None:
@@ -59,7 +69,7 @@ def main():
                 raise SystemExit("Agent B readiness timeout")
         else:
             print("Agent B unavailable. Trade and archive replay only.",flush=True)
-        launch(["npm","run","dev","--","--port",str(web_port)],ROOT/"frontend",env)
+        launch(["npm","run","dev","--","--bypass-lock","--port",str(web_port)],ROOT/"frontend",env)
         while all(p.poll() is None for p in procs):
             time.sleep(.2)
         raise SystemExit(next((p.returncode for p in procs if p.returncode is not None),1))

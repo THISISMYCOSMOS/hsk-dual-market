@@ -119,3 +119,24 @@ def test_automatic_worker_public_api(tmp_path, actors):
         )
         assert api.post("/orders", json={"calldata": "0x00"}).status_code == 422
         assert api.post("/executions", json={"quoteId": "1"}).status_code == 405
+
+
+def test_conditional_receipts_and_readable_log(app, actors, tmp_path, monkeypatch):
+    log = tmp_path / "auto-trade.jsonl"
+    monkeypatch.setenv("HSK_ORDER_LOG", str(log))
+    worker = app.state.worker
+    client = TestClient(app)
+    ids = []
+    for actor, sell in zip(actors[:2], (True, False), strict=True):
+        order = terms(actor, sell, size=777, allowPartial=False)
+        ids.append(client.post("/orders", json=sign(actor, order).model_dump()).json()["orderId"])
+        worker.step()
+        if sell:
+            assert client.get("/orders/" + ids[0]).json()["status"] == "OPEN"
+    for digest in ids:
+        receipt = client.get("/orders/" + digest).json()
+        assert receipt["status"] == "FILLED"
+        assert int(receipt["netSavingMicroUSDT"]) > 0
+        text = log.with_suffix(".readable.log").read_text()
+        assert f"[{digest[:10]}]  개인 모의 전량 체결 · 777 WHSK" in text
+    assert "대기 ·" in text and "내 순절감액" in text

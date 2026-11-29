@@ -1,0 +1,249 @@
+{
+  "baselineRevision": "3da926f4fbad28df4ddb5fdd6f86a6f99fbe4d06",
+  "before": {
+    "evidence": "SYNTHETIC",
+    "cashUnit": "micro-USDT",
+    "cases": {
+      "constrained_buyer": {
+        "directCandidates": {
+          "buyerB": "SAVING_IMBALANCE"
+        },
+        "eligibleDirect": 0,
+        "selected": null
+      },
+      "both_buyers": {
+        "directCandidates": {
+          "buyerB": "SAVING_IMBALANCE",
+          "buyerC": "eligible"
+        },
+        "eligibleDirect": 1,
+        "selected": {
+          "buyer": "buyerC",
+          "directCash": 80950811,
+          "sellerNet": 269026,
+          "buyerNet": 269026,
+          "totalNet": 538052,
+          "participantCosts": [
+            {
+              "dex_lower": "0",
+              "l1": "50",
+              "l2": "100",
+              "settlement": "20",
+              "verification": "40",
+              "approval": "0",
+              "service": "5000",
+              "other": "0",
+              "margin": "10"
+            },
+            {
+              "dex_lower": "0",
+              "l1": "50",
+              "l2": "100",
+              "settlement": "20",
+              "verification": "40",
+              "approval": "100000",
+              "service": "5000",
+              "other": "0",
+              "margin": "10"
+            }
+          ],
+          "operatorExpense": 10000,
+          "operatorFeeRevenue": 10000,
+          "operatorUnrecovered": 0
+        }
+      },
+      "fee_sensitive": {
+        "directCandidates": {
+          "buyerC": "eligible"
+        },
+        "eligibleDirect": 1,
+        "selected": {
+          "buyer": "buyerC",
+          "directCash": 80950811,
+          "sellerNet": 269026,
+          "buyerNet": 269026,
+          "totalNet": 538052,
+          "participantCosts": [
+            {
+              "dex_lower": "0",
+              "l1": "50",
+              "l2": "100",
+              "settlement": "20",
+              "verification": "40",
+              "approval": "0",
+              "service": "5000",
+              "other": "0",
+              "margin": "10"
+            },
+            {
+              "dex_lower": "0",
+              "l1": "50",
+              "l2": "100",
+              "settlement": "20",
+              "verification": "40",
+              "approval": "100000",
+              "service": "5000",
+              "other": "0",
+              "margin": "10"
+            }
+          ],
+          "operatorExpense": 10000,
+          "operatorFeeRevenue": 10000,
+          "operatorUnrecovered": 0
+        }
+      }
+    }
+  },
+  "after": {
+    "evidence": "SYNTHETIC",
+    "cashUnit": "micro-USDT",
+    "cases": {
+      "constrained_buyer": {
+        "directCandidates": {
+          "buyerB": "eligible"
+        },
+        "eligibleDirect": 1,
+        "selected": {
+          "buyer": "buyerB",
+          "directCash": 80824837,
+          "sellerNet": 148052,
+          "buyerNet": 500000,
+          "totalNet": 648052,
+          "participantCosts": [
+            {
+              "dex_lower": "0",
+              "l1": "50",
+              "l2": "100",
+              "settlement": "20",
+              "verification": "40",
+              "approval": "0",
+              "service": "0",
+              "other": "0",
+              "margin": "10"
+            },
+            {
+              "dex_lower": "0",
+              "l1": "50",
+              "l2": "100",
+              "settlement": "20",
+              "verification": "40",
+              "approval": "0",
+              "service": "0",
+              "other": "0",
+              "margin": "10"
+            }
+          ],
+          "operatorExpense": 10000,
+          "operatorFeeRevenue": 0,
+          "operatorUnrecovered": 10000
+        }
+      },
+      "both_buyers": {
+        "directCandidates": {
+          "buyerB": "eligible",
+          "buyerC": "eligible"
+        },
+        "eligibleDirect": 2,
+        "selected": {
+          "buyer": "buyerB",
+          "directCash": 80824837,
+          "sellerNet": 148052,
+          "buyerNet": 500000,
+          "totalNet": 648052,
+          "participantCosts": [
+            {
+              "dex_lower": "0",
+              "l1": "50",
+              "l2": "100",
+              "settlement": "20",
+              "verification": "40",
+              "approval": "0",
+              "service": "0",
+              "other": "0",
+              "margin": "10"
+            },
+            {
+              "dex_lower": "0",
+              "l1": "50",
+              "l2": "100",
+              "settlement": "20",
+              "verification": "40",
+              "approval": "0",
+              "service": "0",
+              "other": "0",
+              "margin": "10"
+            }
+          ],
+          "operatorExpense": 10000,
+          "operatorFeeRevenue": 0,
+          "operatorUnrecovered": 10000
+        }
+      },
+      "fee_sensitive": {
+        "directCandidates": {
+          "buyerC": "eligible"
+        },
+        "eligibleDirect": 1,
+        "selected": {
+          "buyer": "buyerC",
+          "directCash": 80676818,
+          "sellerNet": 33,
+          "buyerNet": 548019,
+          "totalNet": 548052,
+          "participantCosts": [
+            {
+              "dex_lower": "0",
+              "l1": "50",
+              "l2": "100",
+              "settlement": "20",
+              "verification": "40",
+              "approval": "0",
+              "service": "0",
+              "other": "0",
+              "margin": "10"
+            },
+            {
+              "dex_lower": "0",
+              "l1": "50",
+              "l2": "100",
+              "settlement": "20",
+              "verification": "40",
+              "approval": "100000",
+              "service": "0",
+              "other": "0",
+              "margin": "10"
+            }
+          ],
+          "operatorExpense": 10000,
+          "operatorFeeRevenue": 0,
+          "operatorUnrecovered": 10000
+        }
+      }
+    }
+  },
+  "pinnedFork": {
+    "receipt": "retail-unequal-fork.json",
+    "before": {
+      "eligibleRoutes": 0,
+      "reasons": [
+        "DEX_PERMISSION",
+        "SAVING_IMBALANCE"
+      ],
+      "netSavings": null,
+      "totalNet": null
+    },
+    "after": {
+      "eligibleRoutes": 1,
+      "reasons": [
+        "DEX_PERMISSION"
+      ],
+      "netSavings": [
+        89994,
+        220000
+      ],
+      "totalNet": 309994
+    },
+    "operatorSettlementGasWeiBefore": "0",
+    "operatorSettlementGasWeiAfter": "576460006546602504"
+  }
+}

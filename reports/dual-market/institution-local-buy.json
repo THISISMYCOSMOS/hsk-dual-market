@@ -1,0 +1,58 @@
+{
+  "attested": false,
+  "execution": "Confirmed",
+  "settlement": "Local EVM",
+  "quoteCost": 0.3,
+  "net": 78017.1,
+  "baseline": 78051.1,
+  "rfqs": 0,
+  "unfilledRecipients": 0,
+  "rfqVolume": 0,
+  "searchMs": 61.63,
+  "status": "Confirmed",
+  "txHash": "0xd5a70c05b0dc3fc3d5c79de8ebe3b6b0dbff89a181208838e0e81d44292c7377",
+  "block": 4,
+  "gasUsed": 193212,
+  "l2FeeWei": "326132277128676",
+  "l1FeeWei": null,
+  "chainId": 31337,
+  "evidence": "LOCAL_EVM",
+  "contract": "0x17fd64aB929a117B1cA90D5ab7eb53e5BA9Bff74",
+  "side": "Buy",
+  "fullQuantity": 10000,
+  "asset": "USD",
+  "quoteCurrency": "HKD",
+  "settlementInstrument": "Test tokens only",
+  "route": [
+    {
+      "label": "Institution",
+      "qty": 6000
+    },
+    {
+      "label": "Institution",
+      "qty": 4000
+    }
+  ],
+  "balancesReconciled": true,
+  "walletDeltas": {
+    "0x3Ad07458e0BD06e51D9F522F6c2Ad68993644fa9": [
+      10000,
+      -78016800000
+    ],
+    "0x56574F460Ad12Af4155cFFba19d8DAb7dD6a8207": [
+      -6000,
+      46807200000
+    ],
+    "0x49cce8527265EdBe4121264c9AD2516f9e7374E5": [
+      -4000,
+      31209600000
+    ]
+  },
+  "assetLotSize": "1",
+  "deltaUnits": [
+    "USD",
+    "micro-HKD"
+  ],
+  "realizedSavings": null,
+  "costs": "Venue costs and savings remain synthetic"
+}

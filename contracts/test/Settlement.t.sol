@@ -103,6 +103,26 @@ contract SettlementTest is Fixture {
         clean();
     }
 
+    function testUnequalNetGainsRespectBothSignedFloors() public {
+        Settlement.ExecutionPlan memory p = plan(true, 1000 ether, 99_200_000, 0);
+        p.tryFallback = false;
+        // DEX benchmarks 99 and 101 USDT. Each fee is 3% of the smaller 0.2 USDT gain.
+        p.legs[0].feeUSDT = 6000;
+        p.legs[1].feeUSDT = 6000;
+        p.legs[0].signedOrder.order.minImprovementAmount = 194001;
+        p.legs[1].signedOrder.order.minImprovementAmount = 1794000;
+        resign(p, 0, A);
+        resign(p, 1, B);
+        require(s.settle(p) == Settlement.Result.NoTrade);
+        p.legs[0].signedOrder.order.minImprovementAmount = 194000;
+        resign(p, 0, A);
+        require(s.settle(p) == Settlement.Result.Optimized);
+        require(IERC20(m.usdt).balanceOf(RECIPIENT) == 99_194_000);
+        require(IERC20(m.usdt).balanceOf(vm.addr(B)) == 2000e6 - 99_206_000);
+        require(IERC20(m.usdt).balanceOf(TREASURY) == 12000);
+        clean();
+    }
+
     function testPartialMultiAndReplay() public {
         Settlement.ExecutionPlan memory p = plan(true, 800 ether, 80e6, 0);
         Settlement.Leg[] memory legs = new Settlement.Leg[](3);

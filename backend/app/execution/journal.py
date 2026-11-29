@@ -44,6 +44,8 @@ class Journal:
             )
         # Crash or timeout here leaves both the expected hash and reserved operator nonce.
         w3.eth.send_raw_transaction(signed.raw_transaction)
+        from ..trace import emit
+        emit("TRANSACTION_SUBMITTED", tx_hash=digest)
         return digest
 
     def lookup(self, w3, digest):

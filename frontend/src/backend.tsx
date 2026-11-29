@@ -47,6 +47,7 @@ type Receipt = {
 type Execution = { id: number; status: string; receipt: Receipt | null };
 type Info = { mode: string; broadcastEnabled: boolean; lastError?: string };
 interface Candidate {
+  totalConservativeSavingUSDT?: string | null;
   kind: string;
   fixedFilled: string;
   remaining: string;
@@ -87,6 +88,9 @@ function Candidates({ result }: { result: Comparison }) {
           <summary>
             {c.kind} · {display(c.fixedFilled, 18)} WHSK ·{" "}
             {c.eligible ? "조건 충족" : c.reason}
+            {c.eligible &&
+              c.totalConservativeSavingUSDT != null &&
+              ` · 총순절감액 ${display(c.totalConservativeSavingUSDT)} USDT`}
           </summary>
           <p>
             직접{" "}

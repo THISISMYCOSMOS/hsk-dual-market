@@ -26,9 +26,12 @@ def rpc(url, method, params):
 
 
 def verify(url, manifest):
+    contract_name = manifest.get("contractName", "Settlement")
+    if contract_name not in ("Settlement","QuotedRetailSettlement"):
+        raise ValueError("Unknown settlement artifact")
     artifact = json.loads(
         (
-            Path(__file__).resolve().parents[1] / "out/Settlement.sol/Settlement.json"
+            Path(__file__).resolve().parents[1] / f"out/{contract_name}.sol/{contract_name}.json"
         ).read_text()
     )
     block = hex(manifest["blockNumber"])

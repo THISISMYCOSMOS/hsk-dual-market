@@ -5,6 +5,7 @@ from sqlalchemy import select
 from web3 import Web3, IPCProvider
 from ..models import tables as db
 from ..orderbook.signatures import recover
+from ..trace import emit, optional_trace
 from .settlement import Prepared, abi_order, build, chain_message, preflight, project, reconcile
 
 
@@ -29,7 +30,7 @@ class ForkExecution:
             recipient=order.maker,
             operator=self.signer.address,
             valid_after=0,
-            max_service_fee=int(order.maxCost),
+            max_service_fee=min(int(order.maxCost),int(order.maxServiceFee)) if order.maxServiceFee is not None else int(order.maxCost),
         )
         return chain_message(self.contract, 31337, body)
 
@@ -75,7 +76,9 @@ class ForkExecution:
             signed,
             min(deadlines),
         )
-        tx, estimate = preflight(self.w3, self.contract, plan, **self.budgets)
+        with optional_trace("FORK_SIMULATION", entry.id):
+            tx, estimate = preflight(self.w3, self.contract, plan, **self.budgets)
+            emit("RISK_VALIDATION_COMPLETED", passed=True, gas_estimate=estimate)
         if preview:
             return {"gasEstimate": str(estimate), "blockHash": plan.block_hash, "evidence": "FORK_SIMULATION"}
         plan_view = dict(orderId=entry.id, blockHash=plan.block_hash, candidate=result["selected"])
@@ -144,7 +147,10 @@ class ForkExecution:
                 job["block_hash"],
             )
             try:
-                digest = self.journal.submit_local(self.w3, plan, tx, self.signer)
+                order_plan = conn.scalar(select(db.plans.c.plan).join(db.executions, db.executions.c.plan_id == db.plans.c.id).where(db.executions.c.id == eid))
+                primary_id = order_plan["orderId"]
+                with optional_trace("FORK_SIMULATION", primary_id):
+                    digest = self.journal.submit_local(self.w3, plan, tx, self.signer)
             except ValueError as exc:
                 if str(exc) != "STALE_SNAPSHOT":
                     raise
@@ -163,6 +169,8 @@ class ForkExecution:
                 walletDeltas=[],
             )
             if receipt.status != 1:
+                with optional_trace("FORK_SIMULATION", primary_id):
+                    emit("TRANSACTION_FAILED", tx_hash=digest, receipt_status=receipt.status)
                 self.release(store, conn, job, "TRANSACTION_FAILED", common | {"participants": []})
                 self.journal.confirm(digest, "FAILED")
                 return True
@@ -196,6 +204,8 @@ class ForkExecution:
                 .values(status="FORK_CONFIRMED", receipt=result)
             )
             self.journal.confirm(digest, "CONFIRMED")
+            with optional_trace("FORK_SIMULATION", primary_id):
+                emit("TRANSACTION_CONFIRMED", tx_hash=digest, block=receipt.blockNumber, gas_used=receipt.gasUsed, net_micro_usdt=order_plan["candidate"]["totalConservativeSavingUSDT"])
             store.emit(
                 conn, "TRANSACTION_CONFIRMED", {"executionId": str(eid), "evidence": "FORK_SIMULATION"}
             )
@@ -204,9 +214,11 @@ class ForkExecution:
             return True
 
     def release(self, store, conn, job, reason, receipt):
+        plan = conn.scalar(select(db.plans.c.plan).join(db.executions, db.executions.c.plan_id == db.plans.c.id)
+                           .where(db.executions.c.id == job["execution_id"]))
         for id_ in job["mapping"]:
             row = store.one(conn, id_)
-            status = "UNFILLED" if row["body"]["timing"] == "IMMEDIATE" else "OPEN"
+            status = "UNFILLED" if (row["body"]["timing"] == "IMMEDIATE" or (receipt and plan["orderId"] == id_)) else "OPEN"
             store.status(conn, id_, status, reservation=None)
         conn.execute(
             db.executions.update()

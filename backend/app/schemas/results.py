@@ -76,6 +76,7 @@ class ExecutionPlan(Model):
 
 
 class OrderView(Model):
+    netSavingMicroUSDT: str | None = None
     orderId: Hash
     order: Order
     remaining: Raw

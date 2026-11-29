@@ -44,6 +44,7 @@ class Order(Model):
     allowFallback: bool
     priority: Literal["SAVINGS", "SPEED"]
     maxCost: Raw
+    maxServiceFee: Raw | None = None
     minSaving: Raw
 
     @model_validator(mode="after")

@@ -12,7 +12,7 @@ const script = fileURLToPath(
   new URL("../scripts/integration/market.py", import.meta.url),
 );
 export default defineConfig({
-  cacheDir: "node_modules/.vite",
+  cacheDir: "node_modules/.vite-" + (process.env.HSK_VITE_PORT || "default"),
   plugins: [
     {
       name: "agent-a-read-only",

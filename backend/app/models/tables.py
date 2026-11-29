@@ -113,3 +113,16 @@ cursor = Table(
     Column("log_index", Integer),
     Column("state", JSON),
 )
+
+
+private_preorders = Table(
+    "private_preorders",
+    meta,
+    Column("id", String(64), primary_key=True),
+    Column("status", String, nullable=False, index=True),
+    Column("created", Integer, nullable=False),
+    Column("next_check", Integer, nullable=False),
+    Column("expiry", Integer, nullable=False),
+    Column("request", Text),
+    Column("view", Text, nullable=False),
+)

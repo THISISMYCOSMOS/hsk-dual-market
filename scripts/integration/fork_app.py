@@ -11,6 +11,7 @@ from pathlib import Path
 from paths import ROOT,role
 
 def main():
+    os.environ.setdefault("HSK_ORDER_LOG", str(ROOT/".runtime/auto-trade.jsonl"))
     b,c=role("B"),role("C")
     sys.path.insert(0,str(b))
     import uvicorn
@@ -75,9 +76,10 @@ def main():
                 return dict(chainId=31337,anchor=HASH,contract=contract.address,operator=operator.address,
                             codeHash=w3.to_hex(w3.keccak(w3.eth.get_code(contract.address))),
                             wallets=[seller,buyer,second],costEvidence="SYNTHETIC")
-            ui=subprocess.Popen(["npm","run","dev","--","--port","5189"],cwd=ROOT/"frontend",start_new_session=True,
-                                env={**os.environ,"AGENT_B_API":"http://127.0.0.1:8767"})
-            print("Fork UI http://127.0.0.1:5189 · wallet RPC http://127.0.0.1:8754 · disposable fixture orders",flush=True)
+            ui_port=str(int(os.getenv("HSK_FORK_UI_PORT","5189")))
+            ui=subprocess.Popen(["npm","run","dev","--","--bypass-lock","--port",ui_port],cwd=ROOT/"frontend",start_new_session=True,
+                                env={**os.environ,"HSK_VITE_PORT":ui_port,"AGENT_B_API":"http://127.0.0.1:8767"})
+            print(f"Fork UI http://127.0.0.1:{ui_port} · wallet RPC http://127.0.0.1:8754 · disposable fixture orders",flush=True)
             uvicorn.run(app,host="127.0.0.1",port=8767,log_level="warning")
         finally:
             if ui and ui.poll() is None:

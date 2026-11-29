@@ -1,13 +1,25 @@
-import { hashTypedData, type Address, type Hex } from "viem";
+import {
+  hashTypedData,
+  type Address,
+  type Hex,
+  type PrivateKeyAccount,
+} from "viem";
 import { network, units, type Side } from "./network";
 export async function api<T>(
   path: string,
   body?: unknown,
   signal?: AbortSignal,
+  resultDeadline?: number,
 ): Promise<T> {
   const r = await fetch("/engine" + path, {
     method: body === undefined ? "GET" : "POST",
-    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    headers:
+      body === undefined
+        ? {}
+        : {
+            "Content-Type": "application/json",
+            ...resultHeaders(resultDeadline),
+          },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal,
   });
@@ -107,10 +119,18 @@ export function composeOrder(t: Terms, maker: Address) {
   };
 }
 export type LocalOrder = ReturnType<typeof composeOrder>;
-export async function signLocal(account: Address, orderOrId: LocalOrder | Hex) {
+export async function signLocal(
+  account: Address,
+  orderOrId: LocalOrder | Hex,
+  demoSigner?: PrivateKeyAccount,
+) {
   const provider = window.ethereum;
-  if (!provider) throw Error("지갑 연결 필요");
+  if (!provider && !demoSigner) throw Error("지갑 연결 필요");
   async function verify() {
+    if (demoSigner) {
+      if (demoSigner.address !== account) throw Error("Demo account changed");
+      return;
+    }
     const [chain, accounts] = await Promise.all([
       provider!.request({ method: "eth_chainId" }),
       provider!.request({ method: "eth_accounts" }),
@@ -142,10 +162,22 @@ export async function signLocal(account: Address, orderOrId: LocalOrder | Hex) {
   )
     throw Error("서버 서명 도메인 또는 주문 의미 불일치");
   await verify();
-  const signature = await provider.request({
-    method: "eth_signTypedData_v4",
-    params: [account, JSON.stringify(payload)],
-  });
+  const signature = demoSigner
+    ? await demoSigner.signTypedData(payload)
+    : await provider!.request({
+        method: "eth_signTypedData_v4",
+        params: [account, JSON.stringify(payload)],
+      });
   await verify();
   return { signature, digest: hashTypedData(payload) };
+}
+
+export function resultHeaders(deadline?: number): Record<string, string> {
+  return deadline === undefined
+    ? {}
+    : {
+        "X-HSK-Result-Delay": String(
+          Math.max(0, Math.ceil(deadline - performance.now())),
+        ),
+      };
 }

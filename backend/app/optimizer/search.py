@@ -1,6 +1,7 @@
 """Bounded subset search at price/time priority and explicitly tested fill sizes."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from ..economics.fees import pair_price
 from itertools import combinations
 from time import monotonic
 from ..economics.bounds import Terms, allocate
@@ -20,7 +21,6 @@ class Search:
     max_orders: int = 7
     max_combinations: int = 128
     seconds: float = 2.0
-    taker_bps: int = 5000
     sizes: tuple[int, ...] = ()
 
 
@@ -28,6 +28,7 @@ def terms(entry, size, market, route, legs):
     cost = market.costs(entry.id, route, legs)
     if cost is None:
         return None
+    cost = replace(cost, service=0)  # confirmed common fee is applied after allocation
     o = entry.order
     return Terms(
         entry.id,
@@ -40,7 +41,9 @@ def terms(entry, size, market, route, legs):
     )
 
 
-def compare(taker, others, market, now, search=Search()):
+from ..trace import observed_compare
+
+def _compare(taker, others, market, now, search=Search()):
     o = taker.order
     rows = [
         e
@@ -134,14 +137,29 @@ def compare(taker, others, market, now, search=Search()):
         if not t.benchmark or any(not m.benchmark for m in ms) or residual and not rest:
             c["reason"] = "ZERO_QUOTE"
             return
-        payments = allocate(t, ms, rest, search.taker_bps)
+        payments = allocate(t, ms, rest)
         if payments is None:
             c["reason"] = "INSUFFICIENT_SAVING"
             return
+        fee = 0
+        if len(ms) == 1:
+            maker, quantity = fills[0]
+            caps = [
+                int(entry.order.maxServiceFee or 0)
+                * qty
+                // int(entry.order.fixedAmount)
+                for entry, qty in ((taker, size), (maker, quantity))
+            ]
+            payments[0], fee = pair_price(
+                t, ms[0], rest, payments[0], caps, market.paid_direct_cost
+            )
         c["savings"] = [t.result(sum(payments) + rest)]
         for (e, q), cash, m in zip(fills, payments, ms):
             c["fills"].append(dict(orderId=e.id, fixed=str(q), cash=str(cash)))
             c["savings"].append(m.result(cash))
+        for row in c["savings"]:
+            row["costs"]["service"] = str(fee)
+            row["conservativeSaving"] = str(int(row["conservativeSaving"]) - fee)
         c["eligible"] = True
 
     start = monotonic()
@@ -215,23 +233,18 @@ def compare(taker, others, market, now, search=Search()):
 def select_candidate(taker, candidates):
     eligible = [c for c in candidates if c["eligible"]]
     optimized = [c for c in eligible if c["kind"] != "DEX_ONLY"]
-    # Prefer completion for SPEED; SAVINGS compares equal completed sizes only.
-    groups = {}
-    for c in optimized:
-        size = int(c["fixedFilled"])
-        key = (int(c["savings"][0]["conservativeSaving"]), -len(c["fills"]))
-        if size not in groups or key > groups[size][0]:
-            groups[size] = key, c
-    full = groups.get(taker.remaining)
-    fallback = next((c for c in eligible if c["kind"] == "DEX_ONLY"), None)
-    return (
-        full[1]
-        if full
-        else (
-            fallback
-            if taker.order.priority == "SPEED" and fallback
-            else groups[max(groups)][1]
-            if groups
-            else fallback
-        )
-    )
+    # The approved DEX-only fallback is evaluated only if no optimized route
+    # qualifies. IMMEDIATE orders have no residual-keeping candidates.
+    if not optimized:
+        return next((c for c in eligible if c["kind"] == "DEX_ONLY"), None)
+
+    def rank(c):
+        total = int(c["totalConservativeSavingUSDT"])
+        primary = int(c["savings"][0]["conservativeSaving"])
+        gap = abs(2 * primary - total)
+        return total, -gap, int(c["fixedFilled"]), -len(c["fills"])
+
+    return max(optimized, key=rank)
+
+
+compare = observed_compare(_compare)

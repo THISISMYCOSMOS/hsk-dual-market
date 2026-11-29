@@ -4,6 +4,7 @@ const { resolve, join } = require("node:path");
 const {
   mkdtempSync,
   writeFileSync,
+  readFileSync,
   mkdirSync,
   existsSync,
 } = require("node:fs");
@@ -14,7 +15,8 @@ const root = resolve(__dirname, "../.."),
 const { chromium } = local("playwright"),
   { expect } = local("@playwright/test");
 const { createPublicClient, http, parseAbi, getAddress } = local("viem");
-const base = "http://127.0.0.1:5189";
+const dual = process.argv.includes("--dual");
+const base = "http://127.0.0.1:" + (process.env.HSK_FORK_UI_PORT || "5189");
 const rpc = "http://127.0.0.1:8754";
 const client = createPublicClient({ transport: http(rpc) });
 const tokenABI = parseAbi([
@@ -67,13 +69,13 @@ async function main() {
         document.body.append(b);
       }, caption);
       const filename = join(dir, String(scenes.length) + ".png");
-      await page.screenshot({ path: filename });
+      await page.screenshot({ path: filename, animations: "disabled" });
       await page.locator("#film-caption").evaluate((e) => e.remove());
       scenes.push({ filename, seconds });
     }
     async function makePage(actor) {
       const page = await browser.newPage({
-        viewport: { width: 1440, height: 960 },
+        viewport: { width: 1440, height: dual ? 810 : 960 },
         deviceScaleFactor: 1,
       });
       await page.exposeFunction(
@@ -136,16 +138,18 @@ async function main() {
     }
     const a = await makePage(seller),
       b = await makePage(buyer);
-    await a.getByRole("link", { name: "Analytics & Verification" }).click();
-    await expect(
-      a.getByRole("heading", { name: "WHSK / USDT · 30일 거래대금" }),
-    ).toBeVisible();
-    await scene(
-      a,
-      16,
-      "HSK Smart Execution  |  HSKSwap의 WHSK/USDT 단일 풀 · 실제 30일 관측과 가상 주문 시나리오",
-    );
-    await a.getByRole("link", { name: "Demo Mode" }).click();
+    if (!dual) {
+      await a.getByRole("link", { name: "Analytics & Verification" }).click();
+      await expect(
+        a.getByRole("heading", { name: "WHSK / USDT · 30일 거래대금" }),
+      ).toBeVisible();
+      await scene(
+        a,
+        16,
+        "HSK Smart Execution  |  HSKSwap의 WHSK/USDT 단일 풀 · 실제 30일 관측과 가상 주문 시나리오",
+      );
+      await a.getByRole("link", { name: "Demo Mode" }).click();
+    }
     async function order(page, side, size, price, hybrid, record) {
       const form = page
         .locator("section")
@@ -180,6 +184,108 @@ async function main() {
       return (await form.getByRole("status").textContent()).match(
         /0x[0-9a-fA-F]{64}/,
       )[0];
+    }
+    if (dual) {
+      await order(b, "BUY", "600", "0.084", false, "");
+      await a.goto(base);
+      await a.getByRole("button", { name: "Details" }).click();
+      await a.getByLabel("Market data").selectOption("replay");
+      await a.getByLabel("Close details").click();
+      await a.getByRole("button", { name: "Auto Trade" }).click();
+      await expect(a.getByText("+0.28894", { exact: true })).toBeVisible();
+      await scene(
+        a,
+        5,
+        "Historical replay · pre-fee estimates at block 30,592,078",
+      );
+      await a.getByRole("button", { name: "Details" }).click();
+      await a.getByLabel("Market data").selectOption("fork");
+      await a.getByLabel("Close details").click();
+      await a.getByRole("button", { name: "Auto Trade" }).click();
+      await expect(a.getByRole("status")).toHaveText("✓ Confirmed", {
+        timeout: 60000,
+      });
+      await expect(a.locator(".route-bar")).toHaveText("60%40%");
+      const rows = await json("/executions");
+      const receipt = rows.find((r) => r.status === "FORK_CONFIRMED")?.receipt;
+      if (!receipt) throw Error("Missing fork receipt");
+      const chain = await client.getTransactionReceipt({
+        hash: receipt.transactionHash,
+      });
+      const after = await amounts();
+      if (
+        chain.status !== "success" ||
+        before[0] - after[0] !== 1000n * 10n ** 18n ||
+        after[2] - before[2] !== 600n * 10n ** 18n
+      )
+        throw Error("Unexpected final balances");
+      const traceFile = process.env.HSK_FILM_TRACE;
+      const output = join(root, traceFile ? "reports/dual-market/film" : "docs/dual-market");
+      mkdirSync(output, { recursive: true });
+      if (traceFile) {
+        const events = readFileSync(traceFile, "utf8").split("\n")
+          .filter(line => line.startsWith('{"time"')).map(line => JSON.parse(line));
+        const confirmed = events.find(e => e.event === "TRANSACTION_CONFIRMED" && e.tx_hash === receipt.transactionHash);
+        if (!confirmed) throw Error("Missing correlated backend receipt");
+        const rows = events.filter(e => e.trace_id === confirmed.trace_id);
+        const terminal = await browser.newPage({ viewport: {width:1440,height:810} });
+        await terminal.setContent('<body style="background:#141921;color:#dbebee;padding:30px;font:19px monospace"><h1>Agent Execution Trace</h1><p></p><pre style="white-space:pre-wrap;line-height:1.6"></pre></body>');
+        await terminal.locator("p").evaluate((el,id)=>el.textContent=id, confirmed.trace_id);
+        await terminal.locator("pre").evaluate((el,lines)=>el.textContent=lines, rows.slice(-16).map(e =>
+          e.time.slice(11,23)+"  "+e.event+"  "+[e.route,e.reason,e.total,e.tx_hash,e.gas_used].filter(v=>v!=null).join(" ")
+        ).join("\n"));
+        await scene(terminal, 9, "Local HSK fork · backend events for this signed order");
+        await terminal.close();
+        writeFileSync(join(output,"execution.jsonl"),rows.map(e=>JSON.stringify(e)).join("\n")+"\n");
+      }
+      await a.screenshot({
+        path: join(output, "fork-confirmed.png"),
+        animations: "disabled",
+      });
+      writeFileSync(
+        join(output, "browser-fork.json"),
+        JSON.stringify(
+          {
+            source: "FORK_SIMULATION",
+            anchor: manifest.anchor,
+            receipt,
+            balancesBefore: before.map(String),
+            balancesAfter: after.map(String),
+            realizedSavings: null,
+          },
+          null,
+          2,
+        ),
+      );
+      await scene(
+        a,
+        8,
+        "Confirmed on local HSK fork · 600 WHSK direct + 400 WHSK on HSKSwap",
+      );
+      await a
+        .getByRole("button", { name: "Institutional", exact: true })
+        .click();
+      await a.getByLabel("Trading asset").selectOption("USD");
+      await a.getByRole("button", { name: "Sell", exact: true }).click();
+      await a.getByRole("button", { name: "Auto Trade" }).click();
+      await expect(a.getByRole("status")).toHaveText("Route Found");
+      await scene(
+        a,
+        8,
+        "Sell 10,000 USD for HKD · savings after modeled costs · zero new RFQs",
+      );
+      await a.getByRole("button", { name: "Buy", exact: true }).click();
+      await a.getByLabel("Trading asset").selectOption("WETH");
+      await a.getByLabel("Settlement currency").selectOption("USD");
+      await a.getByRole("button", { name: "Auto Trade" }).click();
+      await expect(a.getByRole("status")).toHaveText("Route Found");
+      await scene(
+        a,
+        6,
+        "Buy 1 WETH with USD · institution + market maker · synthetic quotes",
+      );
+      writeMovie(output);
+      return;
     }
     const buyerId = await order(
       b,
@@ -318,44 +424,47 @@ async function main() {
       join(output, "browser-fork.json"),
       JSON.stringify(evidence, null, 2) + "\n",
     );
-    const concat =
-      scenes
-        .map((s) => "file '" + s.filename + "'\nduration " + s.seconds)
-        .join("\n") +
-      "\nfile '" +
-      scenes.at(-1).filename +
-      "'\n";
-    writeFileSync(join(dir, "shots.txt"), concat);
-    const length = scenes.reduce((n, s) => n + s.seconds, 0);
-    execFileSync("ffmpeg", [
-      "-hide_banner",
-      "-loglevel",
-      "error",
-      "-y",
-      "-f",
-      "concat",
-      "-safe",
-      "0",
-      "-i",
-      join(dir, "shots.txt"),
-      "-vf",
-      "fps=12,format=yuv420p",
-      "-t",
-      String(length),
-      "-c:v",
-      "libx264",
-      "-preset",
-      "fast",
-      "-crf",
-      "21",
-      "-movflags",
-      "+faststart",
-      join(output, "fork-demo.mp4"),
-    ]);
-    console.log(
-      "Browser → two signatures → Agent B → C Settlement → HSKSwap fork → reconciled UI; video seconds",
-      length,
-    );
+    writeMovie(output);
+    function writeMovie(output) {
+      const concat =
+        scenes
+          .map((s) => "file '" + s.filename + "'\nduration " + s.seconds)
+          .join("\n") +
+        "\nfile '" +
+        scenes.at(-1).filename +
+        "'\n";
+      writeFileSync(join(dir, "shots.txt"), concat);
+      const length = scenes.reduce((n, s) => n + s.seconds, 0);
+      execFileSync("ffmpeg", [
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-f",
+        "concat",
+        "-safe",
+        "0",
+        "-i",
+        join(dir, "shots.txt"),
+        "-vf",
+        "fps=12,format=yuv420p",
+        "-t",
+        String(length),
+        "-c:v",
+        "libx264",
+        "-preset",
+        "fast",
+        "-crf",
+        "21",
+        "-movflags",
+        "+faststart",
+        join(output, "fork-demo.mp4"),
+      ]);
+      console.log(
+        "Browser → two signatures → Agent B → C Settlement → HSKSwap fork → reconciled UI; video seconds",
+        length,
+      );
+    }
   } finally {
     await browser.close();
   }

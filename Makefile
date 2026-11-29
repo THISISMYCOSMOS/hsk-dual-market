@@ -37,3 +37,37 @@ record-demo:
 .PHONY: package
 package:
 	$(PYTHON) scripts/integration/package.py
+
+.PHONY: institution-local institution-testnet
+FORGE ?= $(shell command -v forge || echo ~/.foundry/bin/forge)
+institution-local institution-testnet:
+	$(FORGE) build --offline --root contracts --quiet
+	.runtime/venv/bin/python scripts/demo/institution.py --side $(or $(SIDE),Sell) $(if $(filter institution-local,$@),--local)
+
+.PHONY: record-dual test-authorized-fork disclosure
+record-dual:
+	node scripts/demo/record.cjs --dual
+test-authorized-fork:
+	$(FORGE) build --offline --root contracts --quiet
+	.runtime/venv/bin/python -m backend.tests.authorized_fork
+disclosure:
+	.runtime/venv/bin/python scripts/demo/compare_institution.py
+
+.PHONY: dev-institution-local dev-institution-testnet
+dev-institution-local dev-institution-testnet:
+	cd frontend && npm run build
+	$(FORGE) build --offline --root contracts --quiet
+	.runtime/venv/bin/python scripts/demo/institution.py --serve --side $(or $(SIDE),Sell) $(if $(filter dev-institution-local,$@),--local)
+
+.PHONY: test-institution-ui
+test-institution-ui:
+	cd frontend && npm run build
+	$(FORGE) build --offline --root contracts --quiet
+	node scripts/demo/verify-institution.cjs
+
+.PHONY: trace deploy-check
+trace:
+	.runtime/venv/bin/python -m scripts.demo.agent_trace $(or $(MODE),retail-fork) $(ARGS)
+deploy-check:
+	$(FORGE) build --offline --root contracts --quiet
+	.runtime/venv/bin/python -m scripts.demo.deployment_check

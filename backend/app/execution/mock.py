@@ -54,11 +54,14 @@ def check(store, conn, taker_id, candidate, market, now, limits):
             return None, "INVALID_ORDER"
         cash = int(s["gross"])
         fee = sum(int(v) for k, v in s["costs"].items() if k != "dex_lower")
+        floor = int(o.minSaving)
+        if candidate["kind"] != "DEX_ONLY":
+            floor = max(1, floor)
         # Fixture charges the full upper bound including margin; explicitly conservative.
         if (
             fee > int(o.maxCost)
             or (cash - fee < o.limit(size) if o.selling else cash + fee > o.limit(size))
-            or int(s["conservativeSaving"]) < int(o.minSaving)
+            or int(s["conservativeSaving"]) < floor
         ):
             return None, "ORDER_LIMIT"
         for token, delta in (
