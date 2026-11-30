@@ -18,6 +18,62 @@ BUY_CEILING = 7_810_000
 BIDS = {"B": 7_799_000, "C": 7_798_000, "D": 7_796_000, "E": 7_795_000}
 ASKS = {"B": 7_801_200, "C": 7_802_400, "D": 7_805_100, "E": 7_806_000}
 CAPACITY = {"B": 6000, "C": 4000, "D": 10000, "E": 10000}
+# Proposal 3-3: A sells 10,000 of asset X against virtual firm quotes, in micro-USD per unit.
+# "proposal-residual" is image 06: 8,000 direct, the 2,000 residual by one RFQ to D and E.
+PROPOSAL_SCENARIOS = ("proposal", "proposal-residual")
+PROPOSAL_PAIR = ("X", "USD")
+PROPOSAL_BIDS = {"B": 99_900_000, "C": 99_800_000, "D": 99_600_000, "E": 99_500_000}
+PROPOSAL_ASKS = {"B": 100_100_000, "C": 100_200_000, "D": 100_400_000, "E": 100_500_000}
+PROPOSAL_FLOOR = 99_500_000
+PROPOSAL_CEILING = 100_500_000
+PROPOSAL_NOTE = "Virtual quotes, before costs. Not real institutional results."
+
+
+def limit_price(scenario, side):
+    if scenario in PROPOSAL_SCENARIOS:
+        return PROPOSAL_CEILING if side == "Buy" else PROPOSAL_FLOOR
+    return BUY_CEILING if side == "Buy" else SELL_FLOOR
+
+
+def scenario_pair(scenario):
+    return PROPOSAL_PAIR if scenario in PROPOSAL_SCENARIOS else ("USD", "HKD")
+
+
+def route_label(legs):
+    return " + ".join(leg.peer for leg in legs)
+
+
+def comparison(plan, choices, side):
+    """Selected route against the best mixed route and each full-size market-maker quote."""
+    mixed = next(
+        (
+            p
+            for p in choices
+            if p != plan and {venue(l.peer) for l in p.legs} == {"Institution", "Market Maker"}
+        ),
+        None,
+    )
+    singles = [
+        p for p in choices if len(p.legs) == 1 and venue(p.legs[0].peer) == "Market Maker"
+    ]
+    rows = []
+    for p in [plan, mixed, *singles]:
+        if p is None or any(r["route"] == route_label(p.legs) for r in rows):
+            continue
+        rows.append(
+            dict(
+                route=route_label(p.legs),
+                venues=[venue(l.peer) for l in p.legs],
+                gross=p.gross / UNIT,
+                costs=p.costs / UNIT,
+                net=p.net / UNIT,
+                selected=p is plan,
+            )
+        )
+    best = rows[0]["net"]
+    for row in rows:
+        row["difference"] = round(best - row["net"] if side == "Sell" else row["net"] - best, 6)
+    return rows
 
 
 def intent(
@@ -51,15 +107,19 @@ class DemoMarket:
         self.expires = now + 600
         self.scenario = scenario
         self.rfq_capacity = {
-            (p, side): CAPACITY[p] if scenario == "rfq" and p in "DE" else 0
+            (p, side): CAPACITY[p]
+            if scenario in ("rfq", "proposal-residual") and p in "DE"
+            else 0
             for p in PEERS
             for side in ("Buy", "Sell")
         }
+        proposal = scenario in PROPOSAL_SCENARIOS
+        # The proposal compares routes before costs (image 05), so its synthetic costs are zero.
         self.costs = {
             p: {
-                "settlement": 100_000 if p in "BC" else 50_000,
-                "network": 30_000,
-                "service": 20_000,
+                "settlement": 0 if proposal else 100_000 if p in "BC" else 50_000,
+                "network": 0 if proposal else 30_000,
+                "service": 0 if proposal else 20_000,
             }
             for p in PEERS
         }
@@ -71,33 +131,42 @@ class DemoMarket:
         self.pair = None
         self.adapter = MockInstitutionalAdapter(self.respond)
         if not defer_book:
-            self.seed_pair("USD", "HKD", now)
+            self.seed_pair(*scenario_pair(scenario), now)
 
     def seed_pair(self, asset, currency, now):
+        scenario, sample = self.scenario, self.sample
+        if scenario in PROPOSAL_SCENARIOS and (asset, currency) != PROPOSAL_PAIR:
+            raise ValueError("SCENARIO_PAIR_MISMATCH")
         self.pair = (asset, currency)
         for components in self.costs.values():
             for field, amount in components.items():
                 components[field] = int(amount * FX[currency] / FX["HKD"])
-        scenario, sample = self.scenario, self.sample
         capacity = dict(CAPACITY)
         if scenario == "showcase":
             capacity["B"] = (6000, 4500, 7500, 5500, 10000)[sample]
+        if scenario == "proposal-residual":
+            capacity["C"] = 2000
         for p in PEERS:
             if scenario in ("showcase", "mixed", "rfq", "no-response") and p == "C":
                 continue
-            if scenario in ("rfq", "no-response") and p in "DE":
+            if scenario in ("rfq", "no-response", "proposal-residual") and p in "DE":
                 continue
             for side in ("Buy", "Sell"):
                 self.book.register(self.offer(p, capacity[p], side), now)
 
     def offer(self, peer, qty, side):
-        price = (BIDS if side == "Buy" else ASKS)[peer]
+        if self.scenario in PROPOSAL_SCENARIOS:
+            fixed = (PROPOSAL_BIDS if side == "Buy" else PROPOSAL_ASKS)[peer]
+            price = fixed * (10000 + self.price_bps) // 10000
+        else:
+            tick = (BIDS if side == "Buy" else ASKS)[peer]
+            price = scale_price(tick * (10000 + self.price_bps) // 10000, *self.pair)
         order = intent(
             self.book.scope,
             peer,
             side,
             qty,
-            scale_price(price * (10000 + self.price_bps) // 10000, *self.pair),
+            price,
             self.expires,
             asset=self.pair[0],
             quoteCurrency=self.pair[1],
@@ -151,6 +220,7 @@ class DemoMarket:
             if not preview:
                 self.book.register(envelope, now)
             start = time.perf_counter()
+            choices = []
             plan, base = discover(
                 self.book,
                 taker,
@@ -158,6 +228,7 @@ class DemoMarket:
                 self.costs,
                 now,
                 allow_rfq=allow_rfq and not preview,
+                record=choices,
             )
             elapsed = round((time.perf_counter() - start) * 1000, 2)
             if plan and not preview:
@@ -220,6 +291,34 @@ class DemoMarket:
                     "total": plan.costs / UNIT,
                     "benchmark": base.costs / UNIT if base else None,
                 }
+                rows = comparison(plan, choices, taker.side)
+                direct = sum(l.qty for l in plan.legs if venue(l.peer) == "Institution")
+                requested = sum(q for _, q in disclosed[:1])
+                summary["routeComparison"] = dict(
+                    rows=rows,
+                    baseline=route_label(base.legs) if base else None,
+                    extraVsBaseline=saving / UNIT if saving is not None else None,
+                    directQty=float(direct * size),
+                    marketMakerQty=float((taker.qty - direct) * size),
+                    # One RFQ carries the same residual to each recipient; count the volume once.
+                    externalRequestQty=float(requested * size),
+                    externalRequestReductionPct=round(100 * (taker.qty - requested) / taker.qty)
+                    if disclosed
+                    else None,
+                    note=PROPOSAL_NOTE
+                    if self.scenario in PROPOSAL_SCENARIOS
+                    else "Synthetic quotes after synthetic costs.",
+                )
+                emit(
+                    "ROUTE_COMPARISON",
+                    currency=taker.quoteCurrency,
+                    routes=[{k: r[k] for k in ("route", "net", "selected")} for r in rows],
+                    extra_vs_baseline=summary["routeComparison"]["extraVsBaseline"],
+                    baseline=summary["routeComparison"]["baseline"],
+                    direct_qty=summary["routeComparison"]["directQty"],
+                    external_request_qty=summary["routeComparison"]["externalRequestQty"],
+                    evidence="synthetic",
+                )
             if not plan and base and not preorder and delivery is None:
                 summary.update(
                     status="Original route priced",
@@ -244,7 +343,12 @@ class DemoMarket:
             if self.scenario == "showcase":
                 summary["details"]["demoBook"] = self.sample + 1
             if plan and delivery:
-                delivery.start(taker, plan, self.keys, summary)
+                # The institution's own mandate signature travels inside the sealed order.
+                approval = dict(
+                    institution=self.book.signers["A"],
+                    signature=self.book.authorizations.get(taker.id),
+                )
+                delivery.start(taker, plan, self.keys, summary, approval)
                 return summary | dict(
                     status="Submitting", total=None, seller=None, buyer=None
                 )

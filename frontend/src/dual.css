@@ -512,6 +512,9 @@ body:has(.workspace) {
 .standing-book li div {display:flex; justify-content:space-between; gap:8px;}
 .standing-book small {display:block; color:#bdbdbd; margin-top:5px;}
 .standing-book .empty-book {padding:20px 0; border-top:1px solid #444;}
+.standing-book li .route-comparison {display:block; margin-top:6px;}
+.standing-book .route-comparison .route-row {padding:2px 0; font-size:.82em; color:#bdbdbd;}
+.standing-book .route-comparison .route-row.positive {color:#eee;}
 
 .preorder-advanced { margin:14px 0; }
 .preorder-advanced summary { color:#c4c4c8; cursor:pointer; font-size:.9em; }

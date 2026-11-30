@@ -19,7 +19,7 @@ class Intent(BaseModel):
     timing: Literal["LIMIT"] | None = None
     scope: str
     id: str = Field(pattern=r"^[a-f0-9]{32}$")
-    asset: Literal["USD", "WHSK", "WETH", "WBTC"]
+    asset: Literal["USD", "WHSK", "WETH", "WBTC", "X"]
     quoteCurrency: Literal["USD", "HKD"]
     side: Literal["Buy", "Sell"]
     maker: Peer
@@ -76,6 +76,8 @@ class SimulatedTEE:
         self.sealed = {}
         self.nonces = set()
         self.remaining = {}
+        # Optional EIP-712 settlement mandate signature, sealed together with the order.
+        self.authorizations = {}
 
     def descriptor(self, require_attestation=False):
         if require_attestation:
@@ -103,6 +105,11 @@ class SimulatedTEE:
             )
             if not valid:
                 raise ValueError()
+            authorization = payload.get("settlementAuthorization")
+            if authorization is not None:
+                if not isinstance(authorization, str) or len(authorization) > 140:
+                    raise ValueError()
+                self.authorizations[order.id] = authorization
             return order
         except Exception:
             raise ValueError("PRIVATE_ORDER_REJECTED") from None

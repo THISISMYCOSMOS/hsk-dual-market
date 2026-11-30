@@ -42,7 +42,7 @@ package:
 FORGE ?= $(shell command -v forge || echo ~/.foundry/bin/forge)
 institution-local institution-testnet:
 	$(FORGE) build --offline --root contracts --quiet
-	.runtime/venv/bin/python scripts/demo/institution.py --side $(or $(SIDE),Sell) $(if $(filter institution-local,$@),--local)
+	.runtime/venv/bin/python scripts/demo/institution.py --side $(or $(SIDE),Sell) $(if $(filter institution-local,$@),--local) $(ARGS)
 
 .PHONY: record-dual test-authorized-fork disclosure
 record-dual:

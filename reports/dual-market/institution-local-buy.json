@@ -1,58 +1,110 @@
 {
-  "attested": false,
-  "execution": "Confirmed",
-  "settlement": "Local EVM",
-  "quoteCost": 0.3,
-  "net": 78017.1,
-  "baseline": 78051.1,
-  "rfqs": 0,
-  "unfilledRecipients": 0,
-  "rfqVolume": 0,
-  "searchMs": 61.63,
   "status": "Confirmed",
-  "txHash": "0xd5a70c05b0dc3fc3d5c79de8ebe3b6b0dbff89a181208838e0e81d44292c7377",
-  "block": 4,
-  "gasUsed": 193212,
-  "l2FeeWei": "326132277128676",
+  "txHash": "0xe3df739eb06faa2595ddccc32d999582ece0219ec23fa6e30e349904ef84430e",
+  "block": 3,
+  "gasUsed": 183501,
+  "l2FeeWei": "326371843493460",
   "l1FeeWei": null,
   "chainId": 31337,
   "evidence": "LOCAL_EVM",
-  "contract": "0x17fd64aB929a117B1cA90D5ab7eb53e5BA9Bff74",
+  "contract": "0x7b27e07b3C0A738D6AC08CA9D368Ee83e2b6449d",
   "side": "Buy",
-  "fullQuantity": 10000,
-  "asset": "USD",
-  "quoteCurrency": "HKD",
+  "fullQuantity": 10000.0,
+  "asset": "X",
+  "quoteCurrency": "USD",
   "settlementInstrument": "Test tokens only",
   "route": [
     {
       "label": "Institution",
-      "qty": 6000
+      "qty": 6000.0
     },
     {
       "label": "Institution",
-      "qty": 4000
+      "qty": 4000.0
     }
   ],
+  "routeComparison": {
+    "rows": [
+      {
+        "route": "B + C",
+        "venues": [
+          "Institution",
+          "Institution"
+        ],
+        "gross": 1001400.0,
+        "costs": 0.0,
+        "net": 1001400.0,
+        "selected": true,
+        "difference": 0.0
+      },
+      {
+        "route": "B + D",
+        "venues": [
+          "Institution",
+          "Market Maker"
+        ],
+        "gross": 1002200.0,
+        "costs": 0.0,
+        "net": 1002200.0,
+        "selected": false,
+        "difference": 800.0
+      },
+      {
+        "route": "D",
+        "venues": [
+          "Market Maker"
+        ],
+        "gross": 1004000.0,
+        "costs": 0.0,
+        "net": 1004000.0,
+        "selected": false,
+        "difference": 2600.0
+      },
+      {
+        "route": "E",
+        "venues": [
+          "Market Maker"
+        ],
+        "gross": 1005000.0,
+        "costs": 0.0,
+        "net": 1005000.0,
+        "selected": false,
+        "difference": 3600.0
+      }
+    ],
+    "baseline": "D",
+    "extraVsBaseline": 2600.0,
+    "directQty": 10000.0,
+    "marketMakerQty": 0.0,
+    "externalRequestQty": 0.0,
+    "externalRequestReductionPct": null,
+    "note": "Virtual quotes, before costs. Not real institutional results."
+  },
   "balancesReconciled": true,
   "walletDeltas": {
-    "0x3Ad07458e0BD06e51D9F522F6c2Ad68993644fa9": [
+    "0xA178eB53676de05A1cD305D5255E1cA13f21a633": [
       10000,
-      -78016800000
+      -1001400000000
     ],
-    "0x56574F460Ad12Af4155cFFba19d8DAb7dD6a8207": [
+    "0x867596Be0662Ad6Bc8B6232540d26710c52c322e": [
       -6000,
-      46807200000
+      600600000000
     ],
-    "0x49cce8527265EdBe4121264c9AD2516f9e7374E5": [
+    "0x501E3D55Ef026A81E442D0D7301798cB7B6bbeF4": [
       -4000,
-      31209600000
+      400800000000
     ]
   },
   "assetLotSize": "1",
   "deltaUnits": [
-    "USD",
-    "micro-HKD"
+    "X",
+    "micro-USD"
   ],
+  "institution": "0xA178eB53676de05A1cD305D5255E1cA13f21a633",
+  "authorizedBy": "Institution key \u00b7 EIP-712 mandate (limit price, quantity, expiry, counterparties) checked on-chain",
+  "counterpartyKeys": "Server-generated mock keys (mock counterparty server)",
+  "operatorRole": "Relayer only: deploys once, mints test tokens, pays gas",
+  "deployment": "deployed",
   "realizedSavings": null,
   "costs": "Venue costs and savings remain synthetic"
 }

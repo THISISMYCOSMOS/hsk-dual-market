@@ -28,6 +28,16 @@ export type Result = {
     benchmark: number | null;
   } | null;
   traderCosts?: Result["routeCosts"];
+  routeComparison?: {
+    rows: { route: string; net: number; selected: boolean; difference: number }[];
+    baseline: string | null;
+    extraVsBaseline: number | null;
+    directQty: number;
+    marketMakerQty: number;
+    externalRequestQty: number;
+    externalRequestReductionPct: number | null;
+    note: string;
+  };
   details: Record<string, unknown>;
 };
 type Side = "Buy" | "Sell";
@@ -70,7 +80,10 @@ const names: Record<string, string> = {
   empty: "No opposite order",
   rfq: "Residual RFQ",
   "no-response": "No RFQ response",
+  proposal: "Proposal case · asset X",
+  "proposal-residual": "Proposal residual · 8,000 + 2,000",
 };
+const proposalScenarios = ["proposal", "proposal-residual"];
 
 const costLabels = {
   service: "Service / ops",
@@ -1037,10 +1050,24 @@ export function DualMarket() {
               onChange={(e) => {
                 clear();
                 setScenario(e.target.value);
+                const x = markets.find(
+                  (p) => p.asset === "X" && p.currency === "USD",
+                );
+                if (institution && proposalScenarios.includes(e.target.value) && x) {
+                  // Proposal 3-3: A sells 10,000 of asset X; approved B-E; one residual RFQ.
+                  setPair(x);
+                  setSide("Sell");
+                  setAmount("10000");
+                  setPrice(x.limits.Sell);
+                  setPeers(["B", "C", "D", "E"]);
+                  setRoutes(["Institution", "Market Maker"]);
+                  setRfq(e.target.value === "proposal-residual");
+                }
               }}
             >
               {(institution
                 ? [
+                    ...proposalScenarios,
                     ...(delivery === "Mock" ? ["showcase"] : []),
                     "direct",
                     "mixed",

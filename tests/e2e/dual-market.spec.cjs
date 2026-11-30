@@ -304,6 +304,55 @@ for (const market of ["Retail"]) {
   );
 }
 
+test("institutional proposal case shows the route comparison and residual split", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 810 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Institutional", exact: true }).click();
+  const book = page.getByRole("region", { name: "Your conditional orders" });
+  for (const [scenario, expected] of [
+    [
+      "proposal",
+      [
+        "B + C998,600 USD · Selected",
+        "B + D997,800 USD",
+        "D996,000 USD",
+        "E995,000 USD",
+      ],
+    ],
+    [
+      "proposal-residual",
+      ["B + C + D998,200 USD · Selected", "B + C + E998,000 USD"],
+    ],
+  ]) {
+    await page.getByRole("button", { name: "Details" }).click();
+    await page.getByLabel("Demo scenario").selectOption(scenario);
+    await page.getByLabel("Close details").click();
+    await expect(page.getByLabel("Trading asset")).toHaveValue("X");
+    await expect(page.getByLabel("X quantity")).toHaveValue("10,000");
+    await page.getByRole("button", { name: "Place conditional order" }).click();
+    const receipt = book.locator("li").first();
+    await expect(receipt).toContainText("Filled");
+    const comparison = receipt.getByRole("group", { name: "Route comparison" });
+    await expect(comparison.locator(".route-row")).toHaveText(expected);
+    await expect(comparison).toContainText(
+      "Virtual quotes, before costs. Not real institutional results.",
+    );
+    if (scenario === "proposal")
+      await expect(comparison).toContainText("Extra vs D alone · +2,600 USD");
+    else
+      await expect(comparison).toContainText(
+        "Direct 8,000 X · Market maker 2,000 X · External request 2,000 of 10,000 (−80%)",
+      );
+  }
+  if (process.env.HSK_CAPTURE)
+    await page.screenshot({
+      animations: "disabled",
+      path: path.resolve(__dirname, "../../docs/dual-market/institution-proposal.png"),
+    });
+});
+
 test("institutional receipt keeps the chosen expiry in hours", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Institutional", exact: true }).click();

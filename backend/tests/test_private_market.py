@@ -21,6 +21,14 @@ from conftest import terms
 from backend.app.optimizer.search import Entry
 
 
+@pytest.fixture(autouse=True)
+def preorder_keys(tmp_path_factory, monkeypatch):
+    # Storage keys live outside the database folder; keep test keys out of the user's home.
+    monkeypatch.setenv(
+        "HSK_PRIVATE_PREORDER_KEY_DIR", str(tmp_path_factory.mktemp("preorder-keys"))
+    )
+
+
 def fixture(scenario="direct", **update):
     now = int(time.time())
     owner = Account.create()
@@ -485,3 +493,133 @@ def test_private_preorder_restarts_retry_and_expiry(tmp_path, monkeypatch):
     assert steps.index("ORDER_OPEN") < steps.index("CONDITIONS_RECHECKED") < steps.index("ORDER_FILLED")
     assert steps.count("ORDER_FILLED") == 1
     assert any(r["event"] == "ORDER_EXPIRED" and r["trace_id"] == resumed.id("expires") for r in rows)
+
+
+def proposal_order(scenario, **update):
+    from backend.app.institutional.demo import PROPOSAL_FLOOR
+
+    now = int(time.time())
+    owner = Account.create()
+    market = DemoMarket(owner.address, scenario, now)
+    options = dict(
+        peers=list(PEERS), routes=["Institution", "Market Maker"], rfq=["D", "E"]
+    )
+    order = intent(
+        market.book.scope,
+        "A",
+        "Sell",
+        10000,
+        PROPOSAL_FLOOR,
+        now + 300,
+        asset="X",
+        quoteCurrency="USD",
+        **(options | update),
+    )
+    return market.route(encrypted(market, owner, order), now)
+
+
+def test_proposal_case_reproduces_route_comparison():
+    # Proposal 3-3 and image 05: B+C $998,600 best, B+D $997,800, D $996,000, E $995,000.
+    result = proposal_order("proposal")
+    comparison = result["routeComparison"]
+    assert [(r["route"], r["gross"], r["selected"]) for r in comparison["rows"]] == [
+        ("B + C", 998600, True),
+        ("B + D", 997800, False),
+        ("D", 996000, False),
+        ("E", 995000, False),
+    ]
+    assert result["total"] == result["seller"] == comparison["extraVsBaseline"] == 2600
+    assert comparison["baseline"] == "D" and result["details"]["rfqs"] == 0
+    assert result["details"]["net"] == 998600 and result["routeCosts"]["total"] == 0
+    assert result["asset"] == "X" and result["unit"] == "USD"
+    assert comparison["note"] == "Virtual quotes, before costs. Not real institutional results."
+
+
+def test_proposal_residual_requests_only_the_unmatched_volume():
+    # Image 06: 8,000 direct, 2,000 by one RFQ to D and E: external request volume down 80%.
+    result = proposal_order("proposal-residual")
+    comparison = result["routeComparison"]
+    assert [l["qty"] for l in result["legs"]] == [6000, 2000, 2000]
+    assert comparison["directQty"] == 8000 and comparison["marketMakerQty"] == 2000
+    assert comparison["externalRequestQty"] == 2000
+    assert comparison["externalRequestReductionPct"] == 80
+    assert result["details"]["rfqs"] == 2 and result["details"]["net"] == 998200
+
+
+def test_proposal_scenario_rejects_other_pairs():
+    now = int(time.time())
+    owner = Account.create()
+    market = DemoMarket(owner.address, "proposal", now, defer_book=True)
+    order = intent(
+        market.book.scope, "A", "Sell", 10000, SELL_FLOOR, now + 300,
+        peers=list(PEERS), routes=["Institution", "Market Maker"], rfq=[],
+    )
+    with pytest.raises(ValueError, match="SCENARIO_PAIR_MISMATCH"):
+        market.route(encrypted(market, owner, order), now)
+
+
+def resting_preorder(store, now):
+    from backend.app.institutional.preorders import Preorders
+
+    owner = Account.create()
+    market = DemoMarket(owner.address, "direct", now, defer_book=True)
+    order = intent(
+        market.book.scope, "A", "Buy", 10000, 7800000, now + 7200, timing="LIMIT",
+        peers=list(PEERS), routes=["Institution", "Market Maker"], rfq=[],
+    )
+    envelope = seal(signed(order, owner), market.book.descriptor()["publicKey"])
+    preorders = Preorders(store)
+    assert preorders.submit("resting", market, envelope, now)["status"] == "OPEN"
+    return preorders
+
+
+def test_copied_preorder_folder_does_not_reveal_orders(tmp_path, tmp_path_factory, monkeypatch):
+    import shutil
+    from nacl.exceptions import CryptoError
+    from backend.app.institutional.preorders import Preorders
+    from backend.app.orderbook.store import Store
+
+    data = tmp_path / "state"
+    data.mkdir()
+    now = int(time.time())
+    preorders = resting_preorder(Store("sqlite:///" + str(data / "orders.db")), now)
+    preorders.store.engine.dispose()
+    copy = tmp_path / "copy"
+    shutil.copytree(data, copy)
+    assert not [p.name for p in copy.iterdir() if "key" in p.name]
+    # Someone holding only the copied folder has no key for the TEE key and envelope stored there.
+    monkeypatch.setenv("HSK_PRIVATE_PREORDER_KEY_DIR", str(tmp_path_factory.mktemp("thief")))
+    with pytest.raises(CryptoError):
+        Preorders(Store("sqlite:///" + str(copy / "orders.db"))).get("resting")
+
+
+def test_preorder_key_moves_out_of_database_folder_and_rechecks(tmp_path, monkeypatch):
+    from backend.app.institutional.preorders import Preorders, storage_key
+    from backend.app.orderbook.store import Store
+
+    monkeypatch.setenv("HSK_ORDER_LOG", str(tmp_path / "orders.jsonl"))
+    data = tmp_path / "state"
+    data.mkdir()
+    legacy = data / "orders.db.preorder-key"
+    key = secrets.token_bytes(32)
+    legacy.write_bytes(key)
+    db = "sqlite:///" + str(data / "orders.db")
+    now = int(time.time())
+    first = resting_preorder(Store(db), now)
+    # The earlier key next to the database is moved, not discarded: existing records still decrypt.
+    assert not legacy.exists()
+    first.store.engine.dispose()
+    resumed = Preorders(Store(db))
+    assert storage_key(resumed.store) == key
+    assert resumed.get("resting")["status"] == "OPEN"
+    resumed.step(now + 3605)
+    assert resumed.get("resting")["status"] == "FILLED"
+
+
+def test_storage_key_refuses_the_database_folder(tmp_path, monkeypatch):
+    from backend.app.institutional.preorders import storage_key
+    from backend.app.orderbook.store import Store
+
+    monkeypatch.setenv("HSK_PRIVATE_PREORDER_KEY_DIR", str(tmp_path / "keys"))
+    with pytest.raises(ValueError, match="PRIVATE_PREORDER_KEY_BESIDE_DATABASE"):
+        storage_key(Store("sqlite:///" + str(tmp_path / "orders.db")))

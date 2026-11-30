@@ -8,8 +8,12 @@ ASSETS = {
     "WHSK": (0, Decimal("0.08")),
     "WETH": (4, Decimal("3000")),
     "WBTC": (5, Decimal("90000")),
+    # Proposal 3-3 "asset X": a test token on the demo chain, priced around $100.
+    "X": (0, Decimal("100")),
 }
 FX = {"HKD": Decimal("7.8"), "USD": Decimal("1")}
+# Pairs with fixed proposal limits instead of FX-derived defaults (sale floor, purchase ceiling).
+FIXED_LIMITS = {("X", "USD"): ("99.5", "100.5")}
 
 
 def lot_size(asset):
@@ -26,7 +30,7 @@ def market_catalog():
     pairs = []
     for asset, (decimals, _) in ASSETS.items():
         for currency in FX:
-            if asset == currency:
+            if asset == currency or (asset == "X" and currency != "USD"):
                 continue
             limits = {
                 side: format(
@@ -37,6 +41,8 @@ def market_catalog():
                 )
                 for side, tick in (("Sell", 7_790_000), ("Buy", 7_810_000))
             }
+            if (asset, currency) in FIXED_LIMITS:
+                limits = dict(zip(("Sell", "Buy"), FIXED_LIMITS[asset, currency]))
             pairs.append(
                 dict(
                     asset=asset,

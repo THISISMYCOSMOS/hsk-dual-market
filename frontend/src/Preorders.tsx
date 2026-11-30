@@ -121,6 +121,58 @@ async function read(
   };
 }
 
+const amount = (v: number) =>
+  v.toLocaleString("en-US", { maximumFractionDigits: 2 });
+
+/** Full-order route comparison (proposal image 05) and direct/residual split (image 06). */
+function RouteComparison({
+  comparison,
+  side,
+  unit,
+  asset,
+  quantity,
+}: {
+  comparison: NonNullable<Result["routeComparison"]>;
+  side: string;
+  unit: string;
+  asset: string;
+  quantity: number;
+}) {
+  return (
+    <div className="route-comparison" role="group" aria-label="Route comparison">
+      <small>{side === "Sell" ? "Proceeds" : "Spend"} by route</small>
+      {comparison.rows.map((r) => (
+        <div
+          key={r.route}
+          className={"route-row" + (r.selected ? " positive" : "")}
+        >
+          <span>{r.route}</span>
+          <b>
+            {amount(r.net)} {unit}
+            {r.selected ? " · Selected" : ""}
+          </b>
+        </div>
+      ))}
+      {comparison.baseline && comparison.extraVsBaseline != null && (
+        <small>
+          {side === "Sell" ? "Extra vs " : "Saved vs "}
+          {comparison.baseline} alone · +{amount(comparison.extraVsBaseline)}{" "}
+          {unit}
+        </small>
+      )}
+      {comparison.externalRequestReductionPct != null && (
+        <small>
+          Direct {amount(comparison.directQty)} {asset} · Market maker{" "}
+          {amount(comparison.marketMakerQty)} {asset} · External request{" "}
+          {amount(comparison.externalRequestQty)} of {amount(quantity)} (−
+          {comparison.externalRequestReductionPct}%)
+        </small>
+      )}
+      <small>{comparison.note}</small>
+    </div>
+  );
+}
+
 const labels: Record<string, string> = {
   OPEN: "Pending",
   FILLED: "Filled",
@@ -219,6 +271,15 @@ export function PreorderHistory({
                       )
                       .join(" / ")}
                   </small>
+                  {row.result.routeComparison && (
+                    <RouteComparison
+                      comparison={row.result.routeComparison}
+                      side={row.side}
+                      unit={row.unit}
+                      asset={row.asset}
+                      quantity={Number(row.quantity)}
+                    />
+                  )}
                 </>
               )}
               {!institution && row.status === "OPEN" && <small>Watching for a matching order with positive net savings.</small>}

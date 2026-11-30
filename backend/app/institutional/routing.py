@@ -140,7 +140,7 @@ class MockInstitutionalAdapter:
         self.accepted.add(taker.id)
 
 
-def discover(book, taker, adapter, costs, now, *, allow_rfq=True):
+def discover(book, taker, adapter, costs, now, *, allow_rfq=True, record=None):
     offers = [o for o in book.offers(now) if eligible(taker, o, now)]
     emit(
         "MARKET_DATA_RECEIVED",
@@ -163,6 +163,8 @@ def discover(book, taker, adapter, costs, now, *, allow_rfq=True):
             for envelope in adapter.request(taker, residual, recipients):
                 book.register(envelope, now)
             choices = plans(taker, list(book.offers(now)), book.remaining, costs, now)
+    if record is not None:
+        record.extend(choices)
     emit("ROUTE_CANDIDATES_GENERATED", count=len(choices))
     emit(
         "COST_ANALYSIS_COMPLETED",

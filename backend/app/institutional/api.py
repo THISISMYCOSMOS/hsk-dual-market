@@ -13,9 +13,16 @@ from .demo import DemoMarket
 
 class Session(Model):
     signer: Address
-    scenario: Literal["direct", "mixed", "costly", "rfq", "no-response", "showcase"] = (
-        "direct"
-    )
+    scenario: Literal[
+        "direct",
+        "mixed",
+        "costly",
+        "rfq",
+        "no-response",
+        "showcase",
+        "proposal",
+        "proposal-residual",
+    ] = "direct"
     sample: int = Field(default=0, ge=0, le=4)
     purpose: Literal["trading", "single-order", "preview", "preorder"] = "trading"
     requireAttestation: bool = False
@@ -58,7 +65,17 @@ def private_api(preorders, relay=None):
                 body.signer, body.scenario, now, body.sample, defer_book=True
             )
             sessions[token] = (market, body.purpose)
-        return dict(**market.book.descriptor(), token=token, expires=market.expires)
+        extra = {}
+        if relay and relay.settlement and body.purpose == "trading":
+            # Terms the browser-held institution key signs as its on-chain settlement mandate.
+            # Counterparty keys are server-generated mocks.
+            extra = dict(
+                settlement=relay.settlement,
+                counterparties={p: k.address for p, k in market.keys.items()},
+            )
+        return dict(
+            **market.book.descriptor(), token=token, expires=market.expires, **extra
+        )
 
     @router.get("/preorders")
     def standing_order(authorization: str = Header("")):
