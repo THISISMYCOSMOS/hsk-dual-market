@@ -20,12 +20,23 @@ def negative_savings():
     from backend.app.optimizer.search import compare, terms
     from backend.app.quote_engine.market import synthetic_snapshot
 
-    seller, buyer = entry("seller", 1, True, 1), entry("buyer", 2, False, 1)
+    from backend.app.economics.measured import first_approval_micro_usdt
+
+    def one_whsk(e):
+        # 1 WHSK orders at the same limit prices: the benefit is ~0.0005 USDT in total.
+        o = e.order
+        order = o.model_copy(
+            update=dict(fixedAmount=str(10**18), limitAmount=str(int(o.limitAmount) // 1000))
+        )
+        return replace(e, order=order, remaining=10**18)
+
+    seller, buyer = one_whsk(entry("seller", 1, True, 1)), one_whsk(entry("buyer", 2, False, 1))
     market = synthetic_snapshot()
     base_costs = market.costs
+    approval = first_approval_micro_usdt()  # measured on the mainnet fork, not assumed
     market.costs = lambda owner, route, legs: replace(
         base_costs(owner, route, legs),
-        approval=450000 if route == "DIRECT_MATCH" else 0,
+        approval=approval if route == "DIRECT_MATCH" else 0,
     )
     result = compare(seller, [buyer], market, NOW)
     selected = result["selected"]
@@ -183,7 +194,7 @@ def main():
             )
         elif args.mode in ("retail-fork", "retail-latest"):
             try:
-                retail_fork(unequal=True, latest=args.mode == "retail-latest")
+                retail_fork(latest=args.mode == "retail-latest")
             except ValueError as exc:
                 if str(exc) in (
                     "NO_BETTER_ROUTE",

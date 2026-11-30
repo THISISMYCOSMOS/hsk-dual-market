@@ -45,10 +45,10 @@ test("16:9 retail replay, institution envelope and execution split", async ({
   await page.getByLabel("Market data").selectOption("replay");
   await page.getByLabel("Close details").click();
   await page.getByRole("button", { name: "Auto Trade" }).click();
-  await expect(page.locator(".saving")).toHaveText("+0.28894");
+  await expect(page.locator(".saving")).toHaveText("+0.30624");
   await expect(costs).toContainText("Itemized historical costs unavailable");
-  await expect(page.getByText("+0.28894", { exact: true })).toBeVisible();
-  await expect(page.getByText("+0.14258", { exact: true })).not.toBeVisible();
+  await expect(page.getByText("+0.30624", { exact: true })).toBeVisible();
+  await expect(page.getByText("+0.28894", { exact: true })).not.toBeVisible();
   await page
     .getByRole("button", { name: "Institutional", exact: true })
     .click();

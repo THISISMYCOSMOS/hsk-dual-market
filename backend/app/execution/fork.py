@@ -41,6 +41,46 @@ class ForkExecution:
         digest = recover(msg, signature, order.maker)
         return dict(digest=digest, body=msg["message"], signature=signature)
 
+    def cancel_onchain(self, conn, row):
+        """Renounce the stored settlement order as its exclusive executor (cancelAsExecutor).
+
+        After this transaction no settlement path can use the user's EIP-712 signature."""
+        proof = row["settlement"]
+        if conn.scalar(
+            select(db.executions.c.id).where(db.executions.c.status == "PENDING_CONFIRMATION").limit(1)
+        ):
+            raise ValueError("OPERATOR_NONCE_PENDING")
+        body = proof["body"]
+        if body["allowedExecutor"] != self.signer.address:
+            raise ValueError("NOT_ORDER_EXECUTOR")
+        digest = bytes.fromhex(proof["digest"][2:])
+        if self.contract.functions.orderHash(abi_order(self.contract, body)).call() != digest:
+            raise ValueError("ORDER_DIGEST_MISMATCH")
+        if not self.contract.functions.isOrderCancelled(digest).call():
+            tx = self.contract.functions.cancelAsExecutor(abi_order(self.contract, body)).build_transaction(
+                {
+                    "from": self.signer.address,
+                    "nonce": self.w3.eth.get_transaction_count(self.signer.address, "pending"),
+                    "gas": 150_000,
+                    "gasPrice": self.budgets["fee_cap_wei"],
+                    "chainId": self.w3.eth.chain_id,
+                }
+            )
+            signed = self.signer.sign_transaction(tx)
+            receipt = self.w3.eth.wait_for_transaction_receipt(
+                self.w3.eth.send_raw_transaction(signed.raw_transaction), timeout=30
+            )
+            if receipt.status != 1:
+                raise ValueError("ONCHAIN_CANCEL_FAILED")
+            tx_hash = Web3.to_hex(receipt.transactionHash)
+        else:
+            tx_hash = "ALREADY_CANCELLED"
+        if not self.contract.functions.isOrderCancelled(digest).call():
+            raise ValueError("ONCHAIN_CANCEL_FAILED")
+        with optional_trace("FORK_SIMULATION", row["digest"]):
+            emit("ORDER_CANCELLED_ONCHAIN", tx_hash=tx_hash, settlement_digest=proof["digest"])
+        return tx_hash
+
     def prepare(self, store, conn, entry, result, qid, now, *, preview=False):
         if conn.scalar(
             select(db.executions.c.id).where(db.executions.c.status == "PENDING_CONFIRMATION").limit(1)

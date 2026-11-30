@@ -64,6 +64,16 @@ abstract contract OrderValidation {
         emit Cancelled(digest, msg.sender);
     }
 
+    /// The order's exclusive executor renounces it on-chain, e.g. after the owner's
+    /// authenticated off-chain cancellation. Only that executor could ever settle it,
+    /// so this only removes its own authority; open-executor orders are owner-only.
+    function cancelAsExecutor(Order calldata o) external {
+        if (o.allowedExecutor == address(0) || o.allowedExecutor != msg.sender) revert InvalidOrder();
+        bytes32 digest = orderHash(o);
+        isOrderCancelled[digest] = true;
+        emit Cancelled(digest, o.owner);
+    }
+
     function invalidateNonce(uint256 nonce) external {
         invalidNonce[msg.sender][nonce] = true;
         emit NonceInvalidated(msg.sender, nonce);

@@ -1,7 +1,7 @@
 """Bounded subset search at price/time priority and explicitly tested fill sizes."""
 
 from dataclasses import dataclass, replace
-from ..economics.fees import pair_price
+from ..economics.fees import pair_price, split_ok
 from itertools import combinations
 from time import monotonic
 from ..economics.bounds import Terms, allocate
@@ -160,6 +160,11 @@ def _compare(taker, others, market, now, search=Search()):
         for row in c["savings"]:
             row["costs"]["service"] = str(fee)
             row["conservativeSaving"] = str(int(row["conservativeSaving"]) - fee)
+        # Proposal 2-3 hard rule: requester vs whole opposite side, after fees, within 3%.
+        nets = [int(row["conservativeSaving"]) for row in c["savings"]]
+        if not split_ok([nets[0], sum(nets[1:])]):
+            c["reason"] = "BENEFIT_SPLIT_DEVIATION"
+            return
         c["eligible"] = True
 
     start = monotonic()

@@ -113,6 +113,11 @@ def test_direct_price_matches_exhaustive_net_then_gap(sell, floor, expense, cap)
         fee_room = [g - max(1, term.min_saving) for g, term in zip(gains, (t, m))]
         if min(*room, *fee_room) < 0:
             return None
+        # Proposal 2-3: post-fee split within 3% of the post-fee total (1 unit indivisible).
+        gap, total = abs(gains[0] - gains[1]), sum(gains)
+        if gap > 1 and 100 * gap > 3 * total:
+            return None
+        split_cap = total if gap <= 1 else (3 * total - 100 * gap) // 6
         charge = min(
             expense // 2,
             3 * min(gains) // 100,
@@ -121,10 +126,16 @@ def test_direct_price_matches_exhaustive_net_then_gap(sell, floor, expense, cap)
             *fee_room,
             t.max_cost - t.cost.upper,
             m.max_cost - m.cost.upper,
+            split_cap,
         )
         return (sum(gains) - 2 * charge, -abs(gains[0] - gains[1])), charge
 
     feasible = [value for cash in range(1, 1200) if (value := score(cash)) is not None]
+    if not feasible:
+        # Signed floors leave no price inside the band: the engine must reject the pair.
+        gains = [term.net_saving(g) for term, g in zip((t, m), (price + residual, price))]
+        assert fee == 0 and 100 * abs(gains[0] - gains[1]) > 3 * sum(gains)
+        return
     objective, actual_fee = score(price)
     assert objective == max(value[0] for value in feasible)
     assert actual_fee == fee
@@ -150,7 +161,9 @@ def test_multi_price_redistributes_when_small_buy_leg_reaches_one():
     )
 
 
-def test_signed_minimum_forces_unequal_but_profitable_direct_fill(actors):
+def test_signed_minimum_forcing_split_beyond_3pct_is_rejected(actors):
+    # Proposal 2-3: the post-fee split must stay within 3% of the post-fee total. The buyer's
+    # signed 0.5 USDT floor forces 148052 / 500000, so the direct match is not executable.
     taker, makers = books(actors, [1000])
     makers = [
         replace(
@@ -158,6 +171,39 @@ def test_signed_minimum_forces_unequal_but_profitable_direct_fill(actors):
         )
     ]
     result = compare(taker, makers, synthetic_snapshot(), int(time.time()))
-    chosen = result["selected"]
-    assert chosen["kind"] == "DIRECT_MATCH"
-    assert [int(s["conservativeSaving"]) for s in chosen["savings"]] == [148052, 500000]
+    assert result["selected"] is None
+    direct = next(c for c in result["candidates"] if c["kind"] == "DIRECT_MATCH")
+    assert not direct["eligible"] and direct["reason"] == "BENEFIT_SPLIT_DEVIATION"
+
+
+def split_within_band(nets):
+    # Independent restatement: |a - b| <= 3% (a + b), or the indivisible 1 micro-unit.
+    a, b = nets[0], sum(nets[1:])
+    return a + b > 0 and (abs(a - b) <= 1 or 100 * abs(a - b) <= 3 * (a + b))
+
+
+@pytest.mark.parametrize("sell", [True, False])
+@pytest.mark.parametrize("floor", [1, 300000, 333000, 340000, 500000])
+@pytest.mark.parametrize("expense,cap", [(None, 0), (10000, 100000), (10**6, 10**6)])
+def test_selected_split_stays_within_3pct_after_fees(actors, sell, floor, expense, cap):
+    taker, makers = books(actors, [1000], sell, maxServiceFee=str(cap))
+    makers = [
+        replace(
+            makers[0],
+            order=makers[0].order.model_copy(
+                update={"minSaving": str(floor), "maxServiceFee": str(cap)}
+            ),
+        )
+    ]
+    market = synthetic_snapshot()
+    market.paid_direct_cost = expense
+    chosen = compare(taker, makers, market, int(time.time()))["selected"]
+    # A floor near the balanced half (324026) stays executable; far above it is rejected.
+    assert (chosen is not None) == (floor <= 333000)
+    if chosen:
+        nets = [int(s["conservativeSaving"]) for s in chosen["savings"]]
+        assert split_within_band(nets) and min(nets) >= 1
+        assert nets[1] >= floor
+        # The fee was lowered or waived rather than breaking the band.
+        fee = int(chosen["savings"][0]["costs"]["service"])
+        assert all(int(s["costs"]["service"]) == fee for s in chosen["savings"])

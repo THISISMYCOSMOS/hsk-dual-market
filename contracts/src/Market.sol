@@ -23,6 +23,19 @@ library HSKMainnet {
     }
 }
 
+/// HSK testnet (133) HSKSwap periphery. The USDT test token and its WHSK/USDT 0.3% pool are
+/// created by script/DeployTestnetMarket.s.sol; the DexAdapter constructor re-checks the pool.
+library HSKTestnet {
+    address internal constant WHSK = 0xCA8aAceEC5Db1e91B9Ed3a344bA026c4a2B3ebF6;
+    address internal constant ROUTER = 0xa6914E66690c6794244B5f66a09eAEbf66254237;
+    address internal constant QUOTER = 0x73820d9eE5Bf1BfcD429580320FC7A374E8fa1cC;
+    address internal constant FACTORY = 0x2dC2c21D1049F786C535bF9d45F999dB5474f3A0;
+
+    function market(address usdt, address pool) internal pure returns (Market memory) {
+        return Market(WHSK, usdt, pool, IRouter(ROUTER), IQuoter(QUOTER));
+    }
+}
+
 abstract contract DexAdapter {
     address public immutable whsk;
     address public immutable usdt;
@@ -39,6 +52,13 @@ abstract contract DexAdapter {
         if (block.chainid == 177 && keccak256(abi.encode(m)) != keccak256(abi.encode(HSKMainnet.market()))) {
             revert InvalidMarket();
         }
+        if (
+            block.chainid == 133
+                && (
+                    m.whsk != HSKTestnet.WHSK || address(m.router) != HSKTestnet.ROUTER
+                        || address(m.quoter) != HSKTestnet.QUOTER
+                )
+        ) revert InvalidMarket();
         if (m.whsk == m.usdt || m.whsk.code.length == 0 || m.usdt.code.length == 0 || m.pool.code.length == 0) {
             revert InvalidMarket();
         }

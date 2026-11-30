@@ -11,8 +11,8 @@
   },
   "sourceBlock": "30592078",
   "sourceHash": "0x8e9ec7357cca666d04911b91bb3f5cf0292a7b4e5150a4e6febe30daa1280bda",
-  "artifactSha256": "56442d8731117233d4fc8a4f5761861d1e02be82a127d5abc50f944d39a9fe03",
-  "bytecodeSha256": "283d6eca2c150097af450fcda7f4619ed96379b06456dc2554d79db06e02b685",
+  "artifactSha256": "77a25afec5929e51139a47a5b34ff4a5a3f560b8728cdbcc501ef0cc16d9a914",
+  "bytecodeSha256": "c4c98e41a630a581c03dbd20f79abb2dcec2004dec5bd53f1bb28fa1cd86fd83",
   "contract": "0x057ef64e23666f000b34ae31332854acbd1c8544",
   "approvals": [
     {
@@ -20,30 +20,30 @@
       "selector": "095ea7b3",
       "calldata_bytes": 68,
       "gas_used": "46261",
-      "local_effective_gas_price": "202972015149",
-      "local_tx_hash": "0xb0e80d49435bfdcfed2a317a6e720687a279bc622d59a42605fe3fc059f342ea"
+      "local_effective_gas_price": "79897306827",
+      "local_tx_hash": "0x18d3497501b88a0bbf20993c2598744f1d246c6e1a7de18c7cf9ff9a0dfee2b0"
     },
     {
       "payer": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
       "selector": "095ea7b3",
       "calldata_bytes": 68,
       "gas_used": "46207",
-      "local_effective_gas_price": "177803375151",
-      "local_tx_hash": "0xd827acb1d78b931e277a037b2a52c8f1d82f948bb0533b154df9c284becdd8ef"
+      "local_effective_gas_price": "69940944552",
+      "local_tx_hash": "0x9319a056fc77ef71373268e431f383e1c2170084ddcb4e04412e9fa1831fb0d3"
     },
     {
       "payer": "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc",
       "selector": "095ea7b3",
       "calldata_bytes": 68,
       "gas_used": "46207",
-      "local_effective_gas_price": "155771032871",
-      "local_tx_hash": "0x4a48a5f0392b76714c990618e90831a1fb6d409612051690537ed5a6b83754e1"
+      "local_effective_gas_price": "61225257827",
+      "local_tx_hash": "0x3ffe0bb03dd4cba839e52891e34e72148bd1be5a15dffe0f6d5c8bd4facf31dc"
     }
   ],
   "cases": {
     "direct": {
-      "local_tx_hash": "0x199e134fb543dc49680d0f8e6061bb901c909490958f0f67a2b934a8dbf41f0f",
-      "gas_used": "505260",
+      "local_tx_hash": "0xa6cdf8fb3084e53f5aef19b29b3dbde46d9b20f19f5cd23ef8a673bd7210253c",
+      "gas_used": "505282",
       "payer": "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
       "quoter_subcalls_gas": "209773",
       "wallet_deltas": {
@@ -63,8 +63,8 @@
       "block": "30592089"
     },
     "partial": {
-      "local_tx_hash": "0xc1891fa71c41e45990fd8997af3a4122861240859e3668d3dd13414cba8e334d",
-      "gas_used": "680922",
+      "local_tx_hash": "0x7ddbc9507f4a54e629ae057c52df238b43a8729b261d5186ad97f59fab647ab8",
+      "gas_used": "680944",
       "payer": "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
       "quoter_subcalls_gas": "297900",
       "wallet_deltas": {
@@ -84,8 +84,8 @@
       "block": "30592089"
     },
     "multi": {
-      "local_tx_hash": "0x333c178c56db90ea54980451bdfbf4fa930690588aa2cc75ff13981dd311da50",
-      "gas_used": "896399",
+      "local_tx_hash": "0x1bda870cb4269b485de1a89679f71efe1ce5d23d9469dcf551879305cb7e810f",
+      "gas_used": "896471",
       "payer": "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
       "quoter_subcalls_gas": "404998",
       "wallet_deltas": {
@@ -105,8 +105,8 @@
       "block": "30592089"
     },
     "no_trade": {
-      "local_tx_hash": "0xf8e8b3e0a26c5d47bb9cc7224bf86cf8ec6ede9f4a1f90789ea30a07a9aaf882",
-      "gas_used": "368676",
+      "local_tx_hash": "0x9a59d8c88c7f13b3b8ba06c8c24334351a563f55c3d25b773698beb6760b0d1c",
+      "gas_used": "368648",
       "payer": "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
       "quoter_subcalls_gas": "297900",
       "wallet_deltas": {
@@ -126,8 +126,8 @@
       "block": "30592089"
     },
     "fallback": {
-      "local_tx_hash": "0xb99bc0a7ab597160e5ad52d9c5bca5670b3b6633cd45036ff47e432c15a0c5f2",
-      "gas_used": "568592",
+      "local_tx_hash": "0x71553bb4a064e34bde14b83771068c5e378dfbc50092c3c5143ac7880cb3b217",
+      "gas_used": "568664",
       "payer": "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
       "quoter_subcalls_gas": "297900",
       "wallet_deltas": {
@@ -147,8 +147,8 @@
       "block": "30592089"
     },
     "cancel": {
-      "local_tx_hash": "0x1e96505888d9d2174f8188e03ea402d633fd90e1f5b8c460a89be4fb3d4ba2d1",
-      "gas_used": "50344",
+      "local_tx_hash": "0x35cb8457a7bd2ecae3255b819ef94a80abcc3b321cf4cfe769172ca7cf0ae225",
+      "gas_used": "50381",
       "payer": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
       "quoter_subcalls_gas": "0",
       "wallet_deltas": {
@@ -168,7 +168,7 @@
       "block": "30592089"
     },
     "expired": {
-      "local_tx_hash": "0x3387a602f04814f163e7c58d81ef81294856f85cd29f074c15c4674d42de8322",
+      "local_tx_hash": "0x246b62449d1f6fe3acd6e0d0e6f22aa19f5e43a39b0e239ef948bfaee0397281",
       "gas_used": "54960",
       "payer": "0x90f79bf6eb2c4f870365e785982e1f101e93b906",
       "quoter_subcalls_gas": "0",

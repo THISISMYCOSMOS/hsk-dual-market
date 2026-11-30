@@ -79,7 +79,9 @@ class Store:
             self.emit(conn, "ORDER_CREATED", {"orderId": digest}, work=True)
         return digest
 
-    def cancel(self, digest, signature):
+    def cancel(self, digest, signature, onchain=None):
+        """Owner-signed cancel. With a settlement adapter, `onchain(conn, row)` first makes the
+        signed settlement order unusable on-chain; any failure leaves the order OPEN."""
         with self.write() as conn:
             row = self.one(conn, digest)
             recover(typed_data(cancel=digest), signature, row["maker"])
@@ -87,8 +89,10 @@ class Store:
                 return
             if row["status"] != "OPEN":
                 raise ValueError("ORDER_NOT_OPEN")
+            proof = onchain(conn, row) if onchain and row["settlement"] else None
             self.status(conn, digest, "CANCELLED")
-            self.emit(conn, "ORDER_CANCELLED", {"orderId": digest}, work=True)
+            payload = {"orderId": digest} | ({"onchainCancelTx": proof} if proof else {})
+            self.emit(conn, "ORDER_CANCELLED", payload, work=True)
 
     def expire(self, conn, now):
         rows = conn.execute(select(db.orders).where(db.orders.c.status.in_(["OPEN", "RESERVED"]))).mappings()

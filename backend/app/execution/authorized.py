@@ -1,4 +1,6 @@
-"""One-shot, explicitly authorized retail execution on HSK mainnet. No signing key in the API."""
+"""One-shot, explicitly authorized retail execution on HSK mainnet (177) or testnet (133).
+
+No signing key in the API. The chain comes from the reviewed authorization file."""
 
 import argparse
 from dataclasses import replace
@@ -19,11 +21,37 @@ from ..optimizer.search import Entry, Search, compare
 from ..orderbook.signatures import recover, typed_data
 from ..quote_engine.market import MarketSnapshot
 from ..quote_engine.window import collect
-from ..schemas.orders import Address, Hash, Model, Order, Signature, WHSK, USDT
+from ..schemas.orders import Address, Hash, Model, Order, Signature, register_pair
 from .settlement import abi_order, build, chain_message, preflight, project, reconcile
 
 ROOT = Path(__file__).resolve().parents[3]
 ORACLE = "0x420000000000000000000000000000000000000F"
+def networks():
+    return json.loads((ROOT / "shared/networks/settlement.json").read_text())
+
+
+CHAINS = {
+    177: dict(
+        rpc_env="HSK_MAINNET_RPC",
+        rpc="https://mainnet.hsk.xyz",
+        enable="HSK_ENABLE_MAINNET_TRADING",
+        disabled="MAINNET_TRADING_DISABLED",
+        required="HSK_MAINNET_REQUIRED",
+        evidence="OBSERVED_MAINNET",
+        folder="mainnet-submissions",
+        label="HSK Mainnet",
+    ),
+    133: dict(
+        rpc_env="HSK_TESTNET_RPC",
+        rpc="https://testnet.hsk.xyz",
+        enable="HSK_ENABLE_TESTNET_TRADING",
+        disabled="TESTNET_TRADING_DISABLED",
+        required="HSK_TESTNET_REQUIRED",
+        evidence="OBSERVED_TESTNET",
+        folder="testnet-submissions",
+        label="HSK Testnet",
+    ),
+}
 
 
 class Participant(Model):
@@ -36,7 +64,7 @@ class Participant(Model):
 
 
 class Authorization(Model):
-    chainId: Literal[177]
+    chainId: Literal[177, 133]
     contract: Address
     codeHash: Hash
     operator: Address
@@ -54,7 +82,7 @@ def messages(auth, contract, p):
     policy["domain"] = dict(
         name="HSK Dual-Market Policy",
         version="1",
-        chainId=177,
+        chainId=auth.chainId,
         verifyingContract=contract.address,
     )
     body = project(
@@ -64,7 +92,24 @@ def messages(auth, contract, p):
         valid_after=0,
         max_service_fee=0,
     )
-    return policy, chain_message(contract, 177, body)
+    return policy, chain_message(contract, auth.chainId, body)
+
+
+def checked_market(contract, chain_id):
+    """Read the deployment's pinned market and require the reviewed network periphery.
+
+    The contract constructor already pins 177 and checks factory.getPool(WHSK, USDT, 3000)."""
+    config = networks()[str(chain_id)]["retail"]
+    f = contract.functions
+    whsk, usdt = f.whsk().call(), f.usdt().call()
+    expected = dict(whsk=config["WHSK"], router=config["router"], quoter=config["quoter"])
+    if chain_id == 177:
+        expected |= dict(usdt=config["USDT"], pool=config["pool"])
+    actual = dict(whsk=whsk, usdt=usdt, pool=f.pool().call(), router=f.router().call(), quoter=f.quoter().call())
+    if any(actual[k].lower() != v.lower() for k, v in expected.items()):
+        raise ValueError("MARKET_MISMATCH")
+    register_pair(whsk, usdt)
+    return whsk, usdt
 
 
 def gas_oracle(w3):
@@ -73,12 +118,49 @@ def gas_oracle(w3):
             "type": "function",
             "name": name,
             "stateMutability": "view",
-            "inputs": [{"name": "n", "type": "uint256"}],
+            "inputs": [{"name": "n", "type": kind}],
             "outputs": [{"name": "", "type": "uint256"}],
         }
-        for name in ("getL1FeeUpperBound", "getOperatorFee")
+        for name, kind in (
+            ("getL1FeeUpperBound", "uint256"),
+            ("getOperatorFee", "uint256"),
+            ("getL1Fee", "bytes"),
+        )
     ]
     return w3.eth.contract(address=Web3.to_checksum_address(ORACLE), abi=oracle_abi)
+
+
+def l1_fee(w3, receipt):
+    """OP-stack L1 data fee of a mined transaction, from the receipt when the node reports it.
+
+    A local Anvil fork omits the field. There the canonical raw transaction is priced by the
+    L2 GasPriceOracle at its block (getL1Fee pads 68 signature bytes: a small upper bound)."""
+    if "l1Fee" in receipt:
+        l1 = receipt["l1Fee"]
+        return int(l1, 16) if isinstance(l1, str) else int(l1)
+    if "anvil" not in w3.client_version.lower():
+        raise ValueError("L1_FEE_UNVERIFIED")
+    raw = w3.provider.make_request(
+        "eth_getRawTransactionByHash", [w3.to_hex(receipt.transactionHash)]
+    ).get("result")
+    if not raw:
+        raise ValueError("L1_FEE_UNVERIFIED")
+    return (
+        gas_oracle(w3)
+        .functions.getL1Fee(bytes.fromhex(raw[2:]))
+        .call(block_identifier=receipt.blockNumber)
+    )
+
+
+def receipt_cost_wei(w3, receipt):
+    """Total native cost of a mined transaction: L2 execution + operator fee + L1 data."""
+    return (
+        gas_oracle(w3)
+        .functions.getOperatorFee(receipt.gasUsed)
+        .call(block_identifier=receipt.blockNumber)
+        + receipt.gasUsed * receipt.effectiveGasPrice
+        + l1_fee(w3, receipt)
+    )
 
 
 def approval_cost(w3, contract, p):
@@ -97,22 +179,18 @@ def approval_cost(w3, contract, p):
         or data[:4].hex() != "095ea7b3"
         or data[4:36] != bytes.fromhex(contract.address[2:]).rjust(32, b"\0")
         or w3.eth.get_block(receipt.blockNumber).hash != receipt.blockHash
-        or "l1Fee" not in receipt
     ):
         raise ValueError("APPROVAL_COST_UNVERIFIED")
-    l1 = receipt["l1Fee"]
-    return (
-        gas_oracle(w3)
-        .functions.getOperatorFee(receipt.gasUsed)
-        .call(block_identifier=receipt.blockNumber)
-        + receipt.gasUsed * receipt.effectiveGasPrice
-        + (int(l1, 16) if isinstance(l1, str) else int(l1))
-    )
+    try:
+        return receipt_cost_wei(w3, receipt)
+    except ValueError as exc:
+        raise ValueError("APPROVAL_COST_UNVERIFIED") from exc
 
 
 def prepare(w3, contract, auth):
     if w3.eth.chain_id != auth.chainId:
-        raise ValueError("HSK_MAINNET_REQUIRED")
+        raise ValueError(CHAINS[auth.chainId]["required"])
+    whsk, usdt = checked_market(contract, auth.chainId)
     now = int(time.time())
     if auth.expires <= now or auth.operatorBudgetWei <= 0:
         raise ValueError("EXECUTION_AUTHORITY_REQUIRED")
@@ -146,14 +224,14 @@ def prepare(w3, contract, auth):
         book.append(Entry(digest, order, int(order.fixedAmount) - already, i))
     quoter = w3.eth.contract(
         address=contract.functions.quoter().call(),
-        abi=json.loads((ROOT / "shared/abi/QuoterV2-177.json").read_text()),
+        abi=json.loads((ROOT / networks()[str(auth.chainId)]["quoterABI"]).read_text()),
     )
 
     def source():
         head = w3.eth.get_block("latest")
 
         def quote(sell, qty):
-            src, dst = (WHSK, USDT) if sell else (USDT, WHSK)
+            src, dst = (whsk, usdt) if sell else (usdt, whsk)
             fn = (
                 quoter.functions.quoteExactInputSingle
                 if sell
@@ -177,7 +255,7 @@ def prepare(w3, contract, auth):
         return MarketSnapshot(
             w3.to_hex(head.hash),
             head.number,
-            "OBSERVED_MAINNET",
+            CHAINS[auth.chainId]["evidence"],
             quote,
             lambda id_, *_args: CostBreakdown(0, 0, 0, 0, 0, converted[id_], 0, 0, 0),
         )
@@ -186,14 +264,16 @@ def prepare(w3, contract, auth):
     market = collect(source, primary, book[1:], now, Search())
     comparison = compare(primary, book[1:], market, now)
     if not comparison["selected"]:
-        raise ValueError("NO_BETTER_ROUTE")
+        refused = ValueError("NO_BETTER_ROUTE")
+        refused.comparison = comparison
+        raise refused
     chosen = comparison["selected"]
     expiry = min(
         auth.expires,
         now + 30,
         *(int(signed[s["orderId"]][0]["deadline"]) for s in chosen["savings"]),
     )
-    plan = build(contract, 177, auth.operator, comparison, primary.id, signed, expiry)
+    plan = build(contract, auth.chainId, auth.operator, comparison, primary.id, signed, expiry)
     pinned = [int(row["dexGross"]) for row in chosen["savings"]]
     guarded = contract.encode_abi("settleQuoted", args=[plan.arguments, pinned])
     plan = replace(plan, transaction=plan.transaction | {"data": guarded})
@@ -223,8 +303,8 @@ def prepare(w3, contract, auth):
         max_native = auth.gasLimit * auth.gasPriceCapWei + overhead
         replenishment = quoter.functions.quoteExactOutputSingle(
             (
-                Web3.to_checksum_address(USDT),
-                Web3.to_checksum_address(WHSK),
+                Web3.to_checksum_address(usdt),
+                Web3.to_checksum_address(whsk),
                 max_native,
                 3000,
                 0,
@@ -242,8 +322,8 @@ def receipt_report(w3, contract, plan, receipt, participants):
         "abi"
     ]
     tokens = [
-        w3.eth.contract(address=Web3.to_checksum_address(address), abi=abi)
-        for address in (WHSK, USDT)
+        w3.eth.contract(address=address, abi=abi)
+        for address in (contract.functions.whsk().call(), contract.functions.usdt().call())
     ]
 
     def balances(block):
@@ -284,8 +364,9 @@ def display_receipt(w3, contract, plan, receipt, participants):
 
 
 def check_team_pilot(auth):
-    if os.getenv("HSK_ENABLE_MAINNET_TRADING", "false").lower() != "true":
-        raise ValueError("MAINNET_TRADING_DISABLED")
+    chain = CHAINS[getattr(auth, "chainId", 177)]
+    if os.getenv(chain["enable"], "false").lower() != "true":
+        raise ValueError(chain["disabled"])
     if (
         auth.contract.lower() != os.getenv("HSK_TEAM_SETTLEMENT", "").lower()
         or auth.codeHash.lower() != os.getenv("HSK_TEAM_CODE_HASH", "").lower()
@@ -312,17 +393,27 @@ def run():
     parser.add_argument("--submit", action="store_true")
     parser.add_argument("--keystore", type=Path)
     args = parser.parse_args()
-    auth = Authorization.model_validate_json(args.authorization.read_text())
+    text = args.authorization.read_text()
+    raw = json.loads(text)
+    chain_id = raw.get("chainId")
+    if chain_id not in CHAINS:
+        raise ValueError("UNSUPPORTED_CHAIN")
+    chain = CHAINS[chain_id]
+    with optional_trace(chain["label"], None):
+        execute(args, text, chain_id, chain)
+
+
+def execute(args, text, chain_id, chain):
     w3 = Web3(
         Web3.HTTPProvider(
-            os.getenv("HSK_MAINNET_RPC", "https://mainnet.hsk.xyz"),
+            os.getenv(chain["rpc_env"], chain["rpc"]),
             request_kwargs={"timeout": 3},
         )
     )
-    if w3.eth.chain_id != 177:
-        raise ValueError("HSK_MAINNET_REQUIRED")
+    if w3.eth.chain_id != chain_id:
+        raise ValueError(chain["required"])
     contract = w3.eth.contract(
-        address=auth.contract,
+        address=Web3.to_checksum_address(json.loads(text)["contract"]),
         abi=json.loads(
             (
                 ROOT
@@ -330,6 +421,9 @@ def run():
             ).read_text()
         )["abi"],
     )
+    # A non-mainnet pair is admitted only from the deployment checked against the network config.
+    checked_market(contract, chain_id)
+    auth = Authorization.model_validate_json(text)
     if args.messages:
         print(
             json.dumps(
@@ -343,7 +437,7 @@ def run():
             contract, messages(auth, contract, auth.participants[0])[1]["message"]
         )
     ).call()
-    folder = ROOT / ".runtime" / "mainnet-submissions"
+    folder = ROOT / ".runtime" / chain["folder"]
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     # This account may have multiple simultaneous approved orders; reserve its nonce under one lock.
     lock = (folder / (auth.operator + ".lock")).open("a")
@@ -397,7 +491,7 @@ def run():
     ):
         raise ValueError("STALE_SNAPSHOT")
     tx_nonce = w3.eth.get_transaction_count(signer.address, "pending")
-    signed = signer.sign_transaction(dict(tx, nonce=tx_nonce, chainId=177))
+    signed = signer.sign_transaction(dict(tx, nonce=tx_nonce, chainId=chain_id))
 
     def encode(value):
         if isinstance(value, bytes):
@@ -406,7 +500,7 @@ def run():
 
     if (
         w3.to_hex(w3.eth.get_block("latest").hash) != plan.block_hash
-        or w3.eth.chain_id != 177
+        or w3.eth.chain_id != chain_id
     ):
         raise ValueError("STALE_SNAPSHOT")
     with record.open("x") as f:
@@ -438,5 +532,4 @@ def run():
 
 if __name__ == "__main__":
     os.umask(0o077)
-    with optional_trace("HSK Mainnet", None):
-        run()
+    run()

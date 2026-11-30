@@ -1,4 +1,5 @@
 {
+  "description": "Mainnet-fork receipt of a forced-unequal fill (seller 0.089994 / buyer 0.220000 USDT) recorded under the superseded no-cap 3% policy. The 3% benefit split is now a hard rule (backend/app/economics/fees.py split_ok): the current engine rejects this order pair with BENEFIT_SPLIT_DEVIATION and would not submit it. Kept only as a measurement of settlement gas and DEX quotes, not as a current policy outcome.",
   "orders": [
     {
       "maker": "0x58c59ace5F9B776cB6F293c48C95103c2983CA25",

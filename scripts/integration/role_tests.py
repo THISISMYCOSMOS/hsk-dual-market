@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as tmp:
     else:
         subprocess.run([forge,"test","--offline","--no-match-contract","ForkTest"],cwd=stage/"contracts",check=True)
         shutil.copytree(role("B")/"backend",stage/"backend",ignore=shutil.ignore_patterns("__pycache__",".pytest_cache"))
-        archive=Path("docs/agents/agent-d/browser-fork.json")
-        (stage/archive).parent.mkdir(parents=True,exist_ok=True)
-        shutil.copy2(ROOT/archive,stage/archive)
+        for archive in (Path("docs/agents/agent-d/browser-fork.json"),Path("reports/dual-market/retail-authorized-fork.json")):
+            (stage/archive).parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(ROOT/archive,stage/archive)
         subprocess.run([backend_python(),"-m","pytest","-q","backend/tests"],cwd=stage,env={**os.environ,"PYTHONPATH":str(stage)},check=True)

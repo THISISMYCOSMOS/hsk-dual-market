@@ -192,11 +192,11 @@ async function main() {
       await a.getByLabel("Market data").selectOption("replay");
       await a.getByLabel("Close details").click();
       await a.getByRole("button", { name: "Auto Trade" }).click();
-      await expect(a.getByText("+0.28894", { exact: true })).toBeVisible();
+      await expect(a.getByText("+0.30624", { exact: true })).toBeVisible();
       await scene(
         a,
         5,
-        "Historical replay · pre-fee estimates at block 30,592,078",
+        "Historical replay · fork evidence incl. approval costs at block 30,592,078",
       );
       await a.getByRole("button", { name: "Details" }).click();
       await a.getByLabel("Market data").selectOption("fork");

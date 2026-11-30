@@ -11,6 +11,7 @@ from backend.app.economics.bounds import CostBreakdown
 from backend.app.schemas.orders import Order, USDT, WHSK
 
 NOW = 1_800_000_000
+MEASURED = Path(__file__).resolve().parents[2] / "backend/fixtures/retail-measured-costs.json"
 SIZE = 1000 * 10**18
 
 
@@ -40,8 +41,12 @@ def snapshot():
     market = synthetic_snapshot()
     market.paid_direct_cost = 10000  # assumed confirmed expense in this fixture
     costs = market.costs
+    # Buyer C still needs a first approval: its measured mainnet-fork cost, not an assumption.
+    # Read from this checkout so a baseline engine on PYTHONPATH gets the identical input.
+    measured = json.loads(MEASURED.read_text())
+    approval = int(measured["firstApproval"]["USDT"]["microUSDT"])
     market.costs = lambda owner, route, legs: replace(
-        costs(owner, route, legs), approval=100000 if owner == "buyerC" else 0
+        costs(owner, route, legs), approval=approval if owner == "buyerC" else 0
     )
     seller = entry("seller", 1, True, 1)
     buyers = [entry("buyerB", 2, False, 500000), entry("buyerC", 3, False, 1)]

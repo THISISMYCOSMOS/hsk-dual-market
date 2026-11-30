@@ -238,6 +238,26 @@ contract SettlementTest is Fixture {
         s.settle(p);
     }
 
+    function testExecutorCancellationBlocksSignedOrder() public {
+        Settlement.ExecutionPlan memory p = standard();
+        uint256 snap = vm.snapshotState();
+        require(s.settle(p) == Settlement.Result.Optimized);
+        vm.revertToState(snap);
+        // Neither the counterparty nor any other account can renounce the order.
+        vm.prank(vm.addr(B));
+        vm.expectRevert(OrderValidation.InvalidOrder.selector);
+        s.cancelAsExecutor(p.legs[0].signedOrder.order);
+        s.cancelAsExecutor(p.legs[0].signedOrder.order);
+        require(s.isOrderCancelled(s.orderHash(p.legs[0].signedOrder.order)));
+        vm.expectRevert(OrderValidation.InactiveOrder.selector);
+        s.settle(p);
+        // An order open to any executor stays owner-cancellable only.
+        p.legs[1].signedOrder.order.allowedExecutor = address(0);
+        resign(p, 1, B);
+        vm.expectRevert(OrderValidation.InvalidOrder.selector);
+        s.cancelAsExecutor(p.legs[1].signedOrder.order);
+    }
+
     function testInvalidMarketRecipientOperatorAndPause() public {
         Settlement.ExecutionPlan memory p = standard();
         vm.prank(vm.addr(B));

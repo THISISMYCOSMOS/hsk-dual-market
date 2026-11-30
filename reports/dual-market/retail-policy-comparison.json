@@ -100,56 +100,23 @@
     "cases": {
       "constrained_buyer": {
         "directCandidates": {
-          "buyerB": "eligible"
+          "buyerB": "BENEFIT_SPLIT_DEVIATION"
         },
-        "eligibleDirect": 1,
-        "selected": {
-          "buyer": "buyerB",
-          "directCash": 80824837,
-          "sellerNet": 148052,
-          "buyerNet": 500000,
-          "totalNet": 648052,
-          "participantCosts": [
-            {
-              "dex_lower": "0",
-              "l1": "50",
-              "l2": "100",
-              "settlement": "20",
-              "verification": "40",
-              "approval": "0",
-              "service": "0",
-              "other": "0",
-              "margin": "10"
-            },
-            {
-              "dex_lower": "0",
-              "l1": "50",
-              "l2": "100",
-              "settlement": "20",
-              "verification": "40",
-              "approval": "0",
-              "service": "0",
-              "other": "0",
-              "margin": "10"
-            }
-          ],
-          "operatorExpense": 10000,
-          "operatorFeeRevenue": 0,
-          "operatorUnrecovered": 10000
-        }
+        "eligibleDirect": 0,
+        "selected": null
       },
       "both_buyers": {
         "directCandidates": {
-          "buyerB": "eligible",
+          "buyerB": "BENEFIT_SPLIT_DEVIATION",
           "buyerC": "eligible"
         },
-        "eligibleDirect": 2,
+        "eligibleDirect": 1,
         "selected": {
-          "buyer": "buyerB",
-          "directCash": 80824837,
-          "sellerNet": 148052,
-          "buyerNet": 500000,
-          "totalNet": 648052,
+          "buyer": "buyerC",
+          "directCash": 80990180,
+          "sellerNet": 313391,
+          "buyerNet": 332776,
+          "totalNet": 646167,
           "participantCosts": [
             {
               "dex_lower": "0",
@@ -158,7 +125,7 @@
               "settlement": "20",
               "verification": "40",
               "approval": "0",
-              "service": "0",
+              "service": "4",
               "other": "0",
               "margin": "10"
             },
@@ -168,15 +135,15 @@
               "l2": "100",
               "settlement": "20",
               "verification": "40",
-              "approval": "0",
-              "service": "0",
+              "approval": "1877",
+              "service": "4",
               "other": "0",
               "margin": "10"
             }
           ],
           "operatorExpense": 10000,
-          "operatorFeeRevenue": 0,
-          "operatorUnrecovered": 10000
+          "operatorFeeRevenue": 8,
+          "operatorUnrecovered": 9992
         }
       },
       "fee_sensitive": {
@@ -186,10 +153,10 @@
         "eligibleDirect": 1,
         "selected": {
           "buyer": "buyerC",
-          "directCash": 80676818,
-          "sellerNet": 33,
-          "buyerNet": 548019,
-          "totalNet": 548052,
+          "directCash": 80990180,
+          "sellerNet": 313391,
+          "buyerNet": 332776,
+          "totalNet": 646167,
           "participantCosts": [
             {
               "dex_lower": "0",
@@ -198,7 +165,7 @@
               "settlement": "20",
               "verification": "40",
               "approval": "0",
-              "service": "0",
+              "service": "4",
               "other": "0",
               "margin": "10"
             },
@@ -208,15 +175,15 @@
               "l2": "100",
               "settlement": "20",
               "verification": "40",
-              "approval": "100000",
-              "service": "0",
+              "approval": "1877",
+              "service": "4",
               "other": "0",
               "margin": "10"
             }
           ],
           "operatorExpense": 10000,
-          "operatorFeeRevenue": 0,
-          "operatorUnrecovered": 10000
+          "operatorFeeRevenue": 8,
+          "operatorUnrecovered": 9992
         }
       }
     }
@@ -233,17 +200,16 @@
       "totalNet": null
     },
     "after": {
-      "eligibleRoutes": 1,
+      "eligibleRoutes": 0,
       "reasons": [
-        "DEX_PERMISSION"
+        "DEX_PERMISSION",
+        "BENEFIT_SPLIT_DEVIATION"
       ],
-      "netSavings": [
-        89994,
-        220000
-      ],
-      "totalNet": 309994
+      "netSavings": null,
+      "totalNet": null
     },
     "operatorSettlementGasWeiBefore": "0",
-    "operatorSettlementGasWeiAfter": "576460006546602504"
+    "operatorSettlementGasWeiAfter": "576460006546602504",
+    "note": "The receipt was recorded under the superseded no-cap policy (seller 0.089994 / buyer 0.220000, a 41% gap). The 3% split is now a hard rule (economics/fees.py split_ok), so the current engine rejects this order pair with BENEFIT_SPLIT_DEVIATION. Settlement gas fields come from that earlier run."
   }
 }

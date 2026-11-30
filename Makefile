@@ -44,12 +44,15 @@ institution-local institution-testnet:
 	$(FORGE) build --offline --root contracts --quiet
 	.runtime/venv/bin/python scripts/demo/institution.py --side $(or $(SIDE),Sell) $(if $(filter institution-local,$@),--local)
 
-.PHONY: record-dual test-authorized-fork disclosure
+.PHONY: record-dual test-authorized-fork test-testnet-retail-fork disclosure
 record-dual:
 	node scripts/demo/record.cjs --dual
 test-authorized-fork:
 	$(FORGE) build --offline --root contracts --quiet
 	.runtime/venv/bin/python -m backend.tests.authorized_fork
+test-testnet-retail-fork:
+	$(FORGE) build --offline --root contracts --quiet
+	.runtime/venv/bin/python -m backend.tests.testnet_retail_fork
 disclosure:
 	.runtime/venv/bin/python scripts/demo/compare_institution.py
 

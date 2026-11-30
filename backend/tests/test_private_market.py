@@ -275,12 +275,16 @@ def test_live_fees_need_signed_caps_and_confirmed_expense(actors):
     m.paid_direct_cost = 149
     # Repricing can reach a lower policy fee than the midpoint. Check the
     # amount at the selected price, including the floor of the 3% cap.
-    for cap in ("100", "5"):
+    # Proposal 2-3 bounds the repricing: the old engine moved to 33 / 648019 micro-USDT to
+    # floor the fee to 0. Inside the 3% band the lowest fee for cap 100 is at the band edge,
+    # gap 19440 of 648052: (3 * 648052 - 100 * 19440) // 6 = 26 < min(149 // 2, 100).
+    # For cap 5 the fee is 5 at every in-band price, so the balanced price is kept.
+    for cap, fee in (("100", 26), ("5", 5)):
         rows = selected(cap)
         gains = [int(row["conservativeSaving"]) for row in rows]
-        assert min(gains) == 33
-        assert all(s["costs"]["service"] == "0" for s in rows)
-        assert sum(gains) == sum(int(r["conservativeSaving"]) for r in selected(None))
+        assert 100 * abs(gains[0] - gains[1]) <= 3 * sum(gains) and min(gains) > 33
+        assert all(s["costs"]["service"] == str(fee) for s in rows)
+        assert sum(gains) + 2 * fee == sum(int(r["conservativeSaving"]) for r in selected(None))
     assert all(s["costs"]["service"] == "0" for s in selected(None))
     order = terms(actors[0], maxServiceFee="5")
     with pytest.raises(ValueError):
@@ -328,7 +332,7 @@ def test_retail_previews_respect_precision_costs_and_replay(app):
     assert original["total"] == 0 and original["referenceLegs"] == [{"label":"DEX","qty":1000}] and original["legs"] == []
     assert original["details"]["referenceOnly"] and original["details"]["referenceNet"] > 0
     assert preview(mode="replay", amount="999").json()["total"] is None
-    assert preview(mode="replay").json()["total"] == 0.28893984
+    assert preview(mode="replay").json()["total"] == 0.306237
 
 
 def test_live_quote_is_hash_pinned_and_does_not_hold_after_early_replies():

@@ -13,6 +13,7 @@ from ..schemas.orders import Model, Order, WHSK, USDT
 from ..trace import emit, optional_trace
 from ..optimizer.search import Entry, compare
 from ..quote_engine.market import synthetic_snapshot
+from ..economics.measured import first_approval_micro_usdt
 
 ROOT = Path(__file__).resolve().parents[3]
 WAD = 10**18
@@ -101,6 +102,36 @@ def preview(req: Preview):
         return result
 
 
+def replay_evidence(record):
+    """Per-side USDT figures from the one measured evidence run (costs included)."""
+    run = json.loads((ROOT / record["evidence"]).read_text())
+    if int(run["upstreamBlock"]) != record["block"]:
+        raise ValueError("REPLAY_EVIDENCE_MISMATCH")
+    sides = {}
+    for side in ("seller", "buyer"):
+        row = run[record["field"]][side]
+        dex, routed, gross, approval, fee, net = (
+            int(row[k])
+            for k in (
+                "dexUSDT",
+                "routedUSDT",
+                "grossImprovementUSDT",
+                "approvalUSDT",
+                "serviceFeeUSDT",
+                "netSavingUSDT",
+            )
+        )
+        if abs(routed - dex) != gross or gross - approval - fee != net:
+            raise ValueError("REPLAY_EVIDENCE_MISMATCH")
+        sides[side] = {
+            k: Decimal(v) / US
+            for k, v in dict(
+                dex=dex, routed=routed, gross=gross, approval=approval, net=net
+            ).items()
+        }
+    return sides
+
+
 def price_order(req: Preview):
     qty = Decimal(req.amount)
     selling = req.side == "Sell"
@@ -126,9 +157,8 @@ def price_order(req: Preview):
             (ROOT / "docs/agents/agent-d/browser-fork.json").read_text()
         )
         record = json.loads((ROOT / "backend/fixtures/retail-replay.json").read_text())
-        seller, buyer = map(
-            Decimal, (record["sellerReported"], record["buyerReported"])
-        )
+        sides = replay_evidence(record)
+        seller, buyer = sides["seller"]["net"], sides["buyer"]["net"]
         direct = int(evidence["participants"][1]["received"]) // WAD
         dex = int(evidence["dexWHSK"]) // WAD
         if evidence["anchor"] != record["blockHash"] or direct + dex != qty:
@@ -139,6 +169,7 @@ def price_order(req: Preview):
             seller=seller,
             buyer=buyer,
             total=seller + buyer,
+            evidence=dict(path=record["evidence"], field=record["field"], **sides),
             legs=[dict(label="Direct", qty=direct), dict(label="DEX", qty=dex)],
             details=dict(
                 block=record["block"],
@@ -150,9 +181,12 @@ def price_order(req: Preview):
         )
     market = synthetic_snapshot()
     if req.scenario == "costly":
+        # Each wallet's measured first approval (mainnet fork, block 30,592,078) against a
+        # 1 WHSK counterorder: the fixed per-wallet cost exceeds the direct-match benefit.
         old = market.costs
+        approval = first_approval_micro_usdt()
         market.costs = lambda owner, route, legs: replace(
-            old(owner, route, legs), approval=10 * US if route != "DEX_ONLY" else 0
+            old(owner, route, legs), approval=approval if route != "DEX_ONLY" else 0
         )
     now = int(time.time())
 
@@ -190,7 +224,13 @@ def price_order(req: Preview):
             details={"execution": "Below settlement precision"},
         )
     initiator = entry(selling, qty, "a", True)
-    depth = qty if req.scenario == "direct" else Decimal(600)
+    depth = (
+        qty
+        if req.scenario == "direct"
+        else Decimal(1)
+        if req.scenario == "costly"
+        else Decimal(600)
+    )
     if req.scenario == "showcase":
         # Size the synthetic counterorder only. The regular optimizer selects the route.
         share = (60, 45, 75, 55, 100)[req.sample]
@@ -203,6 +243,12 @@ def price_order(req: Preview):
     details = dict(execution="Simulation", feeCharged=0, gasSponsorshipHSK=0)
     if req.scenario == "showcase":
         details.update(demoBook=req.sample + 1, counterorderWHSK=str(depth))
+    if req.scenario == "costly":
+        details.update(
+            counterorderWHSK=str(depth),
+            approvalUSDT=Decimal(first_approval_micro_usdt()) / US,
+            costSource="Measured first approval, HSK mainnet fork block 30592078",
+        )
     if not result or result["kind"] == "DEX_ONLY":
         return original_dex_result(base | dict(mode="Retail Simulation",details=details), comparison, reference_only=result is None)
     base["routeCosts"] = retail_route_costs(result)

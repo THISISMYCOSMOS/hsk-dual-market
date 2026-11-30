@@ -1,0 +1,35 @@
+{
+  "source": "reports/dual-market/retail-authorized-fork.json",
+  "command": ".runtime/venv/bin/python -m backend.tests.authorized_fork --write-evidence",
+  "chainId": 177,
+  "block": 30592078,
+  "blockHash": "0x8e9ec7357cca666d04911b91bb3f5cf0292a7b4e5150a4e6febe30daa1280bda",
+  "gasPriceWei": "500000000000",
+  "firstApproval": {
+    "WHSK": {
+      "tx": "0x7a2996f115a22569504db4f2392c6bd1eef76a9315a705e364a6bc6d22a5f719",
+      "gasUsed": 46273,
+      "totalWei": "23178412567782897",
+      "microUSDT": "1880"
+    },
+    "USDT": {
+      "tx": "0xfe1c08b7a35d60243190f99d2cf40c95abfa80422dc2d8e5c2626770bf2abef1",
+      "gasUsed": 46219,
+      "totalWei": "23150194821582537",
+      "microUSDT": "1877"
+    }
+  },
+  "settlement": {
+    "tx": "0x6679bb427d0e543b35ab702fbc2f8865945d227a1d591f8ba8fcdb43cecbc00e",
+    "gasUsed": 953245,
+    "totalWei": "476779367809096859",
+    "microUSDT": "38648"
+  },
+  "settlementParticipants": 2,
+  "basis": {
+    "gasPrice": "baseFeePerGas of the evidence block; every fork transaction mined at it",
+    "l1": "L2 GasPriceOracle.getL1Fee(raw signed tx) at the receipt block (upper bound)",
+    "conversion": "QuoterV2 quoteExactOutputSingle USDT->WHSK at the quote snapshot",
+    "payers": "approval: each wallet once; settlement: operator once; DEX gas avoided: 0"
+  }
+}
