@@ -181,3 +181,37 @@ export function resultHeaders(deadline?: number): Record<string, string> {
         ),
       };
 }
+
+export type AgentSource = "gemini" | "local" | "rule";
+export const sourceLabel: Record<AgentSource, string> = { gemini: "Gemini", local: "로컬", rule: "규칙" };
+export interface IntentDraft {
+  fields: {
+    side: "BUY" | "SELL" | null;
+    whskAmount: string | null;
+    price: string | null;
+    priceRelation: string | null;
+    hours: string | null;
+    allowPartial: boolean | null;
+  };
+  flagged: string[];
+  inferred: string[];
+  source: AgentSource;
+  llmCalls: number;
+  latencyMs: number;
+  llmError: string | null;
+  traceId: string;
+}
+export interface AgentLine {
+  source: AgentSource;
+  traceId: string;
+  text?: string;
+  reason?: string;
+}
+export const agentIntent = (text: string) =>
+  api<IntentDraft>("/agent/intent", { text });
+export const agentMonitor = (orderId: string) =>
+  api<AgentLine>("/agent/monitor", { orderId });
+export const agentExplain = (orderId: string) =>
+  api<AgentLine>("/agent/explain", { orderId });
+export const agentDecision = (traceId: string, decision: "applied" | "dismissed") =>
+  api<{ recorded: boolean }>("/agent/decision", { traceId, decision });

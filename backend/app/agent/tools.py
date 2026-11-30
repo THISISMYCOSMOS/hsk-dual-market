@@ -1,7 +1,9 @@
 """Model-selectable operations. The server binds arguments to a confirmed order scope."""
 
+import os
 import time
 from typing import Literal
+from urllib.parse import urlsplit
 import httpx
 from pydantic import Field
 from sqlalchemy import select
@@ -43,13 +45,19 @@ class ToolOutput(Model):
     data: dict
 
 
+def ollama_chat_url():
+    host = os.getenv("OLLAMA_HOST") or "127.0.0.1:11434"
+    parts = urlsplit(host if "://" in host else "http://" + host)
+    return f"{parts.scheme}://{parts.hostname}:{parts.port or 11434}/api/chat"
+
+
 class LocalPlanner:
     def __init__(self, model):
         self.model = model
 
     def __call__(self, text, names):
         response = httpx.post(
-            "http://127.0.0.1:11434/api/chat",
+            ollama_chat_url(),
             timeout=10,
             json={
                 "model": self.model,

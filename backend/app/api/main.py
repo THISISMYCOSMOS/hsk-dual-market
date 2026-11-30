@@ -9,7 +9,8 @@ from sqlalchemy import func, select
 from .retail import original_dex_result, retail_route_costs, router as retail_router
 from ..institutional.api import private_api
 from ..institutional.preorders import Preorders
-from ..agent.intent import Intent, parse_user_intent
+from ..agent.llm import LLM
+from ..agent.routes import agent_router
 from ..agent.worker import Worker
 from ..agent.tools import Ask, LocalPlanner, handlers, route_tools
 from ..execution.mock import check
@@ -305,10 +306,6 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
                 receipt=receipt,
             )
 
-    @app.post("/agent/intent")
-    def intent(request: Intent):
-        return parse_user_intent(request)
-
     @app.get("/agent/status")
     def status():
         with store.engine.connect() as conn:
@@ -455,4 +452,6 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
                 evidence="SYNTHETIC" if mode == "MOCK" else "UNVERIFIED",
             )
 
+    app.state.llm = LLM()
+    app.include_router(agent_router(store, preorders, order_by_id))
     return app

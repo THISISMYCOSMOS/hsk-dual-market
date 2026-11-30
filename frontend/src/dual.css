@@ -519,3 +519,12 @@ body:has(.workspace) {
 
 .order-rate { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: .8em; color: #ccc; }
 .workspace .order-rate input { width: 7em; min-width: 0; padding: 4px 8px; background: #313131; color: #eee; border: 1px solid #484848; border-radius: 6px; }
+
+.intent-assist {margin-top:12px;}
+.workspace .intent-assist button {border:1px solid #666; padding:7px 12px; margin-top:8px;}
+.intent-assist .intent-row {display:flex; gap:8px; align-items:center; margin-top:8px;}
+.workspace .intent-assist .intent-row input {flex:1; min-width:0; padding:8px; background:#313131; color:#eee; border:1px solid #484848; border-radius:6px;}
+.workspace .intent-assist .intent-row button {margin-top:0; white-space:nowrap;}
+.intent-assist p {margin:8px 0 0; color:#bdbdbd; font-size:.83em; overflow-wrap:anywhere;}
+.standing-book .agent-btn {margin-top:8px; border:1px solid #515152; padding:2px 8px; font-size:.78em;}
+.standing-book .agent-line {color:#bdbdbd;}

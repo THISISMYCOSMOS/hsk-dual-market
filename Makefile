@@ -71,3 +71,7 @@ trace:
 deploy-check:
 	$(FORGE) build --offline --root contracts --quiet
 	.runtime/venv/bin/python -m scripts.demo.deployment_check
+
+.PHONY: llm-eval
+llm-eval:
+	.runtime/venv/bin/python scripts/llm/compare.py

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { formatUnits } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { LocalOrderForm } from "./LocalOrder";
+import { IntentAssist } from "./IntentAssist";
+import { AgentNote } from "./AgentNote";
 import { api, type LocalOrder } from "./engine";
 import { preorderError, preorderExpiry } from "./preorderText";
 import { useWallet } from "./wallet";
@@ -32,6 +34,7 @@ export function RetailPreorder({
   }, []);
   const signer = mode === "MOCK" && !wallet.account ? demoSigner : undefined;
   return (
+    <>
     <section className="preorder-form" aria-label="Retail pre-order">
       <button className="outline" onClick={() => void wallet.toggle()}>
         {wallet.account
@@ -53,6 +56,8 @@ export function RetailPreorder({
         preorder={{ side: side === "Sell" ? "SELL" : "BUY", amount }}
       />
     </section>
+    <IntentAssist />
+    </>
   );
 }
 
@@ -229,6 +234,7 @@ export function PreorderHistory({
                 </small>
               )}
               <small>Expiry · {preorderExpiry(row.expiry)}</small>
+              <AgentNote id={id} status={row.status} />
             </li>
           );
         })}
