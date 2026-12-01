@@ -9,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import Field
 from web3 import Web3
+from ..agent.orchestrator import Review, configured, review
 from .book import Book, Mandate, Submission
 from ..schemas.orders import Hash, Model
 
@@ -78,6 +79,21 @@ def create_app(book=None, principals=None):
     @app.post("/orders/{order_id}/settle")
     def settle(order_id: Hash, data: Approval, p=Depends(identity)):
         return book.match(access(p, True), order_id, data)
+    @app.post("/agent/review")
+    def agent_review(data: Review, p=Depends(identity)):
+        owner = access(p)
+        with book.transaction() as db:
+            book.owned(db, owner, data.orderId)
+        def evaluate():
+            view = book.match(owner, data.orderId)
+            return ("CHECKED" if view["status"]=="PREVIEW" else "BLOCKED"), view
+        def settlement():
+            with book.transaction() as db:
+                fills = book.owned(db, owner, data.orderId)["fills"]
+            return ("COMPLETE" if fills else "PENDING"), {"fills":fills}
+        return review("institution", data.intent,
+                      {"optimize_private_order":evaluate, "validate_plan":evaluate, "inspect_settlement":settlement},
+                      configured())
     @app.post("/goals/preview")
     def goal(data: Goal, p=Depends(identity)):
         return book.goal(access(p), data.targetMicroUSDT, data.deadline)

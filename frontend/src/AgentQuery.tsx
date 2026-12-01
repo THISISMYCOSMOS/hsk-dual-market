@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "./engine";
 import { message } from "./wallet";
 interface Answer {
+  decision?: string;
   llmCalls: number;
   latencyMs: number;
   plannerError: string | null;
@@ -9,17 +10,29 @@ interface Answer {
 }
 export function AgentQuery() {
   const [text, setText] = useState(""),
+    [token, setToken] = useState(""),
+    [intent, setIntent] = useState("review"),
     [order, setOrder] = useState(""),
     [answer, setAnswer] = useState<Answer | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  async function approve(data: Record<string, unknown>) {
+    setBusy(true);
+    try {
+      if (!window.ethereum) throw Error("주문 소유자의 지갑을 연결하세요.");
+      const [account] = await window.ethereum.request({method:"eth_requestAccounts"});
+      const signature = await window.ethereum.request({method:"personal_sign", params:[data.planHash, account]});
+      const result = await api<{status:string}>("/agent/plans/" + data.planId + "/approve", {signature});
+      setAnswer(current => current && {...current, decision: result.status});
+    } catch (e) { setError(message(e)); } finally { setBusy(false); }
+  }
   async function ask() {
     setBusy(true);
     setError("");
     setAnswer(null);
     try {
       setAnswer(
-        await api<Answer>("/agent/ask", { text, orderId: order || null }),
+        order ? await api<Answer>("/agent/review", { intent, orderId: order }, undefined, token) : await api<Answer>("/agent/ask", { text, orderId: null }),
       );
     } catch (e) {
       setError(message(e));
@@ -38,28 +51,30 @@ export function AgentQuery() {
           placeholder="0x…"
         />
       </label>
-      <label>
+      {order && <><label>모델 접근 토큰<input type="password" value={token} onChange={e=>setToken(e.target.value)} /></label><label>검토 목적<select value={intent} onChange={e=>setIntent(e.target.value)}><option value="review">체결 계획</option><option value="fees">수수료</option><option value="settlement">정산</option></select></label></>}
+      {!order && <label>
         질문
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="왜 직접 매칭하지 않았나요?"
         />
-      </label>
-      <button disabled={busy || !text.trim()} onClick={() => void ask()}>
+      </label>}
+      <button disabled={busy || (!order && !text.trim())} onClick={() => void ask()}>
         판단 근거 조회
       </button>
       {error && <p role="alert">{error}</p>}
       {answer && (
         <div className="review">
           <p>
-            모델 호출 {answer.llmCalls}회 · {answer.latencyMs} ms{" "}
+            {answer.decision && answer.decision + " · "}모델 호출 {answer.llmCalls}회 · {answer.latencyMs} ms{" "}
             {answer.plannerError && "· " + answer.plannerError}
           </p>
           {answer.tools.map((tool, i) => (
             <details key={i} open>
               <summary>{tool.name}</summary>
               <pre>{JSON.stringify(tool.data, null, 2)}</pre>
+              {answer.decision === "REVIEW_PLAN" && typeof tool.data.planId === "number" && <button disabled={busy} onClick={()=>void approve(tool.data)}>이 로컬 체결 계획에 서명</button>}
             </details>
           ))}
         </div>

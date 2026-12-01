@@ -9,6 +9,7 @@ export async function api<T>(
   path: string,
   body?: unknown,
   signal?: AbortSignal,
+  token?: string,
 ): Promise<T> {
   const r = await fetch("/engine" + path, {
     method: body === undefined ? "GET" : "POST",
@@ -17,6 +18,7 @@ export async function api<T>(
         ? {}
         : {
             "Content-Type": "application/json",
+            ...(token ? {Authorization: "Bearer " + token} : {}),
           },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal,

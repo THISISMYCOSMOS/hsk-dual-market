@@ -1,4 +1,6 @@
 import asyncio
+import hashlib
+import secrets
 from contextlib import asynccontextmanager, suppress
 import json
 import os
@@ -10,6 +12,9 @@ from ..network import configuration
 from .retail import original_dex_result, retail_route_costs, router as retail_router
 from ..institutional.api import private_api
 from ..institutional.preorders import Preorders
+from ..agent.plans import proposal, approve
+from ..agent.orchestrator import Review, configured, review
+from ..agent.mcp_client import verify as mcp_verify
 from ..agent.intent import Intent, parse_user_intent
 from ..agent.worker import Worker
 from ..agent.tools import Ask, LocalPlanner, handlers, route_tools
@@ -80,8 +85,52 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
         app.include_router(private_api(preorders, institutional_relay))
     app.include_router(retail_router)
     app.state.worker = worker
-    model = os.getenv("HSK_LOCAL_PLANNER_MODEL")
-    planner = planner or (LocalPlanner(model) if model else None)
+
+    @app.post("/agent/review")
+    def agent_review(data: Review, authorization: str = Header("")):
+        chat = configured()
+        if chat is not None:
+            digest = os.getenv("HSK_RETAIL_AGENT_TOKEN_SHA256", "")
+            scheme, _, token = authorization.partition(" ")
+            if scheme != "Bearer" or not token or not secrets.compare_digest(
+                hashlib.sha256(token.encode()).hexdigest(), digest
+            ):
+                raise HTTPException(401, "AGENT_AUTHENTICATION_REQUIRED")
+        current = {}
+        def candidate():
+            if not current:
+                current.update(quote(QuoteRequest(orderId=data.orderId)))
+            return current["comparison"]["selected"]
+        def optimize():
+            c = candidate()
+            return ("CHECKED", {"candidate": c, "quoteId": current["quoteId"]}) if c else ("BLOCKED", {})
+        def fees():
+            c = candidate()
+            if not c or c.get("operatorCostBound") is None:
+                return "UNAVAILABLE", {}
+            answer = asyncio.run(mcp_verify(int(c["operatorCostBound"]), int(c["operatorNetAtBound"]),
+                                 [int(r["costs"]["service"]) for r in c["savings"]]))
+            return ("CHECKED" if answer["covered"] else "BLOCKED"), answer
+        def validate():
+            c = candidate()
+            if not c:
+                return "BLOCKED", {}
+            simulation = simulate(int(current["quoteId"]))
+            if not simulation["success"]:
+                return "BLOCKED", {"reason":simulation["reason"]}
+            return "CHECKED", proposal(store, int(current["quoteId"]), profile,
+                                       fork_execution.contract.address if fork_execution else None)
+        result = review("retail", data.intent, {"optimize_order":optimize,"verify_fee_recovery":fees,
+                                               "validate_plan":validate}, chat)
+        if result["llmCalls"]:
+            with store.write() as conn:
+                store.emit(conn, "AI_CALL", {k:result[k] for k in ("llmCalls","tokens","latencyMs","plannerError")})
+        return result
+
+    @app.post("/agent/plans/{plan_id}/approve")
+    def approve_proposal(plan_id: int, data: Cancel):
+        return approve(worker, plan_id, data.signature, profile,
+                       fork_execution.contract.address if fork_execution else None)
 
     @app.post("/agent/ask")
     def ask_tools(ask: Ask):

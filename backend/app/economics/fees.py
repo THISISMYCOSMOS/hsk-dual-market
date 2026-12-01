@@ -3,12 +3,17 @@ from dataclasses import replace
 from .bounds import allocate
 
 
+def required_revenue(expense, profit):
+    if any(type(value) is not int or value < 0 for value in (expense, profit)):
+        raise ValueError("INVALID_OPERATOR_POLICY")
+    return expense + profit
+
+
 def price_with_fees(primary, makers, residual, signed_caps, expense, profit):
     """Recover exactly the required revenue, then balance after-fee savings."""
     if expense is None:
         return None, "OPERATOR_COST_UNKNOWN"
-    if any(type(value) is not int or value < 0 for value in (expense, profit)):
-        raise ValueError("INVALID_OPERATOR_POLICY")
+    required = required_revenue(expense, profit)
     participants = [primary, *makers]
     caps = []
     for term, signed in zip(participants, signed_caps, strict=True):
@@ -16,7 +21,6 @@ def price_with_fees(primary, makers, residual, signed_caps, expense, profit):
         if not term.selling:
             cap = min(cap, term.boundary - 1)
         caps.append(cap)
-    required = expense + profit
     if min(caps) < 0 or sum(caps) < required:
         return None, "FEE_CAP_OR_COST_LIMIT"
     # Equal shares until a signed cap binds. Distribute every indivisible unit.
