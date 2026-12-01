@@ -258,7 +258,7 @@ def test_live_fees_need_signed_caps_and_confirmed_expense(actors):
     from backend.app.orderbook.signatures import typed_data, recover
     from conftest import sign
 
-    m = synthetic_snapshot()
+    m = synthetic_snapshot(first_approval=False)
     # The synthetic market now carries the measured settlement cost as the operator's expense.
     # This case starts from no confirmed expense: signed caps alone charge nothing.
     m.paid_direct_cost = None

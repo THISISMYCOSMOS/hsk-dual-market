@@ -256,7 +256,7 @@ def fork(chain, tmp_path):  # noqa: F811
         gas_limit=2_000_000, fee_cap_wei=10**10, l1_upper_wei=0, budget_wei=10**19,
     )
     db_path = tmp_path / "orders.db"
-    app = create_app("sqlite:///" + str(db_path), "FORK", market=synthetic_snapshot, run_worker=False,
+    app = create_app("sqlite:///" + str(db_path), "FORK", market=lambda: synthetic_snapshot(first_approval=False), run_worker=False,
                      fork_execution=service)
     api = TestClient(app, raise_server_exceptions=False)
     seller, buyer = Account.create(), Account.create()

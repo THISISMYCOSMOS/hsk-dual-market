@@ -18,11 +18,12 @@ from test_review_fixes_retail import fork, sign  # noqa: F401  (fork is a fixtur
 from web3 import Web3
 
 from backend.app.api.retail import replay_evidence
-from backend.app.economics.measured import first_approval_micro_usdt
+from backend.app.economics.bounds import CostBreakdown
+from backend.app.economics.measured import first_approval_micro_usdt, settlement_micro_usdt
 from backend.app.execution.settlement import abi_order
 from backend.app.models import tables as db
 from backend.app.orderbook.signatures import typed_data
-from backend.app.quote_engine.market import synthetic_snapshot
+from backend.app.quote_engine.market import MarketSnapshot, synthetic_snapshot
 from backend.app.schemas.orders import Order
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -125,6 +126,17 @@ def test_another_order_settles_after_a_rejected_cancel_and_reconcile_reopens_the
         settlementSignature=sign(seller, fork.service.typed(order)),
     ))
     assert reply.status_code == 200, reply.text
+    # Quotes of the chain's own MockDex (99 / 101 USDT per 1000 WHSK) pinned to the head, as a plan requires.
+    def head_market():
+        head = w3.eth.get_block("latest")
+        return MarketSnapshot(
+            Web3.to_hex(head.hash), head.number, "FORK_SIMULATION",
+            lambda sell, qty: qty * 99 // 10**15 if sell else qty * 101 // 10**15,
+            lambda *_: CostBreakdown(0, 0, 0, 0, 0, 0, 0, 0, 0),
+            paid_direct_cost=settlement_micro_usdt(),
+        )
+
+    fork.worker.market = head_market
     for _ in range(40):
         fork.worker.step()
         if fork.api.get("/orders/" + fork.ids[1]).json()["status"] == "FILLED":

@@ -195,7 +195,7 @@ def test_selected_split_stays_within_3pct_after_fees(actors, sell, floor, expens
             ),
         )
     ]
-    market = synthetic_snapshot()
+    market = synthetic_snapshot(first_approval=False)
     market.paid_direct_cost = expense
     chosen = compare(taker, makers, market, int(time.time()))["selected"]
     # A floor near the balanced half (324026) stays executable; far above it is rejected.
