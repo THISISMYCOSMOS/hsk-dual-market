@@ -2,7 +2,16 @@
 
 먼저 저장소 루트에서 `make setup`을 실행하고 Foundry, solc 0.8.26, Chrome을 준비한다. 아래의 Fork 시나리오는 공개 RPC에서 상태를 읽어 로컬 Anvil에만 트랜잭션을 제출한다.
 
-**통합 시연 명령은 `make demo-all`이다.** 임시 Fork, 정산 계약, 개인 API·웹과 기관 전용 DB·콘솔이 기동한다. 기관 테스트 주문 3개가 등록되며 터미널에는 이번 시연의 접근 토큰과 주문 ID가 담긴 소유자 전용 파일의 경로가 표시된다. 기관 콘솔에서 토큰과 주문 ID를 입력해 체결 예상, 목표 계산, 모의 정산을 차례로 확인한다. 기본 포트는 개인 웹 5189, 개인 API 8767, 지갑 RPC 8754, 기관 8770이다. Ctrl+C로 종료하면 임시 데이터와 로그인 파일이 정리된다.
+## 한 주소에서 개인·기관 거래 시연
+
+1. 저장소 루트에서 `make demo-all`을 실행하고 준비 메시지가 뜰 때까지 터미널을 열어 둔다. [통합 거래 화면](http://127.0.0.1:5189/)을 연다.
+2. **Retail**에서 매수·매도 방향과 WHSK 수량을 선택해 기준 견적과 예상 수취액 또는 지불액을 비교한다. Fork 모드에서 서명과 정산은 로컬 체인 31337에서 처리된다.
+3. **Institutional → Private order desk → Import session file**에서 실행 터미널에 표시된 `demo-session.json`을 선택한다. macOS 파일 선택 창에서 ⌘⇧G로 경로를 붙여 넣을 수 있다. 그러면 서명된 매도 주문과 잔량이 열린다.
+4. **Funding**에서 미래 시각을 선택한다. **Target cash balance (USDT)**에 `8000`을 입력하고 **Calculate funding plan**을 눌러 승인된 매수기관 두 곳과 100,000 WHSK를 체결하는 계획을 확인한다. 정산 전에 목표를 `10000`으로 높이면 부족액을 볼 수 있다. **Review goal with AI**는 모델을 설정한 환경에서 실행된다.
+5. **Orders → Preview settlement**에서 체결 수량, 순수취액, 비용, 수수료 및 서명 가격 대비 개선액을 확인한다. 승인하려면 30초 안에 **Confirm simulated settlement**를 누른다. **Fill receipt**와 갱신된 잔량을 확인한다. 기관 원장은 **Simulated ledger**로 표시된다.
+6. 기관의 로컬 EVM 인도는 **Institutional → Venue execution → Quote / settlement → Details**에서 **Final settlement → Local EVM**을 선택한다. **One-shot execution code**에 시작 터미널의 코드를 입력하고 창을 닫아 실행한다. 예시로 **Trading asset → USD**, **Settlement currency → HKD**, 수량 **10000**을 선택하고 **Auto Trade**를 누른다. 체결 후 로컬 트랜잭션 해시와 토큰 잔액 대조 결과를 확인할 수 있다. 이 시연은 세션당 매수·매도를 각 한 번 실행한다. **Retail**을 누르면 같은 주소에서 개인 거래로 돌아간다.
+
+시연 주문은 시작 후 한 시간 동안 유효하다. 터미널에서 Ctrl+C로 종료하면 임시 원장과 세션 파일이 정리된다.
 
 | 장면 | 명령 | 보여줄 결과 |
 |---|---|---|
@@ -11,7 +20,5 @@
 | 기관 비공개 매칭·인도 | `make test-institution-ui` | 양방향 지갑 서명과 Local EVM 잔액 대조 |
 | 기관의 현금 확보 목표 | `make demo-private-goal` | 사전에 등록된 두 상대 주문으로 목표 달성, 높은 목표에는 부족액 반환 |
 | AI 및 계획 보호 | `.runtime/venv/bin/python -m pytest -q backend/tests/test_agent_review.py` | 실제 stdio MCP와 서명 승인. 모델 응답은 테스트 대역 |
-
-개인 지갑 화면은 `make dev-fork`를 실행해 출력된 로컬 URL에서 연다. 전용 기관 콘솔은 기관 배포 안내의 별도 주소에서 토큰과 등록된 지갑으로 접속한다. 기관 금융 목적의 개선액은 서명 가격 대비 개선액이다. 로컬 모델 또는 승인된 API 설정이 있을 때 개인 주문 ID 입력 후 모델 검토를 선택한다. 실제 모델 실행 영상을 촬영하려면 호출 수·사용 토큰·응답과 실제 도구 결과를 그 세션에서 확인해야 한다.
 
 [기관 콘솔](INSTITUTIONAL_DEPLOYMENT.md) · [AI 구성](AI_AGENT_SPEC.md) · [검증 결과](../../reports/final_validation.md)

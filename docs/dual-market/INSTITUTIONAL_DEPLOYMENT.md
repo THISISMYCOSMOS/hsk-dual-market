@@ -6,13 +6,13 @@ HSK_INSTITUTION_KEY_FILE은 32바이트 난수의 64자리 hex를 담은 파일 
 {"scope":"institution-demo-v1","principals":{"<token-sha256>":{"owner":"<wallet>","role":"trader"}},"balances":{"<wallet>":{"WHSK":100,"USDT":1000000}},"legCost":1,"operatorCost":2,"minimumProfit":0}
 ```
 
-로컬 실행에는 HSK_INSTITUTION_DB를 전용 DB 경로로 설정한 후 아래 명령을 사용한다. 콘솔은 http://127.0.0.1:8770/ 에서 연다.
+로컬 실행에는 HSK_INSTITUTION_DB를 전용 DB 경로로 설정한 후 아래 명령을 사용한다. 8770은 기관 API의 내부 포트다. 시연 화면은 `make demo-all`로 열리는 공통 주소에서 Institutional을 선택한다.
 
 ```sh
 .runtime/venv/bin/uvicorn backend.app.institutional.service:create_app --factory --host 127.0.0.1 --port 8770 --no-access-log
 ```
 
-컨테이너 실행 명령은 `docker compose -f compose.institution.yml up --build -d`이다. 이 배포는 전용 볼륨과 네트워크를 생성한다. Linux에서는 컨테이너의 UID 10001이 설정 파일과 키를 읽을 수 있도록 소유권을 준비한다. 접근 토큰과 지갑 개인키는 구분한다.
+컨테이너 실행 명령은 `docker compose -f compose.readonly.yml -f compose.institution.yml -f compose.gateway.yml up --build -d`이다. 공통 웹 게이트웨이의 /institution-api/ 경로로 접근하며 기관 DB는 전용 볼륨과 네트워크를 사용한다. Linux에서는 컨테이너의 UID 10001이 설정 파일과 키를 읽을 수 있도록 소유권을 준비한다. 접근 토큰과 지갑 개인키는 구분한다.
 
 TLS를 서비스에서 직접 종료할 때는 uvicorn 명령에 `--ssl-certfile "$TLS_CERT_FILE" --ssl-keyfile "$TLS_KEY_FILE"`을 추가한다. 인증서의 호스트 이름이 접속 주소와 일치해야 한다. 컨테이너 앞에서 TLS를 종료하면 인증·주문 요청 본문과 Authorization 헤더가 프록시 로그에 남지 않도록 운영 설정을 확인한다.
 

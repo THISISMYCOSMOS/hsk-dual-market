@@ -37,6 +37,12 @@ def main():
         work=Path(stack.enter_context(tempfile.TemporaryDirectory())) if options.test else ROOT/".runtime"
         work.mkdir(exist_ok=True)
         env=dict(os.environ,HSK_VITE_PORT=str(web_port),AGENT_B_API=f"http://127.0.0.1:{api_port}")
+        if options.test:
+            env["HSK_PRIVATE_PORT"]="18770"
+        elif not os.getenv("HSK_PRIVATE_PORT"):
+            with socket.socket() as private_socket:
+                private_socket.bind(("127.0.0.1",0))
+                env["HSK_PRIVATE_PORT"]=str(private_socket.getsockname()[1])
         if market:
             env.update(AGENT_A_ROOT=str(market),VITE_AGENT_A_PROVIDER="1")
         procs=[]
@@ -69,6 +75,9 @@ def main():
                 raise SystemExit("Agent B readiness timeout")
         else:
             print("Agent B unavailable. Trade and archive replay only.",flush=True)
+        if backend and not options.test:
+            launch([python,"-m","scripts.demo.private_goal","--serve"],ROOT,
+                   dict(env,HSK_DEMO_WEB_PORT=str(web_port)))
         launch(["npm","run","dev","--","--bypass-lock","--port",str(web_port)],ROOT/"frontend",env)
         while all(p.poll() is None for p in procs):
             time.sleep(.2)

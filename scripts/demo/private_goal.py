@@ -19,11 +19,12 @@ def run(serve=False):
     tokens = [os.urandom(32).hex() for _ in actors]
     principals = {hashlib.sha256(t.encode()).hexdigest():{"owner":a.address,"role":"trader"}
                   for t,a in zip(tokens,actors)}
+    usdt = 10**6  # Ledger cash amounts are micro-USDT.
     expiry = int(time.time()) + (3600 if serve else 120)
     with tempfile.TemporaryDirectory() as tmp:
         book = Book(Path(tmp)/"goal.db",os.urandom(32),"goal-demo-v1",
-                    {seller:{"WHSK":110}, **{b:{"USDT":7000} for b in buyers}},
-                    leg_cost=1,operator_cost=3,profit=2)
+                    {seller:{"WHSK":110_000}, **{b:{"USDT":5_000 * usdt} for b in buyers}},
+                    leg_cost=usdt,operator_cost=3 * usdt,profit=2 * usdt)
         app = create_app(book,principals)
         client = TestClient(app)
         def post(path, body, index=0):
@@ -32,10 +33,10 @@ def run(serve=False):
             return response.json()
         for i,actor in enumerate(actors):
             order = Mandate(scope=book.scope,owner=actor.address,account=actor.address,
-                    asset="WHSK",side="SELL" if i==0 else "BUY",lots=100 if i==0 else 50,
-                    limitMicroUSDTPerLot=100 if i==0 else 120,maxCost=30,maxFee=10,
+                    asset="WHSK",side="SELL" if i==0 else "BUY",lots=100_000 if i==0 else 50_000,
+                    limitMicroUSDTPerLot=80_000 if i==0 else 82_000,maxCost=30 * usdt,maxFee=10 * usdt,
                     minimumImprovement=1,approvedPeers=buyers if i==0 else [seller],
-                    minimumRemainingLots=10 if i==0 else 0,partial=False,expiry=expiry,
+                    minimumRemainingLots=10_000 if i==0 else 0,partial=False,expiry=expiry,
                     nonce="0x"+os.urandom(32).hex(),salt="0x"+os.urandom(32).hex(),
                     settlement="MOCK",benchmark="SIGNED_LIMIT")
             signature=actor.sign_message(encode_defunct(primitive=order.digest)).signature
@@ -48,10 +49,11 @@ def run(serve=False):
             with os.fdopen(os.open(login, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as stream:
                 json.dump({"accessToken":tokens[0], "orderId":primary, "expires":expiry}, stream)
             port = int(os.getenv("HSK_PRIVATE_PORT","8770"))
-            print(f"기관 콘솔 http://127.0.0.1:{port} · 이번 실행의 합성 기관 로그인과 주문 ID 파일 {login}",flush=True)
+            web_port = os.getenv("HSK_DEMO_WEB_PORT") or os.getenv("HSK_FORK_UI_PORT","5189")
+            print(f"Institutional desk: http://127.0.0.1:{web_port}/ · Import session file: {login}",flush=True)
             uvicorn.run(app,host="127.0.0.1",port=port,access_log=False)
             return
-        goals=[post("/goals/preview",dict(targetMicroUSDT=v,deadline=expiry)) for v in (10000,20000)]
+        goals=[post("/goals/preview",dict(targetMicroUSDT=v,deadline=expiry)) for v in (8_000 * usdt,10_000 * usdt)]
         path="/orders/"+primary
         preview=post(path+"/preview",{})
         settled=post(path+"/settle",{k:preview[k] for k in ("planHash","expires")})

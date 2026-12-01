@@ -52,6 +52,7 @@ test("16:9 retail replay, institution envelope and execution split", async ({
   await page
     .getByRole("button", { name: "Institutional", exact: true })
     .click();
+    await page.getByRole("button", { name: "Venue execution", exact: true }).click();
   await selectFxSale(page);
   const traffic = [];
   page.on("request", (r) => {
@@ -184,6 +185,7 @@ test("token and fiat selection prices both directions in the selected currency",
   await page
     .getByRole("button", { name: "Institutional", exact: true })
     .click();
+    await page.getByRole("button", { name: "Venue execution", exact: true }).click();
   await expect(page.getByLabel("Trading asset")).toHaveValue("WETH");
   await expect(page.getByLabel("Settlement currency")).toHaveValue("USD");
   for (const asset of ["WETH", "WBTC", "WHSK"]) {
@@ -212,6 +214,7 @@ test("institutional conditional orders fill immediately, rest across reload, the
     await page
       .getByRole("button", { name: "Institutional", exact: true })
       .click();
+    await page.getByRole("button", { name: "Venue execution", exact: true }).click();
     await expect(
       page.getByRole("button", { name: "Conditional order", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
@@ -304,6 +307,7 @@ for (const market of ["Retail"]) {
 test("institutional receipt keeps the chosen expiry in hours", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Institutional", exact: true }).click();
+    await page.getByRole("button", { name: "Venue execution", exact: true }).click();
   await page.getByLabel("Expiry (hours)").fill("24");
   const before = Math.floor(Date.now() / 1000);
   const result = page.waitForResponse(r => r.url().endsWith("/institutional/preorders") && r.request().method() === "POST");

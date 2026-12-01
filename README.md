@@ -17,9 +17,9 @@ make setup
 make dev
 ```
 
-기본 웹 주소는 http://127.0.0.1:5173 이다. 기본 실행은 합성 데모다. `make dev-fork`는 로컬 Fork 거래 화면, `make demo-private-goal`은 독립된 기관 주문장의 목표 달성·미달 시나리오를 실행한다. 기관 전용 콘솔은 별도 서비스로 기동한다. [기관 서비스 실행](docs/dual-market/INSTITUTIONAL_DEPLOYMENT.md)
+기본 웹 주소는 http://127.0.0.1:5173 이다. 기본 실행은 합성 데모다. `make dev-fork`는 `make demo-all`과 같은 통합 거래 화면, `make demo-private-goal`은 독립된 기관 주문장의 목표 달성·미달 시나리오를 실행한다. 기관 주문장은 같은 웹의 Institutional 탭에서 연다. [기관 서비스 실행](docs/dual-market/INSTITUTIONAL_DEPLOYMENT.md)
 
-개인과 기관을 함께 시연할 때는 `make demo-all`을 실행한다. 개인 웹은 5189번, 기관 콘솔은 8770번에서 열린다. 기관 주문 3개를 자동 등록하며 터미널에 표시된 임시 파일에서 합성 기관 접근 토큰과 주문 ID를 확인한다. Ctrl+C로 두 서비스를 종료한다.
+개인과 기관을 함께 시연할 때는 `make demo-all`을 실행한다. 개인과 기관 모두 http://127.0.0.1:5189/ 에서 연다. Retail과 Institutional 탭으로 전환한다. 기관 주문 3개가 자동 등록되며 Institutional → Private order desk → Import session file에서 터미널에 표시된 demo-session.json을 선택하면 매도 주문이 열린다. Ctrl+C로 두 서비스를 종료한다.
 
 ## 검증과 배포
 

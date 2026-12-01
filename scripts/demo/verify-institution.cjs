@@ -47,6 +47,7 @@ async function verify() {
     await page
       .getByRole("button", { name: "Institutional", exact: true })
       .click();
+    await page.getByRole("button", { name: "Venue execution", exact: true }).click();
     await page.getByRole("button", { name: "Quote / settlement" }).click();
     await page.getByRole("button", { name: "Details" }).click();
     await page.getByLabel("Final settlement").selectOption("Local EVM");

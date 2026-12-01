@@ -17,12 +17,12 @@ const tabs = [
 ] as const;
 type Page = (typeof tabs)[number];
 const titles: Record<Page, string> = {
-  Trade: "거래 워크스페이스",
-  Orderbook: "주문장",
-  "Agent Activity": "에이전트 활동",
-  "Execution History": "체결 내역",
-  "Analytics & Verification": "시장 및 검증",
-  "Demo Mode": "로컬 데모",
+  Trade: "Trading workspace",
+  Orderbook: "Order book",
+  "Agent Activity": "Agent activity",
+  "Execution History": "Execution history",
+  "Analytics & Verification": "Market verification",
+  "Demo Mode": "Local simulation",
 };
 function activePage(): Page {
   return (
@@ -63,12 +63,12 @@ function App() {
     const abort = new AbortController();
     fetch("/evidence/replay.json", { signal: abort.signal })
       .then((r) => {
-        if (!r.ok) throw Error("보관된 재현 데이터를 불러올 수 없습니다.");
+        if (!r.ok) throw Error("Archived replay unavailable.");
         return r.json();
       })
       .then((d) => {
         if (d.version !== "agent-d-replay/1")
-          throw Error("재현 데이터 버전 불일치");
+          throw Error("Replay version mismatch.");
         setData(d);
       })
       .catch((e) => {
@@ -90,8 +90,8 @@ function App() {
             ? wallet.account.slice(0, 6) +
               "…" +
               wallet.account.slice(-4) +
-              " · 해제"
-            : "지갑 연결"}
+              " · Disconnect"
+            : "Connect wallet"}
         </button>
       </header>
       <div className="shell">
@@ -122,7 +122,7 @@ function App() {
             </div>
             <Tag>
               {page === "Analytics & Verification"
-                ? "관측 및 백테스트"
+                ? "Observations and backtests"
                 : page === "Trade"
                   ? "MAINNET · READ_ONLY"
                   : engineMode}
@@ -138,13 +138,13 @@ function App() {
               <code>{wallet.account}</code>
               <span>Chain {wallet.chain}</span>
               {wallet.chain !== 177 && page === "Trade" ? (
-                <button onClick={wallet.switchChain}>HashKey Chain 전환</button>
+                <button onClick={wallet.switchChain}>Switch to HashKey Chain</button>
               ) : wallet.chain === 177 ? (
                 <span>
                   HSK / WHSK / USDT ·{" "}
                   {wallet.holdings.length
                     ? wallet.holdings.join(" / ")
-                    : "잔액 조회 중 또는 미확인"}
+                    : "Balances pending or unavailable"}
                 </span>
               ) : null}
             </section>

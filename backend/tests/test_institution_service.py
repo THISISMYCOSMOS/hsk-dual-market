@@ -40,6 +40,12 @@ def test_isolated_book_end_to_end(tmp_path):
         assert r.status_code == 200, r.text
         orders.append(r.json()["orderId"])
         assert c.post("/orders", json=body, headers=header(i)).status_code == 409
+    assert c.get("/orders").status_code == 401
+    assert c.get("/orders", headers=header(4)).json() == []
+    for i, order_id in enumerate(orders):
+        response = c.get("/orders", headers=header(i))
+        assert [row["orderId"] for row in response.json()] == [order_id]
+        assert response.headers["cache-control"] == "no-store"
     url = "/orders/" + orders[0]
     assert c.get(url, headers=header(3)).status_code == 404
     assert c.get(url).status_code == 401

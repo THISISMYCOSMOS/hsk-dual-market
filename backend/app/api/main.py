@@ -208,7 +208,7 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
                 emit("ORDER_REGISTERED")
         if mode == "MOCK" and request.order.timing == "LIMIT":
             with optional_trace("Retail conditional order", digest):
-                emit("ORDER_REGISTERED", side="매도" if request.order.selling else "매수",
+                emit("ORDER_REGISTERED", side="Sell" if request.order.selling else "Buy",
                      fixed=request.order.fixedAmount)
         worker.wakeup.set()
         return order_by_id(digest)

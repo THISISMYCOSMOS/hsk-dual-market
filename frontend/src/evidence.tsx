@@ -52,7 +52,7 @@ export function Market({ data }: { data: Evidence }) {
       <div className="section-head">
         <div>
           <small>MARKET ACTIVITY</small>
-          <h2>DEX 거래대금</h2>
+          <h2>DEX volume</h2>
         </div>
         <Tag>BACKTEST</Tag>
       </div>
@@ -60,18 +60,18 @@ export function Market({ data }: { data: Evidence }) {
         {compact(total)} <em>USDT</em>
       </div>
       <p>
-        {days[0].day} — {days.at(-1)?.day} UTC · 보관 로그 {matchedLogs}건
+        {days[0].day} — {days.at(-1)?.day} UTC · {matchedLogs} archived swaps
       </p>
-      <div className="chart" aria-label="날짜별 매수·매도 거래대금">
+      <div className="chart" aria-label="Daily buy and sell volume">
         {days.map((r) => (
           <div
             className="bar-col"
             key={r.day}
             title={
               r.day +
-              " · 매수 " +
+              " · Buy " +
               display(r.buy) +
-              " / 매도 " +
+              " / Sell " +
               display(r.sell) +
               " USDT"
             }
@@ -93,8 +93,8 @@ export function Market({ data }: { data: Evidence }) {
         ))}
       </div>
       <div className="legend">
-        <span>● 매수</span>
-        <span>● 매도</span>
+        <span>● Buy</span>
+        <span>● Sell</span>
       </div>
     </section>
   );
@@ -103,17 +103,17 @@ export const Tag = ({ children }: { children: React.ReactNode }) => (
   <span className="tag">{children}</span>
 );
 const names: Record<string, string> = {
-  "direct+dex": "직접 매칭 + DEX",
-  dex: "DEX 단독",
-  no_fill: "미체결 유지",
-  rfq: "과거 RFQ",
+  "direct+dex": "Direct match + DEX",
+  dex: "DEX only",
+  no_fill: "Remain unfilled",
+  rfq: "Historical RFQ",
 };
 const reasons: Record<string, string> = {
-  cost_exceeds_surplus: "추가 비용이 절감 가능액을 초과",
-  absent: "반대 주문 없음",
-  A_signed_limit: "주문자 가격 한도 미충족",
-  B_signed_limit: "상대방 가격 한도 미충족",
-  participant_worse_than_baseline: "사용자별 기준 견적 미달",
+  cost_exceeds_surplus: "Additional costs exceed potential savings",
+  absent: "No opposite order",
+  A_signed_limit: "Order price limit not met",
+  B_signed_limit: "Counterparty price limit not met",
+  participant_worse_than_baseline: "Participant benchmark not met",
 };
 export function Simulation({ data }: { data: Evidence }) {
   const [scenario, setScenario] = useState("direct");
@@ -123,19 +123,19 @@ export function Simulation({ data }: { data: Evidence }) {
       <div className="section-head">
         <div>
           <small>ARCHIVED SIMULATION</small>
-          <h2>체결 후보 비교</h2>
+          <h2>Compare execution candidates</h2>
         </div>
-        <Tag>과거 합성 실험</Tag>
+        <Tag>Historical simulation</Tag>
       </div>
       <label>
-        검증 시나리오
+        Verification scenario
         <select value={scenario} onChange={(e) => setScenario(e.target.value)}>
           {Object.entries({
-            direct: "매도 · 600 직접 매칭 + 400 DEX",
-            buy_direct: "매수 · 지정 수량 확보",
-            too_costly: "추가 비용 초과",
-            no_opposite: "반대 주문 없음",
-            no_fill: "가격 한도 미충족",
+            direct: "Sell · 600 direct + 400 DEX",
+            buy_direct: "Buy · acquire exact quantity",
+            too_costly: "Excess cost",
+            no_opposite: "No opposite order",
+            no_fill: "Price limit not met",
           }).map(([id, t]) => (
             <option key={id} value={id}>
               {t}
@@ -144,24 +144,24 @@ export function Simulation({ data }: { data: Evidence }) {
         </select>
       </label>
       <dl>
-        <dt>비교 수량</dt>
+        <dt>Comparison quantity</dt>
         <dd>{display(plan.amount_raw, 18)} WHSK</dd>
-        <dt>전량 DEX 기준</dt>
+        <dt>Full-size DEX baseline</dt>
         <dd>{display(plan.full_raw)} USDT</dd>
-        <dt>탐색 결과</dt>
+        <dt>Search result</dt>
         <dd>{names[plan.route]}</dd>
       </dl>
       <div className="tablewrap">
         <table>
           <thead>
             <tr>
-              <th>후보</th>
-              <th>WHSK 체결량 · 경로</th>
-              <th>A 수령/지출</th>
-              <th>A 차이</th>
-              <th>B 차이</th>
-              <th>A 수수료</th>
-              <th>판정</th>
+              <th>Candidate</th>
+              <th>WHSK filled · route</th>
+              <th>A received/spent</th>
+              <th>A delta</th>
+              <th>B delta</th>
+              <th>A fee</th>
+              <th>Decision</th>
             </tr>
           </thead>
           <tbody>
@@ -174,7 +174,7 @@ export function Simulation({ data }: { data: Evidence }) {
                         (l) =>
                           display(l.whsk_raw, 18) +
                           " " +
-                          (l.source === "fixed_DEX" ? "DEX" : "직접"),
+                          (l.source === "fixed_DEX" ? "DEX" : "Direct"),
                       )
                       .join(" + ") || "0"}
                   </td>
@@ -186,8 +186,8 @@ export function Simulation({ data }: { data: Evidence }) {
                     {c.exclusion
                       ? reasons[c.exclusion] || c.exclusion
                       : c.route === plan.route
-                        ? "선택"
-                        : "대안"}
+                        ? "Selected"
+                        : "Alternative"}
                   </td>
                 </tr>
               ))}
@@ -195,8 +195,7 @@ export function Simulation({ data }: { data: Evidence }) {
         </table>
       </div>
       <p>
-        금액 단위 USDT. 고정 견적과 모의 수수료를 적용했습니다. 실제
-        가스비·운영비·실현 순절감액은 미측정입니다.
+        Amounts in USDT use fixed quotes and simulated fees. Actual gas, operating costs and realized savings are unmeasured.
       </p>
     </div>
   );
@@ -207,11 +206,11 @@ export function Analytics({ data }: { data: Evidence }) {
       <Market data={data} />
       <section className="panel">
         <div className="section-head">
-          <h2>보관 블록 견적 재현</h2>
+          <h2>Archived block quote replay</h2>
           <Tag>BACKTEST</Tag>
         </div>
         <p>
-          블록 {data.quotes.block} · {data.quotes.timestamp_utc}
+          Block {data.quotes.block} · {data.quotes.timestamp_utc}
         </p>
         <code>{data.quotes.block_hash}</code>
         <dl>
@@ -233,9 +232,8 @@ export function Analytics({ data }: { data: Evidence }) {
           ))}
         </dl>
         <p>
-          보관 로그 {data.market.matchedLogs}건 중 기존 분석 조건에 맞는 건은{" "}
-          {data.market.accepted}건입니다. 가상 주문 매칭률과 월간 실현 절감액은
-          미측정입니다.
+          Archived logs {data.market.matchedLogs} records, of which{" "}
+          {data.market.accepted} matched the historical filters. Simulated fill rates and monthly realized savings are unmeasured.
         </p>
       </section>
     </>

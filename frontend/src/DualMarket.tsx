@@ -2,6 +2,7 @@ import { preorderError } from "./preorderText";
 import { useEffect, useRef, useState } from "react";
 import { parseUnits } from "viem";
 import { RetailPreorder, PreorderHistory } from "./Preorders";
+import { InstitutionDesk } from "./InstitutionDesk";
 import { AgentQuery } from "./AgentQuery";
 import { api } from "./engine";
 import "./dual.css";
@@ -209,6 +210,7 @@ function Route({ result }: { result: Result | null }) {
 }
 
 export function DualMarket() {
+  const [privateDesk, setPrivateDesk] = useState(true);
   const [institution, setInstitution] = useState(false),
     [mode, setMode] = useState("simulation");
   const [readOnly, setReadOnly] = useState(false);
@@ -300,6 +302,7 @@ export function DualMarket() {
         const token = sessionStorage.getItem("hsk-private-receipt");
         if (token && r.network !== "Mock") {
           setInstitution(true);
+          setPrivateDesk(false);
           setMode("private");
           setDelivery(r.network);
           setPrivatePreorder(false);
@@ -357,11 +360,11 @@ export function DualMarket() {
     api<{ mode: string }>("/agent/status")
       .then((s) => {
         if (s.mode === "READ_ONLY") {
-          setReadOnly(true); setMode("live"); setRetailPreorder(false);
+          setReadOnly(true); setMode(current => current === "private" ? current : "live"); setRetailPreorder(false);
         }
         if (s.mode === "FORK") {
           setForkAvailable(true);
-          setMode("fork");
+          setMode(current => current === "private" ? current : "fork");
           setRetailPreorder(false);
           const saved = sessionStorage.getItem("hsk-fork-primary");
           if (saved) {
@@ -417,8 +420,9 @@ export function DualMarket() {
     if (institution === next) return;
     clear(false);
     setInstitution(next);
+    setPrivateDesk(true);
     if (next) setPrivatePreorder(true);
-    setMode(next ? "private" : "simulation");
+    setMode(next ? "private" : readOnly ? "live" : forkAvailable ? "fork" : "simulation");
     setScenario("showcase");
     setRetailRate("");
     setDelivery("Mock");
@@ -619,7 +623,7 @@ export function DualMarket() {
         ? "Same net cost as the best full-size market-maker quote."
         : "";
   return (
-    <main className="workspace" lang={preorder ? "en" : undefined}>
+    <main className="workspace" lang="en">
       <header className="mast">
         <div className="wordmark">
           <span className="mark" aria-hidden="true">
@@ -635,7 +639,6 @@ export function DualMarket() {
               key={label}
               disabled={
                 placing ||
-                (i === 1 && (readOnly || !markets.length)) ||
                 !!pending ||
                 !!receiptToken ||
                 status === "Searching"
@@ -648,6 +651,12 @@ export function DualMarket() {
           ))}
         </nav>
       </header>
+      {institution && <nav className="inst-nav" aria-label="Institutional desk">
+        <button aria-pressed={privateDesk} disabled={placing || !!receiptToken || status === "Searching"} onClick={()=>setPrivateDesk(true)}>Private order desk</button>
+        {!readOnly && markets.length > 0 && <button aria-pressed={!privateDesk} onClick={()=>setPrivateDesk(false)}>Venue execution</button>}
+      </nav>}
+      <div className="inst-view" hidden={!institution || !privateDesk}><InstitutionDesk /></div>
+      {(!institution || !privateDesk) && <>
       <section className="panels">
         <section className="trade-card">
           <div className="order-tabs" role="group" aria-label="Order type">
@@ -946,9 +955,9 @@ export function DualMarket() {
                 ? "Synthetic quotes · simulated matching"
                 : delivery + " · Test tokens"
               : mode === "live"
-                ? "Read Only"
+                ? "Chain 177 · Read only"
                 : mode === "fork"
-                  ? "Signed Execution"
+                  ? "Chain 31337 · Signed execution"
                   : mode === "simulation"
                     ? "Synthetic quotes"
                     : "UI Preview"}
@@ -1193,8 +1202,9 @@ export function DualMarket() {
             ))}
           </dl>
         )}
-        {!institution && <details className="review"><summary>AI 주문 검토</summary><AgentQuery /></details>}
+        {!institution && <details className="review"><summary>AI order review</summary><AgentQuery /></details>}
       </dialog>
+      </>}
     </main>
   );
 }

@@ -1,0 +1,6 @@
+# Overlay for compose.readonly.yml + compose.institution.yml
+services:
+  web:
+    networks: [default, institution]
+  private-api:
+    ports: !reset []

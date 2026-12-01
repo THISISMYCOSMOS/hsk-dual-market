@@ -88,21 +88,21 @@ test("wallet → reviewed typed data → database → own off-chain cancellation
   const user = localAccount();
   await wallet(page, user);
   await page.goto("/#Demo%20Mode");
-  await page.getByRole("button", { name: "지갑 연결" }).click();
+  await page.getByRole("button", { name: "Connect wallet" }).click();
   await page
-    .getByLabel("자연어 주문 초안")
-    .fill("WHSK 77개를 0.089 USDT 이상에 팔고 싶어.");
-  await page.getByRole("button", { name: "조건 추출" }).click();
-  await page.getByRole("button", { name: "인식된 조건 적용" }).click();
-  await expect(page.getByLabel("WHSK 수량", { exact: true })).toHaveValue("77");
-  await page.getByRole("button", { name: "서명 조건 검토" }).click();
-  await page.getByRole("button", { name: "EIP-712 서명 및 등록" }).click();
-  await expect(page.getByRole("status")).toContainText("등록됨");
+    .getByLabel("Draft an order")
+    .fill("Sell 77 WHSK at 0.089 USDT or higher.");
+  await page.getByRole("button", { name: "Extract terms" }).click();
+  await page.getByRole("button", { name: "Apply terms" }).click();
+  await expect(page.getByLabel("Quantity (WHSK)", { exact: true })).toHaveValue("77");
+  await page.getByRole("button", { name: "Review order" }).click();
+  await page.getByRole("button", { name: "Sign & place order" }).click();
+  await expect(page.getByRole("status")).toContainText("Registered");
   await page.getByRole("link", { name: "Orderbook" }).click();
   await expect(
     page.getByRole("cell", { name: "OPEN", exact: true }).first(),
   ).toBeVisible();
-  await page.getByRole("button", { name: "오프체인 취소" }).click();
+  await page.getByRole("button", { name: "Cancel off-chain" }).click();
   await expect(page.getByRole("cell", { name: "CANCELLED" })).toBeVisible();
   const all = await (await request.get("/engine/orders")).json();
   expect(all.find((o) => o.order.maker === user.address).status).toBe(
@@ -113,16 +113,16 @@ test("wallet → reviewed typed data → database → own off-chain cancellation
 test("chain change invalidates signature review", async ({ page }) => {
   await wallet(page, localAccount());
   await page.goto("/#Demo%20Mode");
-  await page.getByRole("button", { name: "지갑 연결" }).click();
-  await page.getByRole("button", { name: "서명 조건 검토" }).click();
+  await page.getByRole("button", { name: "Connect wallet" }).click();
+  await page.getByRole("button", { name: "Review order" }).click();
   await expect(
-    page.getByRole("button", { name: "EIP-712 서명 및 등록" }),
+    page.getByRole("button", { name: "Sign & place order" }),
   ).toBeVisible();
   await page.evaluate(() => window.changeChain("0x1"));
   await expect(
-    page.getByRole("button", { name: "EIP-712 서명 및 등록" }),
+    page.getByRole("button", { name: "Sign & place order" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "서명 조건 검토" }).click();
+  await page.getByRole("button", { name: "Review order" }).click();
   await expect(page.getByRole("alert")).toContainText("31337");
 });
 for (const [route, makers] of [
@@ -209,17 +209,17 @@ test("mobile archive review and unavailable market never show a transaction rece
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#Demo%20Mode");
-  await page.getByLabel("검증 시나리오").selectOption("too_costly");
-  await expect(page.getByText("추가 비용이 절감 가능액을 초과")).toBeVisible();
+  await page.getByLabel("Verification scenario").selectOption("too_costly");
+  await expect(page.getByText("Additional costs exceed potential savings")).toBeVisible();
   await page.getByRole("link", { name: "Trade", exact: false }).click();
   await page.route("**/market/quote?**", (r) =>
     r.fulfill({ status: 503, json: { error: "RPC_UNAVAILABLE" } }),
   );
   await page.route("https://mainnet.hsk.xyz/**", (r) => r.abort());
-  await page.getByRole("button", { name: "실시간 DEX 견적 조회" }).click();
-  await expect(page.getByRole("alert")).toContainText("견적 조회 실패");
+  await page.getByRole("button", { name: "Get live DEX quote" }).click();
+  await expect(page.getByRole("alert")).toContainText("Quote unavailable");
   await expect(
-    page.getByRole("button", { name: "최종 조건 확인" }),
+    page.getByRole("button", { name: "Review final terms" }),
   ).toBeDisabled();
   expect(
     await page.evaluate(() => document.body.scrollWidth <= innerWidth),
@@ -295,12 +295,12 @@ test("retail crossing pre-order fills against a signed resting order", async ({
   }
   await form.getByRole("button", { name: "Connect wallet" }).click();
   await expect(form.getByRole("alert")).toHaveText(
-    "Open an EVM wallet extension, then connect again.",
+    "Open an EVM wallet extension and reconnect.",
   );
   await form.getByLabel("Limit price").fill("0");
   await form.getByRole("button", { name: "Review order" }).click();
   await expect(form).toContainText(
-    "Check the quantity, limit price and expiry.",
+    "Invalid quantity, price or expiry.",
   );
   await form.getByLabel("Limit price").fill("0.079");
   await form.getByRole("button", { name: "Review order" }).click();

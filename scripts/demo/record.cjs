@@ -132,7 +132,7 @@ async function main() {
         };
       });
       await page.goto(base + "/#Demo%20Mode");
-      await page.getByRole("button", { name: "지갑 연결" }).click();
+      await page.getByRole("button", { name: "Connect wallet" }).click();
       await expect(page.locator(".wallet")).toContainText("31337");
       return page;
     }
@@ -141,44 +141,44 @@ async function main() {
     if (!dual) {
       await a.getByRole("link", { name: "Analytics & Verification" }).click();
       await expect(
-        a.getByRole("heading", { name: "WHSK / USDT · 30일 거래대금" }),
+        a.getByRole("heading", { name: "WHSK / USDT · 30-day volume" }),
       ).toBeVisible();
       await scene(
         a,
         16,
-        "HSK Smart Execution  |  HSKSwap의 WHSK/USDT 단일 풀 · 실제 30일 관측과 가상 주문 시나리오",
+        "HSKSwap WHSK/USDT · 30-day observations and simulated order scenarios",
       );
       await a.getByRole("link", { name: "Demo Mode" }).click();
     }
     async function order(page, side, size, price, hybrid, record) {
       const form = page
         .locator("section")
-        .filter({ has: page.getByRole("heading", { name: "로컬 서명 주문" }) });
-      await form.getByLabel("로컬 주문 방향").selectOption(side);
-      await form.getByLabel("WHSK 수량", { exact: true }).fill(size);
-      await form.getByLabel("한도 가격").fill(price);
+        .filter({ has: page.getByRole("heading", { name: "Signed local order" }) });
+      await form.getByLabel("Side").selectOption(side);
+      await form.getByLabel("Quantity (WHSK)", { exact: true }).fill(size);
+      await form.getByLabel("Limit price").fill(price);
       await form
-        .getByLabel("주문 시점")
+        .getByLabel("Time in force")
         .selectOption(hybrid ? "IMMEDIATE" : "LIMIT");
-      await form.getByLabel("잔량 DEX 허용").setChecked(hybrid);
-      await form.getByLabel("부분 체결 허용").setChecked(false);
-      await form.getByRole("button", { name: "서명 조건 검토" }).click();
-      await expect(form.getByText("정산 계약 ", { exact: false })).toBeVisible({
+      await form.getByLabel("Route remaining quantity to DEX").setChecked(hybrid);
+      await form.getByLabel("Allow partial fills").setChecked(false);
+      await form.getByRole("button", { name: "Review order" }).click();
+      await expect(form.getByText("Settlement contract ", { exact: false })).toBeVisible({
         timeout: 20000,
       });
       if (record) await scene(page, 14, record);
-      const approval = form.getByRole("button", { name: "제한된 토큰 승인" });
+      const approval = form.getByRole("button", { name: "Approve spending limit" });
       if (await approval.count()) await approval.click();
-      const submit = form.getByRole("button", { name: "EIP-712 서명 및 등록" });
+      const submit = form.getByRole("button", { name: "Sign & place order" });
       await expect(submit).toBeEnabled({ timeout: 30000 });
       if (hybrid)
         await scene(
           page,
           13,
-          "체인 31337의 한정 승인 · 주문 정책과 Settlement v1 주문을 각각 검토하고 서명",
+          "Local chain 31337 · capped token allowance and separate policy and settlement signatures",
         );
       await submit.click();
-      await expect(form.getByRole("status")).toContainText("등록됨", {
+      await expect(form.getByRole("status")).toContainText("Registered", {
         timeout: 45000,
       });
       return (await form.getByRole("status").textContent()).match(
@@ -266,6 +266,7 @@ async function main() {
       await a
         .getByRole("button", { name: "Institutional", exact: true })
         .click();
+    await a.getByRole("button", { name: "Venue execution", exact: true }).click();
       await a.getByRole("button", { name: "Quote preview" }).click();
       await a.getByLabel("Trading asset").selectOption("USD");
       await a.getByRole("button", { name: "Sell", exact: true }).click();
@@ -295,7 +296,7 @@ async function main() {
       "600",
       "0.084",
       false,
-      "매수자 B · 600 WHSK EXACT_OUT · 테스트 지갑이 EIP-712 요청에 서명",
+      "Buyer B signs a 600 WHSK exact-output order",
     );
     await b.getByRole("link", { name: "Orderbook" }).click();
     await expect(
@@ -304,7 +305,7 @@ async function main() {
     await scene(
       b,
       12,
-      "FastAPI에 저장한 사전 주문 · 원래 수량과 현재 잔량, 만료와 상태 확인",
+      "Standing order · original size, remaining quantity, expiry and status",
     );
     const sellerId = await order(
       a,
@@ -312,7 +313,7 @@ async function main() {
       "1000",
       "0.079",
       true,
-      "매도자 A · 1,000 WHSK EXACT_IN · 직접 매칭 후 잔량 DEX를 명시적으로 허용",
+      "Seller A signs a 1,000 WHSK exact-input order and permits routing the remainder to the DEX",
     );
     await a.getByRole("link", { name: "Agent Activity" }).click();
     await expect(
@@ -321,7 +322,7 @@ async function main() {
     await scene(
       a,
       16,
-      "서버 이벤트 스트림 · 후보 생성, 사용자별 경제성, 시뮬레이션, 정산 및 DB 반영",
+      "Execution events · candidate evaluation, simulation, settlement and reconciliation",
     );
     const executions = await json("/executions");
     const e = executions.find(
@@ -357,10 +358,10 @@ async function main() {
     await scene(
       a,
       20,
-      "포크 영수증 · 직접 600 WHSK와 DEX 400 WHSK가 한 거래에서 정산됨 · 원장과 ERC-20 잔액 대조",
+      "Fork receipt · 600 WHSK direct and 400 via HSKSwap, reconciled against token balances",
     );
     await a
-      .getByRole("button", { name: "사용자별 비용 및 경로" })
+      .getByRole("button", { name: "Participant costs and routes" })
       .first()
       .click();
     const chosen = a
@@ -372,33 +373,33 @@ async function main() {
     await scene(
       a,
       17,
-      "동일 수량 기준 DEX 반사실적 견적과 사용자별 비용 상한 · 순절감액은 가정에 따라 달라짐",
+      "Same-size DEX benchmark and per-user cost ceilings · estimated savings depend on the cost assumptions",
     );
-    const filter = a.getByLabel("정산 검증 경로");
+    const filter = a.getByLabel("Settlement route");
     await filter.selectOption("no_trade");
     await filter.scrollIntoViewIfNeeded();
     await scene(
       a,
       15,
-      "계약 검증 재생 · 경제성 미달 주문은 토큰 이동 0 · 포크에서 사용한 검증 가스는 별도",
+      "Contract replay · an uneconomic order moves no tokens; verification still consumes gas",
     );
     await filter.selectOption("fallback");
     await scene(
       a,
       15,
-      "계약 검증 재생 · 사용자 동의 범위 안에서 DEX fallback · 미측정 L1 비용과 실현 절감액은 공란",
+      "Archived contract replay · signed DEX permissions and unmeasured L1 costs",
     );
     await filter.selectOption("multi");
     await scene(
       a,
       14,
-      "계약 검증 재생 · 복수 상대 주문별 WHSK와 USDT 변화량 · 포크 거래 해시",
+      "Contract replay · per-order token movements and the fork transaction hash",
     );
     await a.getByRole("link", { name: "Analytics & Verification" }).click();
     await scene(
       a,
       14,
-      "HSK 단일 풀과 단일 집행 에이전트 · 복수 solver 성능 비교와 운영자 월간 이익은 미측정",
+      "One HSK pool and one execution agent · monthly profit and multi-solver performance are unmeasured",
     );
     const evidence = {
       source: "FORK_SIMULATION",

@@ -31,7 +31,8 @@ from backend.app.institutional.onchain import Packet, Delivery, prepare as simul
 
 
 def artifact(name, source):
-    return json.loads((ROOT / f"contracts/out/{source}.sol/{name}.json").read_text())
+    out = Path(os.getenv("HSK_DEMO_CONTRACT_OUT", ROOT / "contracts/out"))
+    return json.loads((out / f"{source}.sol/{name}.json").read_text())
 
 
 @contextmanager
@@ -82,9 +83,9 @@ def operator(folder):
     if not wallet.exists():
         key = Account.create()
         pw = secrets.token_urlsafe(40)
-        with password.open("x") as f:
+        with os.fdopen(os.open(password, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
             f.write(pw)
-        with wallet.open("x") as f:
+        with os.fdopen(os.open(wallet, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
             json.dump(key.encrypt(pw), f)
     return Account.from_key(
         Account.decrypt(json.loads(wallet.read_text()), password.read_text())
@@ -289,6 +290,53 @@ def reconcile(w3, journal, local):
     )
 
 
+def create_demo_relay(w3, folder, local, side="Sell"):
+    from backend.app.institutional.relay import DemoRelay
+
+    account = operator(folder)
+    if local:
+        w3.provider.make_request(
+            "anvil_setBalance", [account.address, hex(10**19)]
+        )
+    if not w3.eth.get_balance(account.address):
+        raise SystemExit(
+            f"Testnet gas required · {account.address} · balance 0"
+        )
+    if (folder / "deployment.json").exists():
+        raise SystemExit(
+            "Existing deployment attempt. Use the CLI to reconcile the transaction."
+        )
+    network = "Local EVM" if local else "HSK Testnet"
+
+    def journal_folder(side):
+        if not local:
+            return folder
+        path = folder / side
+        path.mkdir(exist_ok=True)
+        return path
+
+    def submit(taker, plan, keys, summary):
+        return execute(
+            w3,
+            journal_folder(taker.side),
+            local,
+            account,
+            taker,
+            plan,
+            {"A": account, **keys},
+            summary["legs"],
+        )
+
+    def reconcile_pending(side):
+        journal = journal_folder(side) / "submission.json"
+        if journal.exists():
+            return reconcile(w3, json.loads(journal.read_text()), local)
+        return None
+
+    sides = ("Sell", "Buy") if local else (side,)
+    return DemoRelay(network, submit, reconcile_pending, sides)
+
+
 if __name__ == "__main__":
     os.umask(0o077)
     p = argparse.ArgumentParser()
@@ -315,50 +363,8 @@ if __name__ == "__main__":
             from fastapi import FastAPI
             from fastapi.staticfiles import StaticFiles
             from backend.app.api.main import create_app
-            from backend.app.institutional.relay import DemoRelay
 
-            account = operator(folder)
-            if args.local:
-                w3.provider.make_request(
-                    "anvil_setBalance", [account.address, hex(10**19)]
-                )
-            if not w3.eth.get_balance(account.address):
-                raise SystemExit(
-                    f"Testnet gas required · {account.address} · balance 0"
-                )
-            if (folder / "deployment.json").exists():
-                raise SystemExit(
-                    "Existing deployment attempt. Use the CLI to reconcile the transaction."
-                )
-            network = "Local EVM" if args.local else "HSK Testnet"
-
-            def journal_folder(side):
-                if not args.local:
-                    return folder
-                path = folder / side
-                path.mkdir(exist_ok=True)
-                return path
-
-            def submit(taker, plan, keys, summary):
-                return execute(
-                    w3,
-                    journal_folder(taker.side),
-                    args.local,
-                    account,
-                    taker,
-                    plan,
-                    {"A": account, **keys},
-                    summary["legs"],
-                )
-
-            def reconcile_pending(side):
-                journal = journal_folder(side) / "submission.json"
-                if journal.exists():
-                    return reconcile(w3, json.loads(journal.read_text()), args.local)
-                return None
-
-            sides = ("Sell", "Buy") if args.local else (args.side,)
-            relay = DemoRelay(network, submit, reconcile_pending, sides)
+            relay = create_demo_relay(w3, folder, args.local, args.side)
             engine = create_app(
                 "sqlite:///" + str(folder / "orders.db"),
                 "MOCK",
@@ -368,7 +374,7 @@ if __name__ == "__main__":
             app.mount("/engine", engine)
             app.mount("/", StaticFiles(directory=ROOT / "frontend/dist", html=True))
             print(
-                f"{network} · http://127.0.0.1:{args.port} · one-shot execution code {relay.code}",
+                f"{relay.network} · http://127.0.0.1:{args.port} · one-shot execution code {relay.code}",
                 flush=True,
             )
             uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False)

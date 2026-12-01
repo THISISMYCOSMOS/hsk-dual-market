@@ -70,7 +70,7 @@ export function useWallet() {
     }
     try {
       if (!window.ethereum)
-        throw Error("EVM 지갑 확장을 열고 다시 연결하세요.");
+        throw Error("Open an EVM wallet extension and reconnect.");
       await window.ethereum.request({ method: "eth_requestAccounts" });
       setConnected(true);
     } catch (e) {
@@ -97,4 +97,4 @@ export function useWallet() {
   };
 }
 export const message = (e: unknown) =>
-  e instanceof Error ? e.message : "요청 실패";
+  e instanceof Error ? e.message : "Request failed";

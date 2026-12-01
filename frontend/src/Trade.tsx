@@ -18,8 +18,8 @@ export function Trade() {
     [kind, setKind] = useState<Kind>("EXACT_IN");
   const [amount, setAmount] = useState("1000"),
     [price, setPrice] = useState("0.081");
-  const [mode, setMode] = useState("사전 주문"),
-    [priority, setPriority] = useState("비용 절감 우선");
+  const [mode, setMode] = useState("Standing order"),
+    [priority, setPriority] = useState("Prioritize savings");
   const [expiry, setExpiry] = useState("24"),
     [fee, setFee] = useState("0"),
     [saving, setSaving] = useState("0.01");
@@ -48,7 +48,7 @@ export function Trade() {
         !/^[1-9]\d*$/.test(expiry) ||
         Number(expiry) > 8760
       )
-        throw Error("가격은 양수, 유효기간은 1~8760시간이어야 합니다.");
+        throw Error("Enter a positive price and an expiry between 1 and 8,760 hours.");
       units(fee, 6);
       units(saving, 6);
       units(amount, fixedToken === "WHSK" ? 18 : 6);
@@ -67,7 +67,7 @@ export function Trade() {
         <div className="section-head">
           <div>
             <small>ORDER ENTRY</small>
-            <h2>주문 조건</h2>
+            <h2>Order terms</h2>
           </div>
           <Tag>READ_ONLY</Tag>
         </div>
@@ -90,30 +90,30 @@ export function Trade() {
                   setSide(s);
                 }}
               >
-                {s === "SELL" ? "매도" : "매수"} WHSK
+                {s === "SELL" ? "Sell" : "Buy"} WHSK
               </button>
             ))}
           </div>
           <div className="fields">
             <label>
-              접수 방식
+              Order timing
               <select value={mode} onChange={(e) => setMode(e.target.value)}>
-                <option>사전 주문</option>
-                <option>즉시 주문</option>
+                <option>Standing order</option>
+                <option>Immediate order</option>
               </select>
             </label>
             <label>
-              고정 조건
+              Quantity type
               <select
                 value={kind}
                 onChange={(e) => setKind(e.target.value as Kind)}
               >
-                <option value="EXACT_IN">EXACT_IN · 지출 고정</option>
-                <option value="EXACT_OUT">EXACT_OUT · 수령 고정</option>
+                <option value="EXACT_IN">EXACT_IN · fixed input</option>
+                <option value="EXACT_OUT">EXACT_OUT · fixed output</option>
               </select>
             </label>
             <label>
-              고정 수량 ({fixedToken})
+              Fixed quantity ({fixedToken})
               <input
                 value={amount}
                 inputMode="decimal"
@@ -122,7 +122,7 @@ export function Trade() {
               />
             </label>
             <label>
-              {side === "SELL" ? "최소 매도가" : "최대 매수가"} (USDT/WHSK)
+              {side === "SELL" ? "Minimum sale price" : "Maximum purchase price"} (USDT/WHSK)
               <input
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
@@ -131,7 +131,7 @@ export function Trade() {
               />
             </label>
             <label>
-              유효기간 (시간)
+              Expiry (hours)
               <input
                 value={expiry}
                 onChange={(e) => setExpiry(e.target.value)}
@@ -139,17 +139,17 @@ export function Trade() {
               />
             </label>
             <label>
-              우선순위
+              Priority
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value)}
               >
-                <option>비용 절감 우선</option>
-                <option>빠른 체결 우선</option>
+                <option>Prioritize savings</option>
+                <option>Prioritize speed</option>
               </select>
             </label>
             <label>
-              최대 수수료 (USDT)
+              Maximum fee (USDT)
               <input
                 value={fee}
                 onChange={(e) => setFee(e.target.value)}
@@ -157,7 +157,7 @@ export function Trade() {
               />
             </label>
             <label>
-              최소 절감액 (USDT)
+              Minimum savings (USDT)
               <input
                 value={saving}
                 onChange={(e) => setSaving(e.target.value)}
@@ -167,8 +167,8 @@ export function Trade() {
           </div>
           <div className="checks">
             {[
-              [partial, setPartial, "부분 체결"],
-              [residual, setResidual, "잔량 DEX"],
+              [partial, setPartial, "Partial fills"],
+              [residual, setResidual, "Route remainder to DEX"],
             ].map((item) => {
               const [value, set, label] = item as [
                 boolean,
@@ -188,12 +188,12 @@ export function Trade() {
             })}
           </div>
           <button className="primary" disabled={busy}>
-            {busy ? "블록 확인 중…" : "실시간 DEX 견적 조회"}
+            {busy ? "Checking block…" : "Get live DEX quote"}
           </button>
         </form>
         {error && (
           <p role="alert" className="error">
-            견적 조회 실패 · {error}
+            Quote unavailable · {error}
           </p>
         )}
       </section>
@@ -201,30 +201,30 @@ export function Trade() {
         <div className="section-head">
           <div>
             <small>EXECUTION PREVIEW</small>
-            <h2>집행 전 검토</h2>
+            <h2>Pre-trade review</h2>
           </div>
           <Tag>{result ? "OBSERVED_MAINNET" : "UNVERIFIED"}</Tag>
         </div>
         <dl>
-          <dt>기준 경로</dt>
+          <dt>Reference route</dt>
           <dd>HSKSwap V3 · 0.30%</dd>
-          <dt>지출 수량</dt>
+          <dt>Input amount</dt>
           <dd>
             {result
               ? display(result.amountIn, decimals(result.tokenIn)) +
                 " " +
                 token(result.tokenIn)
-              : "조회 전"}
+              : "Awaiting quote"}
           </dd>
-          <dt>수령 수량</dt>
+          <dt>Output amount</dt>
           <dd>
             {result
               ? display(result.amountOut, decimals(result.tokenOut)) +
                 " " +
                 token(result.tokenOut)
-              : "조회 전"}
+              : "Awaiting quote"}
           </dd>
-          <dt>기준 블록</dt>
+          <dt>Reference block</dt>
           <dd>
             {result ? (
               <a
@@ -235,20 +235,19 @@ export function Trade() {
                 {result.block} ↗
               </a>
             ) : (
-              "조회 전"
+              "Awaiting quote"
             )}
           </dd>
-          <dt>조회 시각</dt>
-          <dd>{result?.at || "조회 전"}</dd>
-          <dt>실제 가스비 / 순절감액</dt>
-          <dd>미측정</dd>
+          <dt>Quote time</dt>
+          <dd>{result?.at || "Awaiting quote"}</dd>
+          <dt>Actual gas / net savings</dt>
+          <dd>Not measured</dd>
         </dl>
         <p>
-          풀 수수료와 가격 충격은 견적에 포함됩니다. 지갑 승인에는 가스비가 들
-          수 있으며 오프체인 서명은 가스비가 없습니다.
+          The quote includes pool fees and price impact. Token approvals require gas. Off-chain signatures are gas-free.
         </p>
         <button disabled={!result} onClick={() => setReview(true)}>
-          최종 조건 확인
+          Review final terms
         </button>
         {review && result && (
           <div className="review">
@@ -256,17 +255,17 @@ export function Trade() {
               {mode} · {side} · {kind}
             </strong>
             <p>
-              {amount} {fixedToken} · {price} USDT/WHSK · {expiry}시간 ·{" "}
+              {amount} {fixedToken} · {price} USDT/WHSK · {expiry}h ·{" "}
               {priority}
             </p>
             <p>
-              부분 체결 {partial ? "허용" : "차단"} / 잔량 DEX{" "}
-              {residual ? "허용" : "차단"}
+              Partial fills {partial ? "Allowed" : "Blocked"} / route remainder to DEX{" "}
+              {residual ? "Allowed" : "Blocked"}
             </p>
             <p>
-              수수료 ≤ {fee} USDT · 절감액 ≥ {saving} USDT
+              Fee ≤ {fee} USDT · savings ≥ {saving} USDT
             </p>
-            <p>읽기 전용 메인넷 · 주문 미등록</p>
+            <p>Mainnet read-only · order unsubmitted</p>
           </div>
         )}
         <div className="panel-foot">Chain {network.chain} · WHSK / USDT</div>

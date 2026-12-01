@@ -28,7 +28,7 @@ def stop(child):
 def run(check):
     ui = int(os.getenv("HSK_FORK_UI_PORT","5189"))
     private = int(os.getenv("HSK_PRIVATE_PORT","8770"))
-    ports = [ui,private,8754,8767]
+    ports = [ui, private, int(os.getenv("HSK_FORK_RPC_PORT", "8754")), int(os.getenv("HSK_FORK_API_PORT", "8767"))]
     with ExitStack() as sockets:
         for port in ports:
             listener=sockets.enter_context(socket.socket())
@@ -48,12 +48,14 @@ def run(check):
                 raise RuntimeError("DEMO_SERVICE_EXITED")
             if not ready:
                 try:
-                    with urlopen(f"http://127.0.0.1:{private}/health", timeout=2) as res:
+                    with urlopen(f"http://127.0.0.1:{ui}/institution-api/health", timeout=2) as res:
                         assert json.load(res)["settlement"]=="MOCK"
                     with urlopen(f"http://127.0.0.1:{ui}/engine/health", timeout=2) as res:
                         assert json.load(res)["network"]=="MAINNET_FORK"
+                    with urlopen(f"http://127.0.0.1:{ui}/engine/institutional/execution", timeout=2) as res:
+                        assert json.load(res)["network"] == "Local EVM"
                     ready = True
-                    print("Fork 개인 서비스와 독립 기관 주문장 준비 완료",flush=True)
+                    print(f"Retail and Institutional ready at http://127.0.0.1:{ui}/",flush=True)
                 except (URLError,TimeoutError,ValueError):
                     if time.monotonic()>deadline:
                         raise RuntimeError("DEMO_STARTUP_TIMEOUT") from None

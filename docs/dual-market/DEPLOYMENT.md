@@ -2,7 +2,7 @@
 
 ## 웹 서비스
 
-프로젝트 루트에서 `make setup`으로 의존성과 프런트 정적 파일을 준비한다. 데모는 `make dev`, 메인넷 읽기 전용 웹은 `docker compose -f compose.readonly.yml up --build -d`로 실행한다. 기본 HTTP 진입점은 http://127.0.0.1:5173 이다. `/engine/health`의 network와 action을 확인한다. 기관 서비스는 별도 구성과 외부 비밀 파일을 사용한다. 공개 서비스는 기관이 관리하는 HTTPS 역방향 프록시 뒤에 배치한다. [기관 배포 절차](INSTITUTIONAL_DEPLOYMENT.md)
+프로젝트 루트에서 `make setup`으로 의존성과 프런트 정적 파일을 준비한다. 데모는 `make dev`, 메인넷 읽기 전용 웹은 `docker compose -f compose.readonly.yml up --build -d`로 실행한다. 기본 HTTP 진입점은 http://127.0.0.1:5173 이다. `/engine/health`의 network와 action을 확인한다. 기관 서비스까지 같은 주소에서 제공하려면 기관 설정과 키 파일을 준비하고 `docker compose -f compose.readonly.yml -f compose.institution.yml -f compose.gateway.yml up --build -d`를 실행한다. 웹의 Institutional 탭이 게이트웨이의 /institution-api/ 경로를 사용한다. 공개 서비스는 기관이 관리하는 HTTPS 역방향 프록시 뒤에 배치한다. [기관 배포 절차](INSTITUTIONAL_DEPLOYMENT.md)
 
 ## 개인 정산 계약
 

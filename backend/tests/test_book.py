@@ -138,5 +138,5 @@ def test_conditional_receipts_and_readable_log(app, actors, tmp_path, monkeypatc
         assert receipt["status"] == "FILLED"
         assert int(receipt["netSavingMicroUSDT"]) > 0
         text = log.with_suffix(".readable.log").read_text()
-        assert f"[{digest[:10]}]  개인 모의 전량 체결 · 777 WHSK" in text
-    assert "대기 ·" in text and "내 순절감액" in text
+        assert f"[{digest[:10]}]  Retail simulated full fill · 777 WHSK" in text
+    assert "Open ·" in text and "Trader net savings" in text

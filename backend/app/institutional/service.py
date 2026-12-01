@@ -6,7 +6,7 @@ import sqlite3
 from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
 from pydantic import Field
 from web3 import Web3
 from ..agent.orchestrator import Review, configured, review
@@ -52,9 +52,11 @@ def create_app(book=None, principals=None):
     @app.exception_handler(ValueError)
     async def rejected(req, exc):
         return JSONResponse({"detail": "PRIVATE_REQUEST_REJECTED"}, 409)
-    @app.get("/", include_in_schema=False)
-    def console():
-        return FileResponse(Path(__file__).with_name("console.html"), headers={"Cache-Control": "no-store"})
+    @app.middleware("http")
+    async def no_private_cache(request, call_next):
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        return response
     @app.get("/health")
     def health():
         return {"status": "ok", "settlement": "MOCK"}
@@ -69,6 +71,14 @@ def create_app(book=None, principals=None):
     @app.post("/orders")
     def register(data: Submission, p=Depends(identity)):
         return book.register(access(p, True), data)
+    @app.get("/orders")
+    def own_orders(p=Depends(identity)):
+        owner = access(p)
+        with book.transaction() as db:
+            return [{"orderId": key, "asset": row["order"]["asset"], "side": row["order"]["side"],
+                     "remaining": row["remaining"]} for key, row in reversed(book.orders(db).items())
+                    if row["order"]["owner"] == owner][:50]
+
     @app.get("/orders/{order_id}")
     def owned(order_id: Hash, p=Depends(identity)):
         with book.transaction() as db:

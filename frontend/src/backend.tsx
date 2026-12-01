@@ -77,36 +77,35 @@ function Candidates({ result }: { result: Comparison }) {
   const r = result.comparison;
   return (
     <div>
-      <h3>체결 후보 · {r.evidence}</h3>
+      <h3>Candidates · {r.evidence}</h3>
       <p>
-        기준 블록 {r.blockNumber} · {short(r.blockHash)} · 탐색 결과{" "}
-        {r.selected?.kind || "미선택"}
-        {r.truncated ? " · 탐색 한도 도달" : ""}
+        Reference block {r.blockNumber} · {short(r.blockHash)} · Search result{" "}
+        {r.selected?.kind || "Unselected"}
+        {r.truncated ? " · Search limit reached" : ""}
       </p>
       {r.candidates.map((c, i) => (
         <details key={i}>
           <summary>
             {c.kind} · {display(c.fixedFilled, 18)} WHSK ·{" "}
-            {c.eligible ? "조건 충족" : c.reason}
+            {c.eligible ? "Eligible" : c.reason}
             {c.eligible &&
               c.totalConservativeSavingUSDT != null &&
-              ` · 총순절감액 ${display(c.totalConservativeSavingUSDT)} USDT`}
+              ` · total net savings ${display(c.totalConservativeSavingUSDT)} USDT`}
           </summary>
           <p>
-            직접{" "}
+            Direct{" "}
             {display(
               (BigInt(c.fixedFilled) - BigInt(c.dexFixed)).toString(),
               18,
             )}{" "}
-            / DEX {display(c.dexFixed, 18)} / 잔량 {display(c.remaining, 18)}{" "}
+            / DEX {display(c.dexFixed, 18)} / remainder {display(c.remaining, 18)}{" "}
             WHSK
           </p>
           {c.savings.map((s) => (
             <div key={s.orderId}>
               <code>{s.orderId}</code>
               <p>
-                기준 {display(s.dexGross)} · 경로 {display(s.gross)} · 보수적
-                순절감액 {display(s.conservativeSaving)} USDT
+                Reference {display(s.dexGross)} · route {display(s.gross)} · conservative net savings {display(s.conservativeSaving)} USDT
               </p>
               <p>
                 {Object.entries(s.costs)
@@ -169,11 +168,11 @@ export function BackendView({
                   : [row, ...prev].sort((a, b) => b.id - a.id).slice(0, 150),
               );
             } catch {
-              setReadError("이벤트 형식 오류");
+              setReadError("Invalid event format");
             }
           };
           stream.onerror = () =>
-            setReadError("이벤트 스트림 연결 중단 · 재연결 대기");
+            setReadError("Event stream disconnected. Reconnecting…");
         }
         if (section !== "Agent Activity") setReadError("");
       } catch (e) {
@@ -228,23 +227,22 @@ export function BackendView({
       {section === "Orderbook" && (
         <>
           <p>
-            오프체인 취소는 Agent B의 주문 접수를 종료합니다. 온체인 무효화는
-            별도 정산 컨트랙트 호출이 필요합니다.
+            Off-chain cancellation closes the order in the book. On-chain invalidation requires a separate contract call.
           </p>
           <div className="tablewrap">
             <table>
               <thead>
                 <tr>
                   {[
-                    "주문 ID",
-                    "방향",
-                    "등록 WHSK",
-                    "누적 체결",
-                    "잔여 WHSK",
-                    "USDT 한도",
-                    "만료 UTC",
-                    "상태",
-                    "작업",
+                    "Order ID",
+                    "Side",
+                    "Original WHSK",
+                    "Filled",
+                    "Remaining WHSK",
+                    "USDT limit",
+                    "Expiry (UTC)",
+                    "Status",
+                    "Actions",
                   ].map((h) => (
                     <th key={h}>{h}</th>
                   ))}
@@ -254,7 +252,7 @@ export function BackendView({
                 {orders.map((r) => (
                   <tr key={r.orderId}>
                     <td title={r.orderId}>{short(r.orderId)}</td>
-                    <td>{r.order.kind === "EXACT_IN" ? "매도" : "매수"}</td>
+                    <td>{r.order.kind === "EXACT_IN" ? "Sell" : "Buy"}</td>
                     <td>{display(r.order.fixedAmount, 18)}</td>
                     <td>
                       {display(
@@ -278,7 +276,7 @@ export function BackendView({
                               void comparison("/quotes", { orderId: r.orderId })
                             }
                           >
-                            후보 비교
+                            Compare candidates
                           </button>
                           {account?.toLowerCase() ===
                             r.order.maker.toLowerCase() && (
@@ -301,7 +299,7 @@ export function BackendView({
                                 })
                               }
                             >
-                              오프체인 취소
+                              Cancel off-chain
                             </button>
                           )}
                         </>
@@ -312,13 +310,13 @@ export function BackendView({
               </tbody>
             </table>
           </div>
-          {info && !orders.length && <p>등록된 주문이 없습니다.</p>}
+          {info && !orders.length && <p>No orders registered.</p>}
         </>
       )}
       {section === "Agent Activity" && (
         <>
           <AgentQuery />
-          {!events.length && info && <p>새 이벤트 대기 중</p>}
+          {!events.length && info && <p>Waiting for events</p>}
           {events.map((e) => (
             <div className="event" key={e.id}>
               <code>
@@ -333,7 +331,7 @@ export function BackendView({
                     void comparison("/quotes/" + e.payload.quoteId)
                   }
                 >
-                  후보 #{e.payload.quoteId}
+                  Candidate #{e.payload.quoteId}
                 </button>
               )}
             </div>
@@ -342,7 +340,7 @@ export function BackendView({
       )}
       {section === "Execution History" && (
         <>
-          {info && !execs.length && <p>기록된 실행이 없습니다.</p>}
+          {info && !execs.length && <p>No executions recorded.</p>}
           {execs.map((e) => (
             <div className="review" key={e.id}>
               <h3>
@@ -353,18 +351,17 @@ export function BackendView({
                   <Tag>{e.receipt.evidence}</Tag>
                   <p>
                     {e.receipt.mode === "FORK"
-                      ? "포크 영수증 가스 사용량"
-                      : "모의 가스 단위"}{" "}
-                    {e.receipt.gasUnits} · 실제 L1/L2 수수료, 승인 비용, 실현
-                    절감액 미측정
+                      ? "Fork receipt gas used"
+                      : "Simulated gas units"}{" "}
+                    {e.receipt.gasUnits} · Actual L1/L2 fees, approval costs and realized savings unmeasured
                   </p>
-                  <p>거래 해시 {e.receipt.transactionHash || "없음"}</p>
+                  <p>Transaction hash {e.receipt.transactionHash || "None"}</p>
                   {e.receipt.mode === "FORK" &&
                     e.receipt.participants.map((p) => (
                       <p key={p.orderId}>
-                        주문 {short(p.orderId)} · 지출 {p.spent} / 수령{" "}
-                        {p.received} (각 토큰 최소 단위) · 누적 체결{" "}
-                        {display(p.cumulativeWHSK || "0", 18)} WHSK · 수수료{" "}
+                        Order {short(p.orderId)} · spent {p.spent} / received{" "}
+                        {p.received} (raw token units) · filled{" "}
+                        {display(p.cumulativeWHSK || "0", 18)} WHSK · fee{" "}
                         {display(p.feeUSDT ?? null)} USDT
                       </p>
                     ))}
@@ -383,7 +380,7 @@ export function BackendView({
                   void comparison("/executions/" + e.id + "/comparison")
                 }
               >
-                사용자별 비용 및 경로
+                Participant costs and routes
               </button>
             </div>
           ))}

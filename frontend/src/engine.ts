@@ -28,7 +28,7 @@ export async function api<T>(
       "Agent B API " + r.status + " · " + (await r.text()).slice(0, 220),
     );
   if (!r.headers.get("content-type")?.includes("application/json"))
-    throw Error("Agent B API가 연결되지 않았습니다.");
+    throw Error("Execution API unavailable.");
   return r.json();
 }
 export const domain = {
@@ -95,9 +95,9 @@ export function composeOrder(t: Terms, maker: Address) {
     BigInt(t.hours) < 1n ||
     BigInt(t.hours) > 8760n
   )
-    throw Error("수량, 가격 또는 만료 시간이 유효하지 않습니다.");
+    throw Error("Invalid quantity, price or expiry.");
   if (t.allowFallback && !t.allowDex)
-    throw Error("DEX fallback에는 DEX 거래 허용이 필요합니다.");
+    throw Error("DEX fallback requires DEX permission.");
   const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) =>
     v.toString(16).padStart(2, "0"),
   ).join("");
@@ -131,7 +131,7 @@ export async function signLocal(
   demoSigner?: PrivateKeyAccount,
 ) {
   const provider = window.ethereum;
-  if (!provider && !demoSigner) throw Error("지갑 연결 필요");
+  if (!provider && !demoSigner) throw Error("Connect a wallet.");
   async function verify() {
     if (demoSigner) {
       if (demoSigner.address !== account) throw Error("Demo account changed");
@@ -145,7 +145,7 @@ export async function signLocal(
       BigInt(chain) !== 31337n ||
       accounts[0]?.toLowerCase() !== account.toLowerCase()
     )
-      throw Error("계정 또는 네트워크 변경 · 로컬 체인 31337 필요");
+      throw Error("Account or network changed. Switch to local chain 31337.");
   }
   await verify();
   const cancel = typeof orderOrId === "string";
@@ -166,7 +166,7 @@ export async function signLocal(
     server.primaryType !== primaryType ||
     hashTypedData(server) !== hashTypedData(payload)
   )
-    throw Error("서버 서명 도메인 또는 주문 의미 불일치");
+    throw Error("Signing domain or order terms differ from the reviewed order.");
   await verify();
   const signature = demoSigner
     ? await demoSigner.signTypedData(payload)

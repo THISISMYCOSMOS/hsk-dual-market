@@ -40,13 +40,13 @@ export function units(value: string, decimals: number) {
     (value.split(".")[1]?.length || 0) > decimals ||
     value.length > 90
   )
-    throw Error("토큰 단위에 맞는 수량을 입력하세요.");
+    throw Error("Enter a quantity with valid token precision.");
   const raw = parseUnits(value, decimals);
-  if (raw >= 2n ** 256n) throw Error("uint256 범위를 초과했습니다.");
+  if (raw >= 2n ** 256n) throw Error("Amount exceeds uint256.");
   return raw;
 }
 export const display = (value: string | null, decimals = 6) =>
-  value === null ? "미측정" : formatUnits(BigInt(value), decimals);
+  value === null ? "Not measured" : formatUnits(BigInt(value), decimals);
 export function pair(side: Side) {
   return side === "SELL"
     ? ([network.whsk, network.usdt] as const)
@@ -61,13 +61,13 @@ export async function quote(side: Side, kind: Kind, input: string) {
   if (import.meta.env.VITE_AGENT_A_PROVIDER === "1") {
     const [a, b] = pair(side);
     const raw = units(input, decimals(kind === "EXACT_IN" ? a : b));
-    if (!raw) throw Error("수량은 0보다 커야 합니다.");
+    if (!raw) throw Error("Quantity must be positive.");
     const res = await fetch(
       "/market/quote?" +
         new URLSearchParams({ side, kind, amount: raw.toString() }),
     );
     const q = await res.json();
-    if (!res.ok || q.error) throw Error(q.error || "Agent A 견적 요청 실패");
+    if (!res.ok || q.error) throw Error(q.error || "Market quote request failed.");
     if (
       q.source !== "OBSERVED_MAINNET" ||
       q.side !== side ||
@@ -80,7 +80,7 @@ export async function quote(side: Side, kind: Kind, input: string) {
       BigInt(q.amountOut) <= 0n ||
       BigInt(kind === "EXACT_IN" ? q.amountIn : q.amountOut) !== raw
     )
-      throw Error("Agent A 시장 응답 불일치");
+      throw Error("Market response mismatch.");
     return {
       source: "OBSERVED_MAINNET",
       side,
@@ -95,7 +95,7 @@ export async function quote(side: Side, kind: Kind, input: string) {
     };
   }
   if ((await rpc.getChainId()) !== network.chain)
-    throw Error("RPC 체인 ID 불일치");
+    throw Error("RPC chain ID mismatch.");
   const block = await rpc.getBlock({ blockTag: "latest" });
   const blockNumber = block.number;
   const [tokenIn, tokenOut] = pair(side);
@@ -130,10 +130,10 @@ export async function quote(side: Side, kind: Kind, input: string) {
     String(factory).toLowerCase() !== network.factory ||
     String(pool).toLowerCase() !== network.pool
   )
-    throw Error("토큰 또는 DEX 설정 검증 실패");
+    throw Error("Token or DEX configuration mismatch.");
   const exactIn = kind === "EXACT_IN";
   const amount = units(input, decimals(exactIn ? tokenIn : tokenOut));
-  if (amount === 0n) throw Error("수량은 0보다 커야 합니다.");
+  if (amount === 0n) throw Error("Quantity must be positive.");
   const args = { tokenIn, tokenOut, fee: 3000, sqrtPriceLimitX96: 0n };
   const request = { blockNumber, address: network.quoter, abi: quoter };
   const {
@@ -153,7 +153,7 @@ export async function quote(side: Side, kind: Kind, input: string) {
     variable === 0n ||
     (await rpc.getBlock({ blockNumber })).hash !== block.hash
   )
-    throw Error("견적 0 또는 블록 교체 · 다시 조회하세요.");
+    throw Error("Zero quote or block replacement. Request a new quote.");
   return {
     source: "OBSERVED_MAINNET",
     side,
@@ -170,7 +170,7 @@ export async function quote(side: Side, kind: Kind, input: string) {
 export type Quote = Awaited<ReturnType<typeof quote>>;
 export async function balances(account: Address) {
   if (!isAddress(account) || (await rpc.getChainId()) !== 177)
-    throw Error("계정 또는 체인 검증 실패");
+    throw Error("Account or chain verification failed.");
   const blockNumber = await rpc.getBlockNumber();
   const [h, w, u] = await Promise.all([
     rpc.getBalance({ address: account, blockNumber }),

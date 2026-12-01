@@ -21,8 +21,7 @@ export-report:
 	$(PYTHON) scripts/export_report.py
 
 .PHONY: dev-fork market-report
-dev-fork:
-	.runtime/venv/bin/python scripts/integration/fork_app.py
+dev-fork: demo-all
 market-report:
 	$(PYTHON) scripts/integration/market_report.py
 

@@ -23,20 +23,21 @@ def run():
                           principals={hashlib.sha256(token.encode()).hexdigest():dict(owner=owner,role="viewer")})))
         env = dict(os.environ, HSK_INSTITUTION_CONFIG=str(config), HSK_INSTITUTION_KEY_FILE=str(key),
                    HSK_PRIVATE_PORT="0",HSK_WEB_PORT="0")
-        def stack(file, service, container_port, path, headers=None):
-            base = ["docker","compose","-p","hskcheck"+secrets.token_hex(5),"-f",file]
-            def call(*args):
-                return subprocess.check_output([*base,*args],cwd=ROOT,env=env,text=True)
-            cleanup.callback(call,"down","-v","--remove-orphans")
-            call("up","--build","--wait","--wait-timeout","90","-d")
-            address = call("port",service,container_port).strip()
-            req = urllib.request.Request("http://"+address+path,headers=headers or {})
-            with urllib.request.urlopen(req,timeout=10) as r:
-                return json.load(r)
-        assert stack("compose.institution.yml","private-api","8770","/session",
-                     {"Authorization":"Bearer "+token})["role"]=="viewer"
-        assert stack("compose.readonly.yml","web","5173","/engine/health")["network"]=="MAINNET"
-        print("PASS institution authenticated session and mainnet read-only API through release nginx")
+        base = ["docker","compose","-p","hskcheck"+secrets.token_hex(5),"-f","compose.readonly.yml",
+                "-f","compose.institution.yml","-f","compose.gateway.yml"]
+        def call(*args):
+            return subprocess.check_output([*base,*args],cwd=ROOT,env=env,text=True)
+        cleanup.callback(call,"down","-v","--remove-orphans")
+        call("up","--build","--wait","--wait-timeout","90","-d")
+        address = call("port","web","5173").strip()
+        def get(path, headers=None):
+            req=urllib.request.Request("http://"+address+path,headers=headers or {})
+            with urllib.request.urlopen(req,timeout=10) as response:
+                return json.load(response)
+        assert get("/institution-api/session",{"Authorization":"Bearer "+token})["role"]=="viewer"
+        assert get("/engine/health")["network"]=="MAINNET"
+        print("PASS both trading services through one release gateway")
+
 
 
 if __name__=="__main__":
