@@ -1,6 +1,6 @@
 # HSK Dual-Market 최종 요구사항
 
-2026-12-02 확정 범위. 이 문서는 PART 1~3의 구현·인수 기준이다. 현재 충족 여부는 [저장소 감사](../../reports/repository_audit.md)에 기록한다.
+2026-12-02 확정 범위. 이 문서는 PART 1~3의 구현·인수 기준이다. 현재 충족 여부는 [최종 빌드 보고서](../../reports/FINAL_BUILD_REPORT.md)에 기록한다.
 
 ## 공통 목표
 

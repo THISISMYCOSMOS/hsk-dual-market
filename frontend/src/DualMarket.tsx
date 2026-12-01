@@ -2,6 +2,7 @@ import { preorderError } from "./preorderText";
 import { useEffect, useRef, useState } from "react";
 import { parseUnits } from "viem";
 import { RetailPreorder, PreorderHistory } from "./Preorders";
+import { AgentQuery } from "./AgentQuery";
 import { api } from "./engine";
 import "./dual.css";
 
@@ -360,10 +361,10 @@ export function DualMarket() {
         }
         if (s.mode === "FORK") {
           setForkAvailable(true);
+          setMode("fork");
+          setRetailPreorder(false);
           const saved = sessionStorage.getItem("hsk-fork-primary");
           if (saved) {
-            setRetailPreorder(false);
-            setMode("fork");
             setPending(saved);
             setStatus("Submitting");
             setResult(null);
@@ -1192,6 +1193,7 @@ export function DualMarket() {
             ))}
           </dl>
         )}
+        {!institution && <details className="review"><summary>AI 주문 검토</summary><AgentQuery /></details>}
       </dialog>
     </main>
   );

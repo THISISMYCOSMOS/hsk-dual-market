@@ -73,3 +73,7 @@ demo-private-goal:
 	.runtime/venv/bin/python -m scripts.demo.private_goal
 test-deployment:
 	$(PYTHON) scripts/integration/deployment_smoke.py
+
+.PHONY: demo-all
+demo-all:
+	.runtime/venv/bin/python -m scripts.demo.full_stack

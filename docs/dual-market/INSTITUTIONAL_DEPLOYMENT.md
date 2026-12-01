@@ -13,3 +13,7 @@ HSK_INSTITUTION_KEY_FILE은 32바이트 난수의 64자리 hex를 담은 파일 
 ```
 
 컨테이너 실행 명령은 `docker compose -f compose.institution.yml up --build -d`이다. 이 배포는 전용 볼륨과 네트워크를 생성한다. Linux에서는 컨테이너의 UID 10001이 설정 파일과 키를 읽을 수 있도록 소유권을 준비한다. 접근 토큰과 지갑 개인키는 구분한다.
+
+TLS를 서비스에서 직접 종료할 때는 uvicorn 명령에 `--ssl-certfile "$TLS_CERT_FILE" --ssl-keyfile "$TLS_KEY_FILE"`을 추가한다. 인증서의 호스트 이름이 접속 주소와 일치해야 한다. 컨테이너 앞에서 TLS를 종료하면 인증·주문 요청 본문과 Authorization 헤더가 프록시 로그에 남지 않도록 운영 설정을 확인한다.
+
+승인된 기관 모델은 전용 프로세스에도 개인 서비스와 동일한 LLM_PROVIDER와 LLM_MODEL을 공급한다. 모델 키는 운영 secret 주입 경로로 전달한다. 기관 콘솔에서 주문 검토 및 자금 확보 목표 검토를 호출할 수 있다. 자금 목표와 보유량은 서버 내부에서 계산하며 모델에는 상태 코드만 반환한다.

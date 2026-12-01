@@ -1,4 +1,5 @@
 """Run the institutional goal flow against the real private API and a disposable encrypted ledger."""
+import argparse
 import hashlib
 import json
 import os
@@ -12,18 +13,19 @@ from backend.app.institutional.book import Book, Mandate
 from backend.app.institutional.service import create_app
 
 
-def run():
+def run(serve=False):
     actors = [Account.create() for _ in range(3)]
     seller, *buyers = [a.address for a in actors]
     tokens = [os.urandom(32).hex() for _ in actors]
     principals = {hashlib.sha256(t.encode()).hexdigest():{"owner":a.address,"role":"trader"}
                   for t,a in zip(tokens,actors)}
-    expiry = int(time.time()) + 120
+    expiry = int(time.time()) + (3600 if serve else 120)
     with tempfile.TemporaryDirectory() as tmp:
         book = Book(Path(tmp)/"goal.db",os.urandom(32),"goal-demo-v1",
                     {seller:{"WHSK":110}, **{b:{"USDT":7000} for b in buyers}},
                     leg_cost=1,operator_cost=3,profit=2)
-        client = TestClient(create_app(book,principals))
+        app = create_app(book,principals)
+        client = TestClient(app)
         def post(path, body, index=0):
             response = client.post(path,json=body,headers={"Authorization":"Bearer "+tokens[index]})
             response.raise_for_status()
@@ -40,6 +42,15 @@ def run():
             key=post("/orders",{"order":order.model_dump(),"signature":"0x"+signature.hex()},i)["orderId"]
             if i==0:
                 primary=key
+        if serve:
+            import uvicorn
+            login = Path(tmp)/"demo-session.json"
+            with os.fdopen(os.open(login, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as stream:
+                json.dump({"accessToken":tokens[0], "orderId":primary, "expires":expiry}, stream)
+            port = int(os.getenv("HSK_PRIVATE_PORT","8770"))
+            print(f"기관 콘솔 http://127.0.0.1:{port} · 이번 실행의 합성 기관 로그인과 주문 ID 파일 {login}",flush=True)
+            uvicorn.run(app,host="127.0.0.1",port=port,access_log=False)
+            return
         goals=[post("/goals/preview",dict(targetMicroUSDT=v,deadline=expiry)) for v in (10000,20000)]
         path="/orders/"+primary
         preview=post(path+"/preview",{})
@@ -51,4 +62,8 @@ def run():
 
 
 if __name__=="__main__":
-    print(json.dumps(run(),indent=2))
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--serve", action="store_true")
+    result=run(parser.parse_args().serve)
+    if result is not None:
+        print(json.dumps(result,indent=2))

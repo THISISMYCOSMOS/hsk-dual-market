@@ -7,3 +7,5 @@
 LLM_PROVIDER=openai와 승인된 LLM_MODEL, OPENAI_API_KEY를 서버에 공급한다. 로컬 Ollama는 LLM_PROVIDER=ollama와 도구·JSON 스키마를 지원하는 설치된 모델 이름을 사용한다. 개인 검토 API의 모델 접근은 HSK_RETAIL_AGENT_TOKEN_SHA256으로 제어한다. AGENT_MAX_TOOL_CALLS, AGENT_MAX_EXECUTION_STEPS, AGENT_MAX_RUNTIME, LLM_TIMEOUT으로 호출량과 대기시간을 제한한다. 모델이 없을 때 검토 API는 호출 수 0과 MODEL_NOT_CONFIGURED를 반환한다. 기존 자연어 주문 초안은 로컬 파서가 처리한다.
 
 AI 검토는 요청 단위로 동작한다. 등록된 서명 주문의 상시 감시와 자동 재계산은 이벤트 작업자가 담당한다. 실제 모델의 속도, 선택 품질, 토큰 비용은 별도 실측이 필요하다.
+
+실제 모델 검증 명령은 `.runtime/venv/bin/python -m scripts.demo.llm_check`이다. 실행할 때 임시 DB와 합성 지갑을 생성하며 모델에 주문 제출 도구를 제공하지 않는다. 설정이 없으면 BLOCKED를 반환한다. 개인 웹의 Details → AI 주문 검토 또는 기관 콘솔의 AI 목표 검토에서 각 서비스의 권한 범위로 호출할 수 있다.

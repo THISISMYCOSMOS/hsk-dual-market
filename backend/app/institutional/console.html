@@ -9,7 +9,7 @@
 <label>최소 보유 lot<input name="minimumRemainingLots" type="number" min="0" value="0"></label><label>승인된 상대 주소 (쉼표 구분)<input name="peers" required></label>
 <label>정산 계정<input name="account" required></label><label>만료 일시<input type="datetime-local" name="expiry" required></label><label>부분 체결<input name="partial" type="checkbox"></label><button>지갑 서명 후 등록</button></form></section>
 <section><h2>내 주문</h2><label>주문 ID<input id="orderId"></label><button data-action="view">조회</button><button data-action="preview">체결 예상</button><button data-action="settle">모의 정산</button><button data-action="agent">AI 검토</button></section>
-<section><h2>자금 확보 계획</h2><label>목표 잔액 (micro-USDT)<input type="number" id="target" min="1"></label><label>마감 일시<input type="datetime-local" id="deadline"></label><button data-action="goal">계획 계산</button></section><pre aria-live="polite" id="output"></pre>
+<section><h2>자금 확보 계획</h2><label>목표 잔액 (micro-USDT)<input type="number" id="target" min="1"></label><label>마감 일시<input type="datetime-local" id="deadline"></label><button data-action="goal">계획 계산</button><button data-action="agent-goal">AI 목표 검토</button></section><pre aria-live="polite" id="output"></pre>
 <script>
 let approval;
 const el=id=>document.getElementById(id);
@@ -21,7 +21,7 @@ const order={scope:s.scope,owner:s.owner,account:f.get('account'),asset:f.get('a
 for(const k of ['lots','limitMicroUSDTPerLot','maxCost','maxFee','minimumImprovement','minimumRemainingLots']){order[k]=Number(f.get(k));if(!Number.isSafeInteger(order[k]))throw Error('정수 범위를 확인하세요')}
 const {digest}=await api('/commitment',order),signature=await window.ethereum.request({method:'personal_sign',params:[digest,address]});const result=await api('/orders',{order,signature});el('orderId').value=result.orderId;return result})};
 document.querySelectorAll('[data-action]').forEach(button=>button.onclick=()=>show(()=>{const a=button.dataset.action,id=el('orderId').value.trim(),path='/orders/'+encodeURIComponent(id);
-if(a==='goal')return api('/goals/preview',{targetMicroUSDT:Number(el('target').value),deadline:Date.parse(el('deadline').value)/1000});
+if(a==='goal'||a==='agent-goal')return api(a==='goal'?'/goals/preview':'/agent/goal',{targetMicroUSDT:Number(el('target').value),deadline:Date.parse(el('deadline').value)/1000});
 if(a==='agent')return api('/agent/review',{orderId:id,intent:'review'});
 if(a==='preview')return api(path+'/preview',{}).then(result=>{approval={planHash:result.planHash,expires:result.expires};return result});
 if(a==='settle'&&!approval)throw Error('먼저 체결 예상을 확인하세요');

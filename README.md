@@ -1,26 +1,35 @@
 # HSK Dual-Market
 
-HashKey Chain의 개인 WHSK/USDT 주문과 기관 비공개 주문을 처리하는 거래 경로 비교 데모입니다. 개인은 직접 매칭·HSKSwap 잔량 처리의 비용을 비교하고, 기관은 승인된 기관·시장조성자의 등록 호가에서 전량을 채울 조합을 찾습니다.
+HashKey Chain에서 거래자가 서명한 조건을 지키면서 비용을 줄일 수 있는 경로를 찾는 프로그램이다. 개인은 WHSK/USDT 거래를, 기관은 승인된 상대방과의 비공개 주문을 다룬다.
 
-## 로컬에서 실행
+| 파트 | 동작 | 검증 상태 |
+|---|---|---|
+| 개인 | HSKSwap 전량 견적과 직접·혼합 체결을 비교하고, 수수료 차감 후 양측 모두 이득인 후보를 선택한다. | 실제 HSK 상태를 복제한 로컬 Fork 정산과 지갑 잔액 대조 |
+| 기관 | 독립 서버가 서명 주문을 암호화해 보관하고 승인 상대를 조합한다. 자금 확보 목표와 부족액도 계산한다. | 모의 기관 원장, 별도 Local EVM 토큰 인도 |
+| AI | 공통 모델 도구 루프가 각 서비스에 허용된 계산기를 호출하고 계획을 검토한다. | 실제 MCP 연결 및 서명 승인 검증. 실제 모델 호출은 설정이 없어 BLOCKED |
 
-Python 3.12, Node 22, npm 환경에서 실행합니다.
+## 실행
+
+Python 3.12, Node 22, npm을 준비한다. Fork와 계약 검증에는 Foundry와 solc 0.8.26이 필요하다.
 
 ```sh
 make setup
 make dev
 ```
 
-기본 주소는 http://127.0.0.1:5173 입니다. 기본 백엔드는 SQLite와 모의 잔액을 사용합니다. 개인 화면의 Quote preview와 실제 서명을 저장하는 Conditional order는 별도 흐름입니다. 기관 주문장과 호가는 세션별 합성 데이터이며 현재 암호화 방식은 libsodium sealed box입니다. 로컬 모델을 설정하지 않은 기본 실행의 자연어 입력은 규칙 기반입니다.
+기본 웹 주소는 http://127.0.0.1:5173 이다. 기본 실행은 합성 데모다. `make dev-fork`는 로컬 Fork 거래 화면, `make demo-private-goal`은 독립된 기관 주문장의 목표 달성·미달 시나리오를 실행한다. 기관 전용 콘솔은 별도 서비스로 기동한다. [기관 서비스 실행](docs/dual-market/INSTITUTIONAL_DEPLOYMENT.md)
 
-## 검증과 기록
+개인과 기관을 함께 시연할 때는 `make demo-all`을 실행한다. 개인 웹은 5189번, 기관 콘솔은 8770번에서 열린다. 기관 주문 3개를 자동 등록하며 터미널에 표시된 임시 파일에서 합성 기관 접근 토큰과 주문 ID를 확인한다. Ctrl+C로 두 서비스를 종료한다.
 
-- `make demo-local`은 현재 개인 엔진의 직접·혼합·미체결 사례를 계산합니다.
-- `make test`는 프론트 빌드, 브라우저, 현재 Solidity 및 백엔드 테스트를 실행합니다. Foundry, solc 0.8.26과 Chrome 또는 Playwright Chromium이 필요합니다.
-- `make test-fork`는 HSK RPC에서 과거 상태를 읽어 로컬 체인에서 정산과 잔액을 검증합니다. `make institution-local`은 로컬 EVM에서 기관 인도를 검증합니다.
-- `make backtest`는 보관된 ZIP의 당시 정책을 재생합니다. Historical Replay 및 분석 화면의 블록·영수증은 과거 기록입니다. 새 재생 결과는 `.runtime/reports/`에 기록합니다.
-- Docker 구성은 PostgreSQL을 사용합니다. 기관 조건 주문을 저장할 때는 지속적으로 사용할 32바이트 키를 `HSK_PRIVATE_PREORDER_KEY`에 64자리 hex로 공급합니다. 설정 항목은 [.env.example](.env.example)에 있습니다.
+## 검증과 배포
 
-[최종 요구사항](docs/dual-market/FINAL_REQUIREMENTS.md) · [저장소 감사](reports/repository_audit.md) · [정리 내역](reports/cleanup_log.md) · [파일별 분류](reports/file_inventory.csv) · [다음 단계](reports/implementation_gap.md)
+- `make test`는 프런트 빌드, 브라우저, Solidity 및 백엔드 회귀 테스트를 실행한다.
+- `make test-authorized-fork`는 승인형 개인 혼합 체결을 로컬 Fork에서 실행한다. `make deploy-check`는 최신 상태 Fork에서 배포 스크립트와 바이트코드를 검증한다.
+- `make test-institution-ui`는 기관 매수·매도 화면과 로컬 EVM 잔액을 대조한다.
+- `make test-deployment`는 임시 Docker 프로젝트에서 두 웹 서비스를 빌드·기동하고 로컬 HTTP 응답을 확인한다.
+- `.runtime/venv/bin/python -m scripts.demo.llm_check`는 승인된 모델 설정이 있으면 합성 주문으로 실제 모델·도구 왕복 호출을 검증한다.
+- `make backtest`는 보관된 과거 데이터를 재생한다. 당시 거래 조건·비용·수익 수치는 보관 자료에 해당한다.
 
-기존 [실행 기록](docs/dual-market/EXECUTION.md)과 [당시 CLI 안내](docs/dual-market/AGENT-CLI.md)는 PART 0 이전 환경의 검증 자료입니다. 그 안의 수수료율, RFQ, fallback, 배포 예시 및 성능 수치는 당시 버전에 해당합니다.
+[최종 빌드 보고서](reports/FINAL_BUILD_REPORT.md) · [구조](docs/dual-market/FINAL_ARCHITECTURE.md) · [시연](docs/dual-market/DEMO_GUIDE.md) · [배포 절차](docs/dual-market/DEPLOYMENT.md) · [준비 상태](docs/dual-market/MAINNET_READINESS.md) · [환경변수](.env.example)
+
+[최초 저장소 감사](reports/repository_audit.md) · [파일별 분류](reports/file_inventory.csv) · [정리 내역](reports/deleted_files.md)

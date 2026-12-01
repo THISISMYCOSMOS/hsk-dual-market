@@ -94,6 +94,15 @@ def create_app(book=None, principals=None):
         return review("institution", data.intent,
                       {"optimize_private_order":evaluate, "validate_plan":evaluate, "inspect_settlement":settlement},
                       configured())
+    @app.post("/agent/goal")
+    def agent_goal(data: Goal, p=Depends(identity)):
+        owner = access(p)
+        def calculate():
+            projection = book.goal(owner, data.targetMicroUSDT, data.deadline)
+            return ("CHECKED" if projection["status"]=="FEASIBLE" else "BLOCKED"), projection
+        return review("institution", "funding goal", {"optimize_funding_goal":calculate,
+                      "validate_plan":calculate}, configured())
+
     @app.post("/goals/preview")
     def goal(data: Goal, p=Depends(identity)):
         return book.goal(access(p), data.targetMicroUSDT, data.deadline)
