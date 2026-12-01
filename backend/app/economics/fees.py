@@ -9,11 +9,7 @@ def required_revenue(expense, profit):
     return expense + profit
 
 
-def price_with_fees(primary, makers, residual, signed_caps, expense, profit):
-    """Recover exactly the required revenue, then balance after-fee savings."""
-    if expense is None:
-        return None, "OPERATOR_COST_UNKNOWN"
-    required = required_revenue(expense, profit)
+def fee_capacity(primary, makers, residual, signed_caps):
     participants = [primary, *makers]
     caps = []
     for term, signed in zip(participants, signed_caps, strict=True):
@@ -21,8 +17,22 @@ def price_with_fees(primary, makers, residual, signed_caps, expense, profit):
         if not term.selling:
             cap = min(cap, term.boundary - 1)
         caps.append(cap)
+    edge = sum(max(1, m.boundary) if m.selling else m.boundary for m in makers) + residual
+    surplus = (edge - primary.boundary) * (1 if primary.selling else -1)
+    return caps, min(sum(caps), surplus)
+
+
+def price_with_fees(primary, makers, residual, signed_caps, expense, profit):
+    """Recover exactly the required revenue, then balance after-fee savings."""
+    if expense is None:
+        return None, "OPERATOR_COST_UNKNOWN"
+    required = required_revenue(expense, profit)
+    participants = [primary, *makers]
+    caps, upper = fee_capacity(primary, makers, residual, signed_caps)
     if min(caps) < 0 or sum(caps) < required:
         return None, "FEE_CAP_OR_COST_LIMIT"
+    if required > upper:
+        return None, "INSUFFICIENT_SAVING"
     # Equal shares until a signed cap binds. Distribute every indivisible unit.
     fees = [0] * len(caps)
     left = required

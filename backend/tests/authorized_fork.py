@@ -101,7 +101,7 @@ def run(*, unequal=False, latest=False):
                 priority="SAVINGS",
                 maxCost="100000",
                 maxServiceFee="100000",
-                minSaving="180000" if unequal and i == 1 else "1",
+                minSaving="220000" if unequal and i == 1 else "1",
             )
             people.append(Participant(order=order, reusedAllowance=True))
         auth = Authorization(

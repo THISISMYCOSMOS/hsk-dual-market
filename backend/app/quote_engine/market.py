@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import os
 from functools import lru_cache
 from typing import Callable
 from ..economics.bounds import CostBreakdown
@@ -48,4 +49,5 @@ def synthetic_snapshot():
             return CostBreakdown(150, 50, 100, 0, 0, 0, 0, 0, 0)
         return CostBreakdown(0, 50, 100, 20 * legs, 40, 0, 0, 0, 10)
 
-    return MarketSnapshot("0x" + "ab" * 32, 1, "SYNTHETIC", quote, cost, paid_direct_cost=0)
+    return MarketSnapshot("0x" + "ab" * 32, 1, "SYNTHETIC", quote, cost, paid_direct_cost=0,
+                          minimum_operator_profit=int(os.getenv("HSK_MIN_OPERATOR_PROFIT_MICRO_USDT", "0")))

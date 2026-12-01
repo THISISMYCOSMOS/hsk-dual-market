@@ -1,6 +1,7 @@
 """Read-only JSON-RPC transport. Batch results are ordered by request ID."""
 
 import json
+import os
 import re
 import time
 from datetime import datetime, timezone
@@ -56,8 +57,8 @@ def fetch(url, data=None):
 
 
 class RPC:
-    def __init__(self, url=CONFIG["rpc"]):
-        self.url = url
+    def __init__(self, url=None):
+        self.url = url or os.getenv("HSK_MAINNET_RPC", CONFIG["rpc"])
         if int(self.one("eth_chainId", []), 16) != CONFIG["chain_id"]:
             raise ValueError("chain ID mismatch")
 

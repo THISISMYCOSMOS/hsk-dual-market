@@ -77,6 +77,7 @@ class Book:
         self.leg_cost, self.operator_cost, self.profit = leg_cost, operator_cost, profit
         with closing(sqlite3.connect(path)) as db, db:
             db.execute("CREATE TABLE IF NOT EXISTS records (id TEXT PRIMARY KEY, kind TEXT NOT NULL, data BLOB NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS proposals (hash TEXT PRIMARY KEY, expires INTEGER NOT NULL, data BLOB NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS nonces (id TEXT PRIMARY KEY)")
             for owner, assets in balances.items():
                 if any(type(v) is not int or v < 0 for v in assets.values()):
@@ -203,10 +204,19 @@ class Book:
             state = [(leg, rows[leg["id"]]["remaining"]) for leg in chosen]
             digest = "0x" + keccak(json.dumps([self.scope, owner, identity, expires, state],
                         separators=(",", ":"), sort_keys=True).encode()).hex()
+            db.execute("DELETE FROM proposals WHERE expires<=?", (int(time.time()),))
             if approval is None:
+                db.execute("INSERT OR IGNORE INTO proposals VALUES(?,?,?)",
+                           (digest, expires, encode(self.key, digest, {"order":identity, "owner":owner,
+                                                                       "state":state})))
                 return {"status": "PREVIEW", "own": chosen[0], "planHash": digest, "expires": expires}
             if expires <= time.time() or expires > time.time() + 30 or not secrets.compare_digest(digest, approval.planHash):
                 raise ValueError("PLAN_CHANGED_OR_EXPIRED")
+            record = db.execute("SELECT data FROM proposals WHERE hash=?", (digest,)).fetchone()
+            if (not record or decode(self.key, digest, record[0])["owner"] != owner
+                or any(rows[leg["id"]]["order"]["expiry"] <= time.time() for leg in chosen)):
+                raise ValueError("PLAN_UNAVAILABLE")
+            db.execute("DELETE FROM proposals WHERE hash=?", (digest,))
             trade = secrets.token_hex(16)
             for leg in chosen:
                 wid = self.wallet_id(leg["owner"])

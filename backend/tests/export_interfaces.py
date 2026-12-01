@@ -92,7 +92,7 @@ def export():
                     examples=examples,
                 ),
             )
-            dump(ROOT / "docs/agents/agent-b/openapi.json", app.openapi())
+            dump(ROOT / "docs/dual-market/openapi.json", app.openapi())
     _, schema = models_json_schema([(m, "validation") for m in MODELS])
     dump(
         SHARED / "schemas.json",

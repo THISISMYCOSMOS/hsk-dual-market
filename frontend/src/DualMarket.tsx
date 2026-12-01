@@ -210,6 +210,7 @@ function Route({ result }: { result: Result | null }) {
 export function DualMarket() {
   const [institution, setInstitution] = useState(false),
     [mode, setMode] = useState("simulation");
+  const [readOnly, setReadOnly] = useState(false);
   const [side, setSide] = useState<Side>("Sell"),
     [amount, setAmount] = useState("1000");
   const [retailRate, setRetailRate] = useState("");
@@ -354,6 +355,9 @@ export function DualMarket() {
   useEffect(() => {
     api<{ mode: string }>("/agent/status")
       .then((s) => {
+        if (s.mode === "READ_ONLY") {
+          setReadOnly(true); setMode("live"); setRetailPreorder(false);
+        }
         if (s.mode === "FORK") {
           setForkAvailable(true);
           const saved = sessionStorage.getItem("hsk-fork-primary");
@@ -630,7 +634,7 @@ export function DualMarket() {
               key={label}
               disabled={
                 placing ||
-                (i === 1 && !markets.length) ||
+                (i === 1 && (readOnly || !markets.length)) ||
                 !!pending ||
                 !!receiptToken ||
                 status === "Searching"
@@ -662,7 +666,7 @@ export function DualMarket() {
               <button
                 type="button"
                 disabled={
-                  placing ||
+                  readOnly || placing ||
                   !!pending ||
                   !!receiptToken ||
                   status === "Searching"
@@ -997,8 +1001,8 @@ export function DualMarket() {
                 );
               }}
             >
-              <option value="replay">Historical Replay</option>
-              <option value="simulation">Retail Simulation</option>
+              {!readOnly && <option value="replay">Historical Replay</option>}
+              {!readOnly && <option value="simulation">Retail Simulation</option>}
               <option value="live">Live HSKSwap quote</option>
               {forkAvailable && (
                 <option value="fork">Signed HSK fork execution</option>

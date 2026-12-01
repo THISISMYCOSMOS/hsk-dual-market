@@ -4,6 +4,11 @@ import {DeployVm} from "./Deploy.s.sol";
 import {QuotedRetailSettlement} from "../src/QuotedRetailSettlement.sol";
 import {HSKMainnet} from "../src/Market.sol";
 
+interface IDeploymentFeeOracle {
+    function getL1FeeUpperBound(uint256 size) external view returns (uint256);
+    function getOperatorFee(uint256 gasUsed) external view returns (uint256);
+}
+
 contract DeployQuoted {
     DeployVm constant vm = DeployVm(address(uint160(uint256(keccak256("hevm cheat code")))));
 
@@ -16,10 +21,16 @@ contract DeployQuoted {
         uint256 limit = vm.envUint("DEPLOY_BUDGET_WEI");
         uint256 cap = vm.envUint("GAS_PRICE_CAP_WEI");
         require(sender.balance >= limit && limit > 0 && cap > 0 && tx.gasprice <= cap, "budget");
+        require(sender != address(0) && admin != address(0) && operator != address(0) && collector != address(0), "roles");
         vm.startBroadcast(sender);
         uint256 start = gasleft();
         deployed = new QuotedRetailSettlement(HSKMainnet.market(), admin, operator, collector);
         vm.stopBroadcast();
-        require((start - gasleft() + 100000) * cap <= limit, "deployment budget");
+        uint256 gasBound = start - gasleft() + 100000;
+        IDeploymentFeeOracle oracle = IDeploymentFeeOracle(0x420000000000000000000000000000000000000F);
+        uint256 size = type(QuotedRetailSettlement).creationCode.length + 8 * 32 + 256;
+        uint256 total = gasBound * cap + oracle.getL1FeeUpperBound(size) + oracle.getOperatorFee(gasBound);
+        require(total <= limit, "deployment budget");
+        require(deployed.admin() == admin && deployed.operator() == operator && deployed.feeRecipient() == collector && !deployed.paused(), "configuration");
     }
 }

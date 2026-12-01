@@ -27,6 +27,7 @@ from backend.app.institutional.demo import (
 from backend.app.institutional.markets import lot_size
 from backend.app.institutional.private import seal, signed
 from backend.app.institutional.settlement import HSKTestnetAdapter
+from backend.app.institutional.onchain import Packet, Delivery, prepare as simulate_batch
 
 
 def artifact(name, source):
@@ -182,6 +183,19 @@ def execute(w3, folder, local, account, request, plan, wallets, route):
     adapter = HSKTestnetAdapter(w3, contract, code_hash, local_test=local)
     call, digest = adapter.accept(plan, request, wallets)
 
+    simulation = None
+    if local:
+        batch, signatures = call.args
+        asset = contract.functions.asset().call()
+        cash = contract.functions.cashToken().call()
+        packet = Packet(chainId=w3.eth.chain_id, contract=address, runtimeHash=w3.to_hex(code_hash),
+                        asset=asset, cash=cash, nonce=w3.to_hex(batch[0]), deadline=batch[1],
+                        initiator=batch[2], buysAsset=batch[3],
+                        fills=[Delivery(counterparty=peer, assetRaw=str(q), cashRaw=str(c)) for peer,q,c in batch[4]],
+                        signatures=[w3.to_hex(sig) for sig in signatures])
+        simulation = simulate_batch(w3,packet,approved_contract=address,approved_hash=w3.to_hex(code_hash),
+                                    approved_asset=asset,approved_cash=cash,expected_chain=w3.eth.chain_id)
+
     # Only final wallet flows enter the journal. Compare balances before and after inclusion.
     sign = 1 if request.side == "Buy" else -1
     flows = {account.address: [sign * request.qty, -sign * plan.gross]}
@@ -209,6 +223,8 @@ def execute(w3, folder, local, account, request, plan, wallets, route):
     emit("TRANSACTION_SUBMITTED", tx_hash=tx_hash, adapter=type(adapter).__name__)
     w3.eth.wait_for_transaction_receipt(tx_hash)
     result = reconcile(w3, journal, local)
+    if simulation is not None:
+        result["approvedAssetSimulation"] = simulation
     if result["status"] in ("Confirmed", "Failed"):
         emit(
             "TRANSACTION_CONFIRMED"

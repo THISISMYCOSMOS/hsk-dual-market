@@ -146,7 +146,7 @@ class Worker:
                 for id_ in ids:
                     book = self.store.active(conn, int(time.time()))
                     entry = next((e for e in book if e.id == id_), None)
-                    if entry:
+                    if entry and entry.order.allowAutoExecution is not False:
                         try:
                             if self.mode != "MOCK" or entry.order.timing != "LIMIT":
                                 self.evaluate(conn, entry, book, market, now, execute=True)

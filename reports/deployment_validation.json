@@ -1,0 +1,49 @@
+{
+  "environment": "Local Fork",
+  "chainId": 177,
+  "upstreamBlock": 30900491,
+  "blockHash": "0x7584ece07f97fb7f957b9287b39a2121a5d26b0c2bf33ceb38eddb298a200bbf",
+  "deploymentTx": "0x102ab19f499ebeab80031ea68fc2d591e6d317928ad1fc53206db4500a7f2795",
+  "gasEstimate": 2479629,
+  "gasUsed": 2479629,
+  "sampledGasPriceWei": 500001000000,
+  "estimatedExecutionFeeWei": 1239816979629000000,
+  "l1UpperWei": 1066112467710945,
+  "operatorFeeWei": 0,
+  "estimatedTotalWei": 1240883092096710945,
+  "pauseVerified": true,
+  "releaseScriptDryRun": true,
+  "verifiedRuntimeHash": "0xf2b7a18c035fa4889ec6d9f16e0b0edda52ebe64b485ae02839d47877d0059cf",
+  "manifest": {
+    "chainId": 177,
+    "contractName": "QuotedRetailSettlement",
+    "blockNumber": 30900492,
+    "blockHash": "0x432de928b56dc0310e93661f1ab19d4fe600abcd6bb5d11e1430cf9e09157f4a",
+    "transactionHash": "0x102ab19f499ebeab80031ea68fc2d591e6d317928ad1fc53206db4500a7f2795",
+    "deployer": "0xbcea56159D7Bd0F8671bAdAF82244adeCbbb7768",
+    "addresses": {
+      "whsk": "0xB210D2120d57b758EE163cFfb43e73728c471Cf1",
+      "usdt": "0xF1B50eD67A9e2CC94Ad3c477779E2d4cBfFf9029",
+      "pool": "0x4ff515761864e7838B0AdB8b5b2B8B7A068905dC",
+      "router": "0x2c16f75b95Cf1390c328aB70e2CEE7f4b80bD8F3",
+      "quoter": "0x603f70466fDdbE3F238220B9a74FFF419a2BbFDD",
+      "settlement": "0x75c562c2117F58417bd63a13Ea99673A5ab462B4",
+      "admin": "0xbcea56159D7Bd0F8671bAdAF82244adeCbbb7768",
+      "operator": "0x82aB73b3156Cd5dC2B68CBb86d973a8367E933Ec",
+      "feeRecipient": "0xbcea56159D7Bd0F8671bAdAF82244adeCbbb7768"
+    },
+    "runtimeHash": "0xf2b7a18c035fa4889ec6d9f16e0b0edda52ebe64b485ae02839d47877d0059cf"
+  },
+  "market": [
+    "0xB210D2120d57b758EE163cFfb43e73728c471Cf1",
+    "0xF1B50eD67A9e2CC94Ad3c477779E2d4cBfFf9029",
+    "0x4ff515761864e7838B0AdB8b5b2B8B7A068905dC",
+    "0x2c16f75b95Cf1390c328aB70e2CEE7f4b80bD8F3",
+    "0x603f70466fDdbE3F238220B9a74FFF419a2BbFDD"
+  ],
+  "publicDeployment": null,
+  "explorerPublication": "NOT_RUN",
+  "deploymentEnvironment": "MAINNET_FORK",
+  "readOnlyDocker": "PASS",
+  "privateDocker": "PASS"
+}

@@ -1,7 +1,7 @@
 """Bounded subset search at price/time priority and explicitly tested fill sizes."""
 
 from dataclasses import dataclass, replace
-from ..economics.fees import price_with_fees
+from ..economics.fees import fee_capacity, price_with_fees
 from itertools import combinations
 from time import monotonic
 from ..economics.bounds import Terms
@@ -130,6 +130,10 @@ def _compare(taker, others, market, now, search=Search()):
             return
         caps = [int(entry.order.maxServiceFee or 0) * qty // int(entry.order.fixedAmount)
                 for entry, qty in [(taker, size), *fills]]
+        _, upper_fee = fee_capacity(t, ms, rest, caps)
+        c["feeUpper"] = str(max(0, upper_fee))
+        if market.paid_direct_cost is not None:
+            c["feeLower"] = str(market.paid_direct_cost + market.minimum_operator_profit)
         allocation, reason = price_with_fees(t, ms, rest, caps, market.paid_direct_cost,
                                              market.minimum_operator_profit)
         if allocation is None:
@@ -140,6 +144,10 @@ def _compare(taker, others, market, now, search=Search()):
         for (e, q), cash, m in zip(fills, payments, charged[1:]):
             c["fills"].append(dict(orderId=e.id, fixed=str(q), cash=str(cash)))
             c["savings"].append(m.result(cash))
+        for row, term, cap in zip(c["savings"], charged, caps):
+            row["preFeeSaving"] = str(int(row["conservativeSaving"]) + term.cost.service)
+            row["signedFeeCap"] = str(cap)
+            row["minimumSaving"] = str(term.min_saving)
         c["operatorCostBound"] = str(market.paid_direct_cost)
         c["operatorNetAtBound"] = str(market.minimum_operator_profit)
         c["eligible"] = True

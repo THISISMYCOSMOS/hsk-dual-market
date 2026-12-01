@@ -67,3 +67,9 @@ trace:
 deploy-check:
 	$(FORGE) build --offline --root contracts --quiet
 	.runtime/venv/bin/python -m scripts.demo.deployment_check
+
+.PHONY: demo-private-goal test-deployment
+demo-private-goal:
+	.runtime/venv/bin/python -m scripts.demo.private_goal
+test-deployment:
+	$(PYTHON) scripts/integration/deployment_smoke.py

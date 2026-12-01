@@ -1,10 +1,30 @@
 {
+  "evidence": "MAINNET_FORK",
   "upstreamBlock": 30592078,
-  "snapshotHash": "0x90acb96c142e34ad9532566591afbdfeacc87bffb85baa4214da908315807331",
-  "forkTx": "0xbf210a5e438edd0800fbc6d95a96d3df6396d8f862f6ced320189253a9bac16a",
-  "gasUsed": 991841,
+  "transport": "local Anvil IPC",
+  "snapshotBlock": "30592081",
+  "snapshotHash": "0x798f4c563128e693899ba5edfe2d30a15aef4d83a40a394ab41fa44757bf3c94",
+  "snapshotTime": 1795531294,
+  "forkTx": "0x6bcb54f237495a48fb1fede2e7424030b705eab6c18fb7b52d7de710c54b3268",
+  "gasUsed": 991858,
   "receiptStatus": 1,
-  "operatorDebitWei": "599007226020188998",
+  "operatorDebitWei": "599017492910590124",
+  "fills": {
+    "0x5fdcc79da724efb240a640e8ab5c1c0340e64c52d601ed46587bbd14bb60d951": {
+      "spent": "1000000000000000000000",
+      "received": "80672597",
+      "feeUSDT": "40531",
+      "cumulativeWHSK": "1000000000000000000000",
+      "benchmarkUSDT": "80558131"
+    },
+    "0x206fc13d753e04111de51df89380590edb5cbcd7a2568f2bbf26d63015471df2": {
+      "spent": "48526693",
+      "received": "600000000000000000000",
+      "feeUSDT": "40530",
+      "cumulativeWHSK": "600000000000000000000",
+      "benchmarkUSDT": "48641160"
+    }
+  },
   "comparison": {
     "kind": "HYBRID_MATCH",
     "fixedFilled": "1000000000000000000000",
@@ -14,14 +34,14 @@
     "reason": null,
     "fills": [
       {
-        "orderId": "0x29408200a759c935d494757a486d402139fa98f3a81f76b15249678f2f1d4418",
+        "orderId": "0x206fc13d753e04111de51df89380590edb5cbcd7a2568f2bbf26d63015471df2",
         "fixed": "600000000000000000000",
         "cash": "48486163"
       }
     ],
     "savings": [
       {
-        "orderId": "0xf6a655dcd0e44861ed172e6beee572e435a158c3ed00636ecae2d4b91c65abf7",
+        "orderId": "0x5fdcc79da724efb240a640e8ab5c1c0340e64c52d601ed46587bbd14bb60d951",
         "token": "USDT",
         "gross": "80713128",
         "dexGross": "80558131",
@@ -36,10 +56,13 @@
           "service": "40531",
           "other": "0",
           "margin": "0"
-        }
+        },
+        "preFeeSaving": "154997",
+        "signedFeeCap": "100000",
+        "minimumSaving": "1"
       },
       {
-        "orderId": "0x29408200a759c935d494757a486d402139fa98f3a81f76b15249678f2f1d4418",
+        "orderId": "0x206fc13d753e04111de51df89380590edb5cbcd7a2568f2bbf26d63015471df2",
         "token": "USDT",
         "gross": "48486163",
         "dexGross": "48641160",
@@ -54,15 +77,79 @@
           "service": "40530",
           "other": "0",
           "margin": "0"
-        }
+        },
+        "preFeeSaving": "154997",
+        "signedFeeCap": "100000",
+        "minimumSaving": "1"
       }
     ],
+    "feeUpper": "200000",
+    "feeLower": "81061",
     "operatorCostBound": "81061",
     "operatorNetAtBound": "0",
     "totalConservativeSavingUSDT": "228933"
   },
-  "backendTests": 85,
-  "frontendBuild": "PASS",
-  "transport": "local Anvil IPC",
-  "evidence": "MAINNET_FORK"
+  "realizedSavings": null,
+  "bindingFloorCase": {
+    "forkTx": "0xb210abddf526a360c7fbfab93f23ff96b7d86b5a020bf96faac3c55141863ec3",
+    "gasUsed": 991846,
+    "receiptStatus": 1,
+    "comparison": {
+      "kind": "HYBRID_MATCH",
+      "fixedFilled": "1000000000000000000000",
+      "remaining": "0",
+      "dexFixed": "400000000000000000000",
+      "eligible": true,
+      "reason": null,
+      "fills": [
+        {
+          "orderId": "0x9674d1e366ca8c097c4e4b8b5f12871ab68486f833057e51fa4515a3df20f825",
+          "fixed": "600000000000000000000",
+          "cash": "48380630"
+        }
+      ],
+      "savings": [
+        {
+          "orderId": "0x8e7a4d370507be6a4939e196b9e5ababff081e3ea7e80b03e6e27972bfd2738c",
+          "token": "USDT",
+          "gross": "80607595",
+          "dexGross": "80558131",
+          "conservativeSaving": "8933",
+          "costs": {
+            "dex_lower": "0",
+            "l1": "0",
+            "l2": "0",
+            "settlement": "0",
+            "verification": "0",
+            "approval": "0",
+            "service": "40531",
+            "other": "0",
+            "margin": "0"
+          }
+        },
+        {
+          "orderId": "0x9674d1e366ca8c097c4e4b8b5f12871ab68486f833057e51fa4515a3df20f825",
+          "token": "USDT",
+          "gross": "48380630",
+          "dexGross": "48641160",
+          "conservativeSaving": "220000",
+          "costs": {
+            "dex_lower": "0",
+            "l1": "0",
+            "l2": "0",
+            "settlement": "0",
+            "verification": "0",
+            "approval": "0",
+            "service": "40530",
+            "other": "0",
+            "margin": "0"
+          }
+        }
+      ],
+      "operatorCostBound": "81061",
+      "operatorNetAtBound": "0",
+      "totalConservativeSavingUSDT": "228933"
+    },
+    "operatorDebitWei": "599010245693836388"
+  }
 }

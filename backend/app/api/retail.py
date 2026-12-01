@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[3]
 WAD = 10**18
 US = 10**6
 router = APIRouter(prefix="/retail")
+demo_router = APIRouter(prefix="/retail")
 
 
 def positive_quantity(value: str) -> str:
@@ -72,7 +73,7 @@ def retail_route_costs(selected):
     )
 
 
-@router.post("/preview")
+@demo_router.post("/preview")
 def preview(req: Preview):
     with optional_trace(
         "Retail Simulation" if req.mode == "simulation" else "Historical Replay", None

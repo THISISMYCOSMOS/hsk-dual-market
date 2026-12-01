@@ -262,6 +262,62 @@
           ],
           "default": null,
           "title": "Routeid"
+        },
+        "feeLower": {
+          "anyOf": [
+            {
+              "maxLength": 78,
+              "pattern": "^(0|[1-9][0-9]*)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Feelower"
+        },
+        "feeUpper": {
+          "anyOf": [
+            {
+              "maxLength": 78,
+              "pattern": "^(0|[1-9][0-9]*)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Feeupper"
+        },
+        "operatorCostBound": {
+          "anyOf": [
+            {
+              "maxLength": 78,
+              "pattern": "^(0|[1-9][0-9]*)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Operatorcostbound"
+        },
+        "operatorNetAtBound": {
+          "anyOf": [
+            {
+              "maxLength": 78,
+              "pattern": "^(0|[1-9][0-9]*)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Operatornetatbound"
         }
       },
       "required": [
@@ -534,6 +590,32 @@
           "title": "Maxcost",
           "type": "string"
         },
+        "allowAutoExecution": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allowautoexecution"
+        },
+        "maxServiceFee": {
+          "anyOf": [
+            {
+              "maxLength": 78,
+              "pattern": "^(0|[1-9][0-9]*)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxservicefee"
+        },
         "minSaving": {
           "maxLength": 78,
           "pattern": "^(0|[1-9][0-9]*)$",
@@ -665,6 +747,48 @@
           "pattern": "^-?(0|[1-9][0-9]*)$",
           "title": "Conservativesaving",
           "type": "string"
+        },
+        "preFeeSaving": {
+          "anyOf": [
+            {
+              "maxLength": 78,
+              "pattern": "^(0|[1-9][0-9]*)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prefeesaving"
+        },
+        "signedFeeCap": {
+          "anyOf": [
+            {
+              "maxLength": 78,
+              "pattern": "^(0|[1-9][0-9]*)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Signedfeecap"
+        },
+        "minimumSaving": {
+          "anyOf": [
+            {
+              "maxLength": 78,
+              "pattern": "^(0|[1-9][0-9]*)$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimumsaving"
         },
         "costs": {
           "$ref": "#/$defs/CostBreakdown"

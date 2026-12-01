@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isHex, size } from "viem";
 import { api } from "./engine";
 import { message } from "./wallet";
 interface Answer {
@@ -20,8 +21,10 @@ export function AgentQuery() {
     setBusy(true);
     try {
       if (!window.ethereum) throw Error("주문 소유자의 지갑을 연결하세요.");
+      const digest = data.planHash;
+      if (typeof digest !== "string" || !isHex(digest) || size(digest) !== 32) throw Error("계획 해시를 확인할 수 없습니다.");
       const [account] = await window.ethereum.request({method:"eth_requestAccounts"});
-      const signature = await window.ethereum.request({method:"personal_sign", params:[data.planHash, account]});
+      const signature = await window.ethereum.request({method:"personal_sign", params:[digest, account]});
       const result = await api<{status:string}>("/agent/plans/" + data.planId + "/approve", {signature});
       setAnswer(current => current && {...current, decision: result.status});
     } catch (e) { setError(message(e)); } finally { setBusy(false); }

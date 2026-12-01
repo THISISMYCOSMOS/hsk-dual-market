@@ -9,7 +9,7 @@ from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import func, select
 from ..network import configuration
-from .retail import original_dex_result, retail_route_costs, router as retail_router
+from .retail import original_dex_result, retail_route_costs, router as retail_router, demo_router as retail_demo_router
 from ..institutional.api import private_api
 from ..institutional.preorders import Preorders
 from ..agent.plans import proposal, approve
@@ -17,7 +17,7 @@ from ..agent.orchestrator import Review, configured, review
 from ..agent.mcp_client import verify as mcp_verify
 from ..agent.intent import Intent, parse_user_intent
 from ..agent.worker import Worker
-from ..agent.tools import Ask, LocalPlanner, handlers, route_tools
+from ..agent.tools import Ask, handlers, route_tools
 from ..execution.mock import check
 from ..models import tables as db
 from ..monitoring.usage import Usage
@@ -83,7 +83,10 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
     demo_enabled = profile.name in {"MOCK", "MAINNET_FORK"} and profile.action == "SIMULATION"
     if demo_enabled:
         app.include_router(private_api(preorders, institutional_relay))
-    app.include_router(retail_router)
+    if demo_enabled or profile.name == "MOCK":
+        app.include_router(retail_demo_router)
+    if profile.name in {"MAINNET","MAINNET_FORK","MOCK"}:
+        app.include_router(retail_router)
     app.state.worker = worker
 
     @app.post("/agent/review")
@@ -190,6 +193,8 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
 
     @app.post("/orders", response_model=OrderView)
     async def register(request: Registration):
+        if mode == "READ_ONLY":
+            raise HTTPException(403, "ORDER_REGISTRATION_DISABLED")
         proof = None
         if mode == "FORK":
             if not fork_execution:
@@ -452,15 +457,15 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
                     for t in (db.orders, db.events, db.quotes, db.executions)
                 },
                 "agentARpcMethodsSinceStart": usage.snapshot(),
-                "llmCalls": conn.scalar(
-                    select(func.count()).select_from(db.events).where(db.events.c.kind == "AI_CALL")
-                ),
+                "llmCalls": conn.scalar(select(func.coalesce(func.sum(
+                    func.coalesce(db.events.c.payload["llmCalls"].as_integer(), 1)), 0)
+                    ).where(db.events.c.kind == "AI_CALL")),
             }
 
     @app.get("/health")
     def health():
         metrics()
-        return dict(status="ok", mode=mode)
+        return dict(status="ok", mode=mode, network=profile.name, action=profile.action)
 
     @app.get("/costs")
     def costs():
