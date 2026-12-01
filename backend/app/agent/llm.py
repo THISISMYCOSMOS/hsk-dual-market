@@ -1,6 +1,6 @@
 """One OpenAI-compatible chat client for the agent roles.
 
-Order per call is ORDER[task] (default: primary 4 s -> local 10 s -> rule result). No retries.
+Order per call is ORDER[task] (default: primary 8 s -> local 10 s -> rule result). No retries.
 After a 429 from the primary, the primary is skipped for COOLDOWN_SECONDS (process-wide).
 The LLM only proposes text; nothing here executes anything. The API key is read
 from the environment at call time and is never stored, logged or returned.
@@ -19,9 +19,11 @@ import httpx
 DEFAULT_PRIMARY_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
 DEFAULT_PRIMARY_MODEL = "gemini-flash-lite-latest"
 DEFAULT_LOCAL_URL = "http://127.0.0.1:8080/v1"
-PRIMARY_TIMEOUT = 4.0
+# Gemini flash-lite latency measured with a 20 s limit: p50 2.2 s, p90 5.1 s, max 12.7 s; 7 of 33 calls took over 4 s
+PRIMARY_TIMEOUT = 8.0
 LOCAL_TIMEOUT = 10.0
-MAX_TOKENS = {"intent": 120, "monitor": 20, "explain": 160}
+# Gemini counts its hidden reasoning tokens against max_tokens: monitor at 20 was cut off after 3 visible tokens
+MAX_TOKENS = {"intent": 120, "monitor": 80, "explain": 160}
 CACHE_SIZE = 256
 MAX_WAITING = 4
 LABEL = {"primary": "gemini", "local": "local"}
@@ -58,6 +60,7 @@ class Reply:
     # One entry per failed HTTP attempt: provider, error class, HTTP status (None when no response
     # arrived) and, for an empty answer, the finish reason. Never the key and never a response body.
     failures: list = field(default_factory=list)
+    finish_reason: str | None = None  # of the answer that was returned ("stop", "length", ...)
 
 
 class EmptyContent(ValueError):
@@ -134,7 +137,7 @@ class LLM:
             if hit is not None:
                 self.cache.move_to_end(key)
         if hit is not None:
-            return Reply(hit.content, hit.source, cached=True, usage=dict(prompt=0, completion=0))
+            return Reply(hit.content, hit.source, cached=True, finish_reason=hit.finish_reason, usage=dict(prompt=0, completion=0))
         with self.lock:
             if self.waiting >= MAX_WAITING:
                 return Reply(busy=True)
@@ -207,6 +210,7 @@ class LLM:
                 continue
             reply.usage = counts
             reply.content, reply.source = content, LABEL[name]
+            reply.finish_reason = choice.get("finish_reason") if choice.get("finish_reason") in FINISH_REASONS else None
             return reply
         return reply
 

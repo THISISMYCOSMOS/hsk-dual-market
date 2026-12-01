@@ -66,7 +66,7 @@ BUY_TOKEN = re.compile(r"사고|매수|(?<![A-Za-z])buy(?![A-Za-z])|(?<![가-힣
 SELL_TOKEN = re.compile(r"팔고|매도|(?<![A-Za-z])sell(?![A-Za-z])|(?<![가-힣])(?:팔아줘|팔)(?![가-힣])", re.I)
 # words and particles that carry no value. 가격, 빨리, 싶어 and the particles are here because the sentences the
 # round-1 suite and the e2e test already take through the shortcut use them.
-FILLER_TOKEN = re.compile(r"주문|넣어줘|해줘|좀|부탁|가격|빨리|싶어요|싶어|안에|이내|동안|으로|를|을|은|는|에|로|WHSK|USDT", re.I)
+FILLER_TOKEN = re.compile(r"주문|넣어줘|해줘|좀|부탁|가격|빨리|싶어요|싶어|안에|이내|동안|으로|를|을|은|는|에|로|WHSK", re.I)
 LEFTOVER_OK = re.compile(r"[\s.,!?·]*")
 
 

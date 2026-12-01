@@ -141,5 +141,13 @@ def suggest(status, llm: LLM, *, sensitive=False, providers=None, allowed=None):
         chosen = (parse_json(reply.content) or {}).get("action") if reply.content else None
         if chosen in allowed:  # anything outside the allowed set is discarded
             out.update(action=chosen, source=reply.source)
+        elif reply.content is not None:
+            # An answer arrived but was not used: say why, so a rule fallback is never silent.
+            reason = ("TRUNCATED" if reply.finish_reason == "length" else "INVALID_JSON" if parse_json(reply.content) is None
+                      else "ACTION_NOT_ALLOWED")
+            failure = dict(provider=reply.source, error=reason, status=200)
+            if reply.finish_reason:
+                failure["finishReason"] = reply.finish_reason
+            out["failures"] = out["failures"] + [failure]
     out["reason"] = REASONS[out["action"]]
     return out

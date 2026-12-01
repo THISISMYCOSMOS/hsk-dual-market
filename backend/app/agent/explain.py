@@ -20,15 +20,21 @@ STATUS_EN = {"OPEN": "Pending", "FILLED": "Filled", "EXPIRED": "Expired", "RESER
 # These ordinary words contain a numeral character and are masked before the check.
 SAFE_WORDS = ("만료", "만기", "이상", "이하", "이내", "이후", "이전", "일부", "일시", "천천히", "백업")
 SINO, UNITS, COUNTERS = "일이삼사오육칠팔구", "십백천만억조", "개|번|건|곳|명|시간|분"
+# a numeral word before one of these is a quantity the facts do not contain (오 초, 삼 일, 오 USDT, 십 %)
+# A Hangul unit must end the word or be followed by a particle, so "이 주문" (this order) is not "2 weeks".
+MEASURES = r"(?:초|일|주|달|개월|년|원)(?:(?![가-힣])|(?=[입이은는을를의에간도만씩째]))|USDT|WHSK|HSK|%"
 KOREAN_NUMBER = re.compile(
     rf"[{SINO}{UNITS}]*[{UNITS}][{SINO}{UNITS}]*"  # 십 백 천 만 억 조, alone or in a run: 삼천, 이만 오천, 총삼천
     rf"|[{SINO}]+\s?(?:{COUNTERS})"  # 삼 개, 오분
+    rf"|(?<![가-힣])[{SINO}{UNITS}]+\s?(?:{MEASURES})"  # a standalone numeral word: 오 초, 삼 일, 오 USDT
     r"|하나|둘|셋|넷|다섯|여섯|일곱|여덟|아홉|열"  # native numerals
-    rf"|(?:한|두|세|네)\s?(?:{COUNTERS})"
+    r"|하루|이틀|사흘|나흘|스무|서른|마흔|쉰"  # native day and tens words
+    rf"|(?:한|두|세|네)\s?(?:{COUNTERS}|{MEASURES})"
 )
 ENGLISH_NUMBER = re.compile(
     r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|"
-    r"seventeen|eighteen|nineteen|twenty|hundred|thousand|million)\b|\b\d[\d,]*(?:\.\d+)?\s?[kKmM]\b",
+    r"seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)\b"
+    r"|(?<![0-9A-Za-z])\d[\d,]*(?:\.\d+)?\s?[kKmM](?![A-Za-z])",  # 1000k, 1000k를: only an ASCII letter ends the suffix
     re.I,
 )
 

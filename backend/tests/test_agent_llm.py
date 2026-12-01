@@ -282,8 +282,8 @@ def test_timeouts_and_token_caps_are_applied():
 
     llm = LLM(transport=httpx.MockTransport(spy))
     llm.ask("monitor", [{"role": "user", "content": "x"}], text="x")
-    assert seen == [(PRIMARY_HOST, 4.0, 20), ("127.0.0.1", 10.0, 20)]
-    assert (MAX_TOKENS["intent"], MAX_TOKENS["monitor"], MAX_TOKENS["explain"]) == (120, 20, 160)
+    assert seen == [(PRIMARY_HOST, 8.0, 80), ("127.0.0.1", 10.0, 80)]
+    assert (MAX_TOKENS["intent"], MAX_TOKENS["monitor"], MAX_TOKENS["explain"]) == (120, 80, 160)
 
 
 def test_sensitive_call_never_reaches_the_primary_url():
@@ -388,7 +388,7 @@ def test_llm_chooses_only_among_allowed_actions():
     out = monitor_mod.suggest(status, fake.llm())
     assert (out["action"], out["source"], out["llmCalls"]) == ("ASK_USER", "gemini", 1)
     body = fake.requests[0][1]
-    assert body["max_tokens"] == 20
+    assert body["max_tokens"] == 80
     assert body["response_format"]["json_schema"]["schema"]["properties"]["action"]["enum"] == ["REQUOTE_WITH_APPROVAL", "ASK_USER"]
     forbidden = Fake(lambda h, b: chat('{"action": "WAIT"}'))
     out = monitor_mod.suggest(status, forbidden.llm())
