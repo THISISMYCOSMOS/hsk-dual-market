@@ -37,3 +37,7 @@ make trace MODE=institution-local
 ```
 
 외부 RPC를 사용하는 개인 정산 재현은 `make trace MODE=retail-fork`, 테스트넷 연결 확인은 `make trace MODE=institution-testnet`입니다. [운영 안내](docs/dual-market/AGENT-CLI.md) · [검증 로그](reports/dual-market/trace)
+
+## 설계 검토
+
+[사용자 흐름 비교와 검증 시나리오](docs/dual-market/hackathon-user-flow-patterns.md) · [백엔드와 에이전트 구현 기준](docs/dual-market/hackathon-backend-agent-patterns.md)
