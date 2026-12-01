@@ -59,6 +59,8 @@ const orderFields = fields([
   ["priority", "string"],
   ["maxCost", "uint256"],
   ["minSaving", "uint256"],
+  ["maxServiceFee", "uint256"],
+  ["allowAutoExecution", "bool"],
 ]);
 export interface Terms {
   side: Side;
@@ -72,6 +74,8 @@ export interface Terms {
   priority: "SAVINGS" | "SPEED";
   fee: string;
   saving: string;
+  serviceFee?: string;
+  allowAutoExecution?: boolean;
 }
 export function composeOrder(t: Terms, maker: Address) {
   const fixed = units(t.amount, 18),
@@ -112,6 +116,8 @@ export function composeOrder(t: Terms, maker: Address) {
     allowDex: t.allowDex,
     allowFallback: t.allowFallback,
     priority: t.priority,
+    maxServiceFee: units(t.serviceFee ?? "0", 6).toString(),
+    allowAutoExecution: t.allowAutoExecution ?? true,
     maxCost: units(t.fee, 6).toString(),
     minSaving: units(t.saving, 6).toString(),
   };

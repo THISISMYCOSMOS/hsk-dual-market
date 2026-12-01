@@ -44,6 +44,7 @@ class Order(Model):
     allowFallback: bool
     priority: Literal["SAVINGS", "SPEED"]
     maxCost: Raw
+    allowAutoExecution: bool | None = None
     maxServiceFee: Raw | None = None
     minSaving: Raw
 

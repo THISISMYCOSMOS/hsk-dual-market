@@ -1,10 +1,10 @@
 """Bounded subset search at price/time priority and explicitly tested fill sizes."""
 
 from dataclasses import dataclass, replace
-from ..economics.fees import pair_price
+from ..economics.fees import price_with_fees
 from itertools import combinations
 from time import monotonic
-from ..economics.bounds import Terms, allocate
+from ..economics.bounds import Terms
 from ..schemas.orders import Order
 
 
@@ -128,29 +128,20 @@ def _compare(taker, others, market, now, search=Search()):
         if not t.benchmark or any(not m.benchmark for m in ms) or residual and not rest:
             c["reason"] = "ZERO_QUOTE"
             return
-        payments = allocate(t, ms, rest)
-        if payments is None:
-            c["reason"] = "INSUFFICIENT_SAVING"
+        caps = [int(entry.order.maxServiceFee or 0) * qty // int(entry.order.fixedAmount)
+                for entry, qty in [(taker, size), *fills]]
+        allocation, reason = price_with_fees(t, ms, rest, caps, market.paid_direct_cost,
+                                             market.minimum_operator_profit)
+        if allocation is None:
+            c["reason"] = reason
             return
-        fee = 0
-        if len(ms) == 1:
-            maker, quantity = fills[0]
-            caps = [
-                int(entry.order.maxServiceFee or 0)
-                * qty
-                // int(entry.order.fixedAmount)
-                for entry, qty in ((taker, size), (maker, quantity))
-            ]
-            payments[0], fee = pair_price(
-                t, ms[0], rest, payments[0], caps, market.paid_direct_cost
-            )
-        c["savings"] = [t.result(sum(payments) + rest)]
-        for (e, q), cash, m in zip(fills, payments, ms):
+        charged, payments = allocation
+        c["savings"] = [charged[0].result(sum(payments) + rest)]
+        for (e, q), cash, m in zip(fills, payments, charged[1:]):
             c["fills"].append(dict(orderId=e.id, fixed=str(q), cash=str(cash)))
             c["savings"].append(m.result(cash))
-        for row in c["savings"]:
-            row["costs"]["service"] = str(fee)
-            row["conservativeSaving"] = str(int(row["conservativeSaving"]) - fee)
+        c["operatorCostBound"] = str(market.paid_direct_cost)
+        c["operatorNetAtBound"] = str(market.minimum_operator_profit)
         c["eligible"] = True
 
     start = monotonic()

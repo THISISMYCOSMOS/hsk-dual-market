@@ -36,6 +36,10 @@ class Worker:
         state("FILTERING")
         state("QUOTE_GENERATION")
         others = [e for e in book if e.sequence <= entry.sequence or entry.order.timing != "IMMEDIATE"]
+        if execute:
+            others = [e for e in others if e.order.allowAutoExecution is not False]
+            if entry.order.allowAutoExecution is False:
+                execute = False
         sizes = tuple(entry.remaining // 2**k for k in range(1, 9)) if entry.order.allowPartial else ()
         search = Search(sizes=sizes)
         market = collect(market if callable(market) else lambda snapshot=market: snapshot, entry, others, now, search)

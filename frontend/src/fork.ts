@@ -92,7 +92,7 @@ export async function forkReview(order: LocalOrder) {
     partiallyFillable: order.allowPartial,
     allowDexFallback: order.allowFallback,
     executionPriority: order.priority === "SPEED" ? 1 : 0,
-    maxFeeAmount: order.maxCost,
+    maxFeeAmount: BigInt(order.maxServiceFee) < BigInt(order.maxCost) ? order.maxServiceFee : order.maxCost,
     minImprovementAmount: order.minSaving,
     allowedExecutor: manifest.operator,
     allowDex: order.allowDex,

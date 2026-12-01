@@ -67,7 +67,7 @@ def main():
                     fn=quoter.functions.quoteExactInputSingle if sell else quoter.functions.quoteExactOutputSingle
                     return fn((src,dst,qty,3000,0)).call(block_identifier=head.number)[0]
                 return MarketSnapshot(w3.to_hex(head.hash),head.number,"FORK_SIMULATION",quote,
-                                      lambda *_:CostBreakdown(0,30,120,30,5,0,0,0,10))
+                                      lambda *_:CostBreakdown(0,30,120,30,5,0,0,0,10), paid_direct_cost=0)
             service=ForkExecution(w3,contract,operator,Journal(temp/"journal.db"),gas_limit=2_000_000,
                                   fee_cap_wei=w3.eth.gas_price*2,l1_upper_wei=10**16,budget_wei=10**20)
             app=create_app("sqlite:///"+str(temp/"orders.db"),"FORK",market=market,fork_execution=service)

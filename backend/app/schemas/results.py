@@ -57,6 +57,8 @@ class ExecutionCandidate(Model):
     totalConservativeSavingUSDT: str | None = None
     gross: Raw | None = None
     routeId: str | None = None
+    operatorCostBound: Raw | None = None
+    operatorNetAtBound: Raw | None = None
 
 
 class Comparison(MarketSnapshot):

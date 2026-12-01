@@ -5,7 +5,6 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from fastapi.testclient import TestClient
 from eth_account import Account
-from backend.app.economics.fees import common_fee
 from backend.app.institutional.demo import (
     DemoMarket,
     PEERS,
@@ -173,18 +172,6 @@ def test_expired_order_rejected():
         m.route(encrypted(m, a, o), o.expiry)
 
 
-def test_fee_caps():
-    assert common_fee([10000, 10000], [1, 1], [999, 999], 1001) == 500
-    assert common_fee([10000, 10000], [1, 1], [999, 999], 11) == 5
-    assert common_fee([10000, 10000], [1, 1], [4, 999], 1000) == 4
-    assert common_fee([10000, 10000], [9998, 1], [999, 999], 1000) == 2
-    assert common_fee([103, 97], [1, 1], [9, 9], 1000) == 9
-    assert common_fee([104, 96], [1, 1], [9, 9], 1000) == 9
-    assert common_fee([10000, 0], [1, 0], [999, 999], 1000) is None
-    assert common_fee([90, 200], [91, 1], [999, 999], 1000) is None
-    assert common_fee([100, 100], [1, 1], [9, 9], None) == 0
-
-
 def test_partial_quote_window(actors):
     m = synthetic_snapshot()
     source = m.quote
@@ -251,18 +238,18 @@ def test_live_fees_need_signed_caps_and_confirmed_expense(actors):
         entries = [
             Entry(str(i), o, int(o.fixedAmount), i) for i, o in enumerate(orders)
         ]
-        return compare(entries[0], entries[1:], m, now)["selected"]["savings"]
+        return compare(entries[0], entries[1:], m, now)["selected"]
 
-    assert all(s["costs"]["service"] == "0" for s in selected("100"))
+    assert all(s["costs"]["service"] == "0" for s in selected("100")["savings"])
     m.paid_direct_cost = 149
-    # At the signed savings boundary there is no room to charge a fee.
-    for cap in ("100", "5"):
-        rows = selected(cap)
-        gains = [int(row["conservativeSaving"]) for row in rows]
-        assert min(gains) == 1
-        assert all(s["costs"]["service"] == "0" for s in rows)
-        assert sum(gains) == sum(int(r["conservativeSaving"]) for r in selected(None))
-    assert all(s["costs"]["service"] == "0" for s in selected(None))
+    m.minimum_operator_profit = 4
+    rows = selected("100")["savings"]
+    assert sum(int(r["costs"]["service"]) for r in rows) == 153
+    assert min(int(r["conservativeSaving"]) for r in rows) >= 1
+    assert selected("5") is None
+    assert selected(None) is None
+    m.paid_direct_cost = None
+    assert selected("100") is None
     order = terms(actors[0], maxServiceFee="5")
     with pytest.raises(ValueError):
         recover(

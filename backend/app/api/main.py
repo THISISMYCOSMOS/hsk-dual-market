@@ -6,6 +6,7 @@ import time
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import func, select
+from ..network import configuration
 from .retail import original_dex_result, retail_route_costs, router as retail_router
 from ..institutional.api import private_api
 from ..institutional.preorders import Preorders
@@ -35,12 +36,15 @@ from ..schemas.results import (
 
 def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution=None, planner=None, institutional_relay=None):
     prepare_order_log()
-    mode = mode or os.getenv("HSK_EXECUTION_MODE", "READ_ONLY")
+    profile = configuration(mode, adapter=bool(fork_execution), custom_market=market is not None)
+    mode = profile.engine
+    if profile.action != "SIMULATION":
+        fork_execution = None
     store = Store(url or os.getenv("HSK_ENGINE_DB", "sqlite:///backend/hsk-engine.db"))
-    use_default_reads = mode == "READ_ONLY" and market is None
+    use_default_reads = profile.name == "MAINNET" and market is None
     use_monitor = use_default_reads and run_worker
     usage = Usage()
-    market = market or (synthetic_snapshot if mode == "MOCK" else lambda: read_market(usage.provider()))
+    market = market or (synthetic_snapshot if profile.name == "MOCK" else lambda: read_market(usage.provider()))
     worker = Worker(store, market, mode, fork_execution=fork_execution)
 
     preorders = Preorders(store)
@@ -48,7 +52,7 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
     @asynccontextmanager
     async def lifespan(app):
         task = asyncio.create_task(worker.run()) if run_worker else None
-        private_task = asyncio.create_task(preorders.run())
+        private_task = asyncio.create_task(preorders.run()) if demo_enabled else None
         monitor_task = None
         if use_monitor:
             from ..monitoring.chain import ChainMonitor
@@ -64,13 +68,16 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
             task.cancel()
             with suppress(asyncio.CancelledError):
                 await task
-        private_task.cancel()
-        with suppress(asyncio.CancelledError):
-            await private_task
+        if private_task:
+            private_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await private_task
         store.engine.dispose()
 
     app = FastAPI(title="HSK Dual-Market", version="0.2.0", lifespan=lifespan)
-    app.include_router(private_api(preorders, institutional_relay))
+    demo_enabled = profile.name in {"MOCK", "MAINNET_FORK"} and profile.action == "SIMULATION"
+    if demo_enabled:
+        app.include_router(private_api(preorders, institutional_relay))
     app.include_router(retail_router)
     app.state.worker = worker
     model = os.getenv("HSK_LOCAL_PLANNER_MODEL")
@@ -315,6 +322,7 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
             pending = conn.scalar(select(func.count()).select_from(db.outbox).where(db.outbox.c.done == 0))
         return dict(
             mode=mode,
+            network=profile.name, actionMode=profile.action, chainId=profile.chain_id,
             state=last or "IDLE",
             pending=pending,
             lastError=worker.last_error,

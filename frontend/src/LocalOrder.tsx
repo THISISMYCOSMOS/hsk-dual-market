@@ -24,6 +24,8 @@ const initial: Terms = {
   priority: "SAVINGS",
   fee: "0.02",
   saving: "0.01",
+  serviceFee: "0",
+  allowAutoExecution: true,
 };
 interface Intent {
   side: Terms["side"] | null;
@@ -164,7 +166,7 @@ export function LocalOrderForm({
     setDraft(null);
   }
   const number = (
-    key: "amount" | "price" | "hours" | "fee" | "saving",
+    key: "amount" | "price" | "hours" | "fee" | "saving" | "serviceFee",
     label: string,
   ) => (
     <label>
@@ -179,6 +181,8 @@ export function LocalOrderForm({
   const advancedFields = (
     <>
       <div className="fields">
+        <label><input type="checkbox" checked={terms.allowAutoExecution} onChange={e => update("allowAutoExecution", e.target.checked)} />{label("Allow automatic execution", "자동 체결 허용")}</label>
+        {number("serviceFee", label("Maximum service fee (USDT)", "최대 서비스 수수료 (USDT)"))}
         {number("fee", label("Maximum cost (USDT)", "최대 비용 (USDT)"))}
         {number(
           "saving",
