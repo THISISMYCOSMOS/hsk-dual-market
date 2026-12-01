@@ -31,7 +31,7 @@ class MarketSnapshot:
         self.quote = checked
 
 
-def synthetic_snapshot(first_approval=False):
+def synthetic_snapshot(first_approval=True):
     # Independent exact-in and exact-out quotes against the same constant-product reserves.
     base, stable = 10**24, 81_000 * 10**6
 
@@ -45,8 +45,10 @@ def synthetic_snapshot(first_approval=False):
     def cost(order_id, route, legs):
         # The operator pays the settlement transaction and recovers it only through the fee, so
         # no per-user settlement, network or buffer amount exists. A user's own cost is the
-        # measured first approval of the settlement contract, due once per wallet and only
-        # when the allowance is not already reused (the fee is added after allocation).
+        # measured first approval of the settlement contract, due once per wallet unless the
+        # allowance is already reused. MOCK tracks no allowances, so the conservative default is
+        # the first approval; first_approval=False states a reused allowance (the fee is added
+        # after allocation).
         approval = first_approval_micro_usdt() if first_approval and route != "DEX_ONLY" else 0
         return CostBreakdown(0, 0, 0, 0, 0, approval, 0, 0, 0)
 

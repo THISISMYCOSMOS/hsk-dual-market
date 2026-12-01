@@ -43,7 +43,7 @@ US = Decimal(10**6)
 
 
 def test_synthetic_costs_are_the_users_approval_and_fee_only():
-    market = synthetic_snapshot()
+    market = synthetic_snapshot(first_approval=False)  # False: the allowance is stated as reused
     for route in ("DIRECT_MATCH", "HYBRID_MATCH", "MULTI_ORDER_MATCH", "PARTIAL_AND_KEEP", "DEX_ONLY"):
         for legs in (1, 2, 3):
             cost = market.costs("a", route, legs)
@@ -57,11 +57,14 @@ def test_synthetic_preview_numbers_follow_the_new_cost_model(app):
     api = TestClient(app)
     sell = api.post("/retail/preview", json=dict(mode="simulation", amount="1000")).json()
     buy = api.post("/retail/preview", json=dict(mode="simulation", amount="1000", side="Buy")).json()
-    for reply, total in ((sell, "0.388862"), (buy, "0.389328")):
+    # MOCK tracks no allowances: each wallet is charged its measured first approval (round 2).
+    approval = Decimal(first_approval_micro_usdt()) / US
+    for reply, total in ((sell, "0.385102"), (buy, "0.385568")):
         assert reply["status"] == "Route Found"
         assert Decimal(str(reply["total"])) == Decimal(total)
-        assert {k: v for k, v in reply["routeCosts"].items() if v} == {}
-        assert {k: v for k, v in reply["traderCosts"].items() if v} == {}
+        for costs, wallets in ((reply["routeCosts"], 2), (reply["traderCosts"], 1)):
+            assert {k: Decimal(str(v)) for k, v in costs.items() if v} == {
+                "approval": approval * wallets, "total": approval * wallets}
     # A wallet's first approval is still its own measured cost (costly scenario, unchanged).
     costly = api.post("/retail/preview", json=dict(mode="simulation", amount="1000", scenario="costly")).json()
     assert Decimal(str(costly["details"]["approvalUSDT"])) * 10**6 == first_approval_micro_usdt()
@@ -72,7 +75,7 @@ def test_fee_is_equal_capped_at_half_the_operator_cost_and_keeps_the_split(actor
     taker = terms(actors[0], True, maxServiceFee="100000")
     maker = terms(actors[1], False, 1000, maxServiceFee="100000", allowPartial=False)
     result = compare(Entry("a", taker, int(taker.fixedAmount), 1), [Entry("b", maker, 1000 * UNIT, 0)],
-                     synthetic_snapshot(), int(time.time()))
+                     synthetic_snapshot(first_approval=False), int(time.time()))
     selected = result["selected"]
     assert selected["kind"] == "DIRECT_MATCH"
     fees = [int(row["costs"]["service"]) for row in selected["savings"]]

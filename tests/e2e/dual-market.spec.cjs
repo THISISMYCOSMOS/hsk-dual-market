@@ -17,7 +17,7 @@ test("16:9 retail replay, institution envelope and execution split", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Quote preview", exact: true }).click();
   await page.getByRole("button", { name: "Auto Trade" }).click();
-  await expect(page.locator(".saving")).toHaveText("+0.38886");
+  await expect(page.locator(".saving")).toHaveText("+0.3851");
   const switcher = page.getByRole("group", { name: "Order side", exact: true });
   await switcher.getByRole("button", { name: "Buy", exact: true }).click();
   await expect(
@@ -26,7 +26,7 @@ test("16:9 retail replay, institution envelope and execution split", async ({
   await expect(page.locator(".counter span")).toHaveText("Sell");
   await switcher.getByRole("button", { name: "Sell", exact: true }).click();
   await page.getByRole("button", { name: "Auto Trade" }).click();
-  await expect(page.locator(".saving")).toHaveText("+0.38886");
+  await expect(page.locator(".saving")).toHaveText("+0.3851");
   const costs = page.getByRole("group", { name: "Route costs" });
   await expect(costs).toContainText("Service / ops 0");
   await expect(costs).toContainText("DEX swap fee included");
@@ -109,7 +109,7 @@ test("rotating demo books keep a priced estimate visible during each simulation"
   const saving = page.locator(".saving");
   const trade = page.getByRole("button", { name: "Auto Trade" });
   for (const [market, expected] of [
-    ["Retail", ["+0.38886", "+0.29158", "+0.48619", "+0.35643", "+0.64849"]],
+    ["Retail", ["+0.3851", "+0.28782", "+0.48243", "+0.35267", "+0.64473"]],
   ]) {
     await page.getByRole("button", { name: market, exact: true }).click();
     if (market === "Institutional") await selectFxSale(page);
@@ -174,7 +174,7 @@ test("retail search waits one second and displays the combined net estimate", as
   await page.getByRole("button", { name: "Auto Trade" }).click();
   await expect(page.getByRole("button", { name: "Searching…" })).toBeDisabled();
   await expect(page.getByRole("status")).toHaveText("Route Found");
-  await expect(page.locator(".saving")).toHaveText("+0.38933");
+  await expect(page.locator(".saving")).toHaveText("+0.38557");
   expect(Date.now() - start).toBeGreaterThanOrEqual(1000);
 });
 

@@ -121,8 +121,9 @@ def replay_evidence(record):
             )
         )
         # Direction per side: a seller must receive at least the DEX quote, a buyer pay at most it.
+        # A reversed table (routed worse than the DEX, negative gross) is no evidence of savings.
         improvement = routed - dex if side == "seller" else dex - routed
-        if improvement != gross or gross - approval - fee != net:
+        if gross < 0 or improvement != gross or gross - approval - fee != net:
             raise ValueError("REPLAY_EVIDENCE_MISMATCH")
         sides[side] = {
             k: Decimal(v) / US
@@ -180,9 +181,10 @@ def price_order(req: Preview):
                 savingsBasis=record["source"],
             ),
         )
-    # Costly: each wallet's measured first approval (mainnet fork, block 30,592,078) against a
-    # 1 WHSK counterorder: the fixed per-wallet cost exceeds the direct-match benefit.
-    market = synthetic_snapshot(first_approval=req.scenario == "costly")
+    # MOCK tracks no allowances, so every wallet is charged its measured first approval
+    # (mainnet fork, block 30,592,078). Costly: against a 1 WHSK counterorder that fixed
+    # per-wallet cost exceeds the direct-match benefit.
+    market = synthetic_snapshot()
     now = int(time.time())
 
     def entry(sell, n, owner, primary):

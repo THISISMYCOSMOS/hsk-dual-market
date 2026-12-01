@@ -128,6 +128,7 @@ const labels: Record<string, string> = {
   RESERVED: "Matching",
   PENDING_CONFIRMATION: "Confirming",
   CANCELLED: "Cancelled",
+  CANCEL_FAILED: "Cancel failed",
   UNFILLED: "Unfilled",
 };
 export function PreorderHistory({
