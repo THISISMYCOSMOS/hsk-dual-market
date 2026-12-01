@@ -1,0 +1,12 @@
+**
+!backend/
+!backend/app/
+!backend/app/**
+!backend/requirements.txt
+!backend/Dockerfile
+!config/
+!config/network/
+!config/network/*.json
+!shared/
+!shared/**
+**/__pycache__

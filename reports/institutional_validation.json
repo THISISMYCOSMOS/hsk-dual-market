@@ -1,0 +1,1 @@
+{"evidence":"LOCAL_SYNTHETIC","backendRegressionTests":86,"primaryLots":100,"makerLots":[50,50],"concurrentAttempts":2,"committedSettlements":1,"reference":"SIGNED_LIMIT","externalInstitutionInfrastructure":"BLOCKED","dedicatedBookSettlement":"MOCK"}

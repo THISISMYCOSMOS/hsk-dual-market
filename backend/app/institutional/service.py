@@ -1,0 +1,84 @@
+"""Dedicated institutional API. Only this process receives the book key and tenancy configuration."""
+import hashlib
+import json
+import os
+import sqlite3
+from pathlib import Path
+from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import Field
+from web3 import Web3
+from .book import Book, Mandate, Submission
+from ..schemas.orders import Hash, Model
+
+
+class Approval(Model):
+    planHash: Hash
+    expires: int = Field(gt=0)
+
+
+class Goal(Model):
+    targetMicroUSDT: int = Field(gt=0, le=10**24)
+    deadline: int = Field(gt=0, lt=2**53)
+
+
+def create_app(book=None, principals=None):
+    if book is None:
+        config = json.loads(Path(os.environ["HSK_INSTITUTION_CONFIG"]).read_text())
+        principals = config["principals"]
+        book = Book(os.environ["HSK_INSTITUTION_DB"], bytes.fromhex(Path(os.environ["HSK_INSTITUTION_KEY_FILE"]).read_text().strip()),
+                    config["scope"], config["balances"], leg_cost=config["legCost"],
+                    operator_cost=config["operatorCost"], profit=config["minimumProfit"])
+    app = FastAPI(title="HSK Private Institutions", docs_url=None, redoc_url=None)
+    def identity(authorization: str = Header("")):
+        scheme, _, token = authorization.partition(" ")
+        principal = principals.get(hashlib.sha256(token.encode()).hexdigest())
+        if scheme != "Bearer" or not token or not principal:
+            raise HTTPException(401, "AUTHENTICATION_REQUIRED")
+        return principal
+    def access(p, write=False):
+        if p["role"] not in ({"trader"} if write else {"trader", "viewer"}):
+            raise HTTPException(403, "ROLE_REQUIRED")
+        return Web3.to_checksum_address(p["owner"])
+    @app.exception_handler(RequestValidationError)
+    async def invalid_input(req, exc):
+        return JSONResponse({"detail": "INVALID_PRIVATE_REQUEST"}, 422)
+    @app.exception_handler(KeyError)
+    async def missing(req, exc):
+        return JSONResponse({"detail": "NOT_FOUND"}, 404)
+    @app.exception_handler(sqlite3.IntegrityError)
+    @app.exception_handler(ValueError)
+    async def rejected(req, exc):
+        return JSONResponse({"detail": "PRIVATE_REQUEST_REJECTED"}, 409)
+    @app.get("/", include_in_schema=False)
+    def console():
+        return FileResponse(Path(__file__).with_name("console.html"), headers={"Cache-Control": "no-store"})
+    @app.get("/health")
+    def health():
+        return {"status": "ok", "settlement": "MOCK"}
+    @app.get("/session")
+    def session(p=Depends(identity)):
+        return {"owner": access(p), "scope": book.scope, "role": p["role"]}
+    @app.post("/commitment")
+    def commitment(order: Mandate, p=Depends(identity)):
+        if access(p, True) != order.owner or order.scope != book.scope:
+            raise HTTPException(403)
+        return {"digest": "0x" + order.digest.hex()}
+    @app.post("/orders")
+    def register(data: Submission, p=Depends(identity)):
+        return book.register(access(p, True), data)
+    @app.get("/orders/{order_id}")
+    def owned(order_id: Hash, p=Depends(identity)):
+        with book.transaction() as db:
+            return book.owned(db, access(p), order_id)
+    @app.post("/orders/{order_id}/preview")
+    def preview(order_id: Hash, p=Depends(identity)):
+        return book.match(access(p), order_id)
+    @app.post("/orders/{order_id}/settle")
+    def settle(order_id: Hash, data: Approval, p=Depends(identity)):
+        return book.match(access(p, True), order_id, data)
+    @app.post("/goals/preview")
+    def goal(data: Goal, p=Depends(identity)):
+        return book.goal(access(p), data.targetMicroUSDT, data.deadline)
+    return app

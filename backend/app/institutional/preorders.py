@@ -11,6 +11,7 @@ import time
 from decimal import Decimal
 from pathlib import Path
 
+from .book import encode, decode
 from nacl.public import PrivateKey
 from nacl.secret import SecretBox
 from sqlalchemy import select
@@ -59,11 +60,11 @@ class Preorders:
         return self.box
 
     def pack(self, data):
-        return base64.b64encode(
-            self.cipher().encrypt(json.dumps(data).encode())
-        ).decode()
+        return "g1." + base64.b64encode(encode(bytes(self.cipher()), "private-demo-v1", data)).decode()
 
     def unpack(self, data):
+        if data.startswith("g1."):
+            return decode(bytes(self.cipher()), "private-demo-v1", base64.b64decode(data[3:]))
         return json.loads(self.cipher().decrypt(base64.b64decode(data)))
 
     @staticmethod

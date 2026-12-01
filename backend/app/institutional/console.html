@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HSK 기관 거래</title>
+<style>body{font:16px system-ui;color:#182b30;background:#f4f7f5;max-width:54rem;margin:3rem auto;padding:0 1rem}section{border-top:1px solid #9bafa9;padding:1rem 0}label{display:inline-grid;gap:.35rem;margin:.35rem}input,select,button{font:inherit;padding:.5rem}button{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}h1,h2{font-weight:600}</style>
+<h1>기관 비공개 거래</h1><p>서명한 가격 한도를 기준으로 개선액을 계산합니다. 정산은 기관 전용 모의 원장에 기록됩니다.</p>
+<label>접근 토큰<input type="password" id="token" autocomplete="off"></label>
+<section><h2>주문 등록</h2><form id="form">
+<label>자산<select name="asset"><option>WHSK</option><option>WETH</option><option>WBTC</option></select></label><label>방향<select name="side"><option>SELL</option><option>BUY</option></select></label>
+<label>수량 (lot)<input name="lots" type="number" min="1" required></label><label>lot당 한도 (micro-USDT)<input name="limitMicroUSDTPerLot" type="number" min="1" required></label>
+<label>최대 총비용<input name="maxCost" type="number" min="0" value="0"></label><label>최대 서비스 수수료<input name="maxFee" type="number" min="0" value="0"></label><label>최소 개선액<input name="minimumImprovement" type="number" min="1" value="1"></label>
+<label>최소 보유 lot<input name="minimumRemainingLots" type="number" min="0" value="0"></label><label>승인된 상대 주소 (쉼표 구분)<input name="peers" required></label>
+<label>정산 계정<input name="account" required></label><label>만료 일시<input type="datetime-local" name="expiry" required></label><label>부분 체결<input name="partial" type="checkbox"></label><button>지갑 서명 후 등록</button></form></section>
+<section><h2>내 주문</h2><label>주문 ID<input id="orderId"></label><button data-action="view">조회</button><button data-action="preview">체결 예상</button><button data-action="settle">모의 정산</button><button data-action="agent">AI 검토</button></section>
+<section><h2>자금 확보 계획</h2><label>목표 잔액 (micro-USDT)<input type="number" id="target" min="1"></label><label>마감 일시<input type="datetime-local" id="deadline"></label><button data-action="goal">계획 계산</button></section><pre aria-live="polite" id="output"></pre>
+<script>
+let approval;
+const el=id=>document.getElementById(id);
+async function api(path,body){const r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+el('token').value,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error('요청 거부 ('+r.status+')');return r.json()}
+const random=()=>'0x'+Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
+async function show(fn){try{el('output').textContent=JSON.stringify(await fn(),null,2)}catch(e){el('output').textContent=e.message}}
+el('form').onsubmit=e=>{e.preventDefault();show(async()=>{const f=new FormData(e.target),s=await api('/session'),[address]=await window.ethereum.request({method:'eth_requestAccounts'});if(address.toLowerCase()!==s.owner.toLowerCase())throw Error('등록된 서명 계정을 선택하세요');
+const order={scope:s.scope,owner:s.owner,account:f.get('account'),asset:f.get('asset'),side:f.get('side'),approvedPeers:f.get('peers').split(',').map(x=>x.trim()),expiry:Date.parse(f.get('expiry'))/1000,partial:f.has('partial'),settlement:'MOCK',benchmark:'SIGNED_LIMIT',nonce:random(),salt:random()};
+for(const k of ['lots','limitMicroUSDTPerLot','maxCost','maxFee','minimumImprovement','minimumRemainingLots']){order[k]=Number(f.get(k));if(!Number.isSafeInteger(order[k]))throw Error('정수 범위를 확인하세요')}
+const {digest}=await api('/commitment',order),signature=await window.ethereum.request({method:'personal_sign',params:[digest,address]});const result=await api('/orders',{order,signature});el('orderId').value=result.orderId;return result})};
+document.querySelectorAll('[data-action]').forEach(button=>button.onclick=()=>show(()=>{const a=button.dataset.action,id=el('orderId').value.trim(),path='/orders/'+encodeURIComponent(id);
+if(a==='goal')return api('/goals/preview',{targetMicroUSDT:Number(el('target').value),deadline:Date.parse(el('deadline').value)/1000});
+if(a==='agent')return api('/agent/review',{orderId:id,intent:'review'});
+if(a==='preview')return api(path+'/preview',{}).then(result=>{approval={planHash:result.planHash,expires:result.expires};return result});
+if(a==='settle'&&!approval)throw Error('먼저 체결 예상을 확인하세요');
+return a==='view'?api(path):api(path+'/settle',approval)}));
+</script></html>
