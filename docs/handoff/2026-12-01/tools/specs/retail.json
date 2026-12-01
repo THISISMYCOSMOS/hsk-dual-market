@@ -1,0 +1,38 @@
+{
+  "task": "retail fixes (testnet extension, C-2, C-3, C-4, on-chain cancel)",
+  "base": "dff0680",
+  "allowed": [
+    "backend/app/economics/*",
+    "backend/app/execution/*",
+    "backend/app/optimizer/*",
+    "backend/app/quote_engine/*",
+    "backend/app/orderbook/*",
+    "backend/app/schemas/orders.py",
+    "backend/app/api/retail.py",
+    "backend/app/api/main.py",
+    "backend/fixtures/*",
+    "backend/tests/*",
+    "contracts/script/*",
+    "contracts/src/Settlement.sol",
+    "contracts/src/QuotedRetailSettlement.sol",
+    "contracts/src/OrderValidation.sol",
+    "contracts/src/Market.sol",
+    "contracts/test/Settlement.t.sol",
+    "contracts/test/Quoted*",
+    "shared/networks/settlement.json",
+    "scripts/demo/agent_trace.py",
+    "scripts/demo/compare_retail_policy.py",
+    "scripts/integration/*",
+    "frontend/public/evidence/*",
+    "reports/dual-market/*",
+    "docs/dual-market/*",
+    "Makefile"
+  ],
+  "acceptance": [
+    {"cmd": ".runtime/venv/bin/python -m pytest -q backend/tests/test_onchain_cancel.py backend/tests/test_measured_costs.py backend/tests/test_optimizer.py",
+     "files": ["backend/tests/test_onchain_cancel.py", "backend/tests/test_measured_costs.py", "backend/tests/test_optimizer.py", "backend/fixtures/retail-measured-costs.json"]},
+    {"cmd": "forge test --root contracts --match-contract Settlement",
+     "files": ["contracts/test/Settlement.t.sol"]}
+  ],
+  "suite": "make test"
+}

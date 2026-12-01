@@ -1,0 +1,23 @@
+{
+  "task": "retail fixes round 2",
+  "base": "a515254",
+  "allowed": [
+    "backend/app/orderbook/*",
+    "backend/app/execution/fork.py",
+    "backend/app/agent/worker.py",
+    "backend/app/api/main.py",
+    "backend/app/api/retail.py",
+    "backend/app/quote_engine/*",
+    "backend/app/economics/*",
+    "backend/tests/*",
+    "tests/e2e/dual-market.spec.cjs",
+    "scripts/demo/record.cjs",
+    "docs/dual-market/*",
+    "frontend/src/Preorders.tsx"
+  ],
+  "acceptance": [
+    {"cmd": ".runtime/venv/bin/python -m pytest -q backend/tests/test_review_fixes_retail2.py",
+     "files": ["backend/tests/test_review_fixes_retail2.py"]}
+  ],
+  "suite": "make test"
+}

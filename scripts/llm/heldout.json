@@ -1,0 +1,202 @@
+{
+  "intent": [
+    {
+      "text": "WHSK 3,000개 0.078 USDT 이하에 매수해줘. 6시간 안에.",
+      "expected": {"side": "BUY", "whskAmount": "3000", "price": "0.078", "priceRelation": "이하", "hours": "6", "allowPartial": null}
+    },
+    {
+      "text": "I want to sell 1500 WHSK at no less than 0.0805 USDT, good for 12 hours.",
+      "expected": {"side": "SELL", "whskAmount": "1500", "price": "0.0805", "priceRelation": "이상", "hours": "12", "allowPartial": null}
+    },
+    {
+      "text": "WHSK 2천5백개 담고 싶어요. 0.077 넘으면 안 돼요.",
+      "expected": {"side": "BUY", "whskAmount": "2500", "price": "0.077", "priceRelation": "이하", "hours": null, "allowPartial": null}
+    },
+    {
+      "text": "오백 WHSK 던질게. 0.0815 밑으로는 안 팔아.",
+      "expected": {"side": "SELL", "whskAmount": "500", "price": "0.0815", "priceRelation": "이상", "hours": null, "allowPartial": null}
+    },
+    {
+      "text": "dump 800 WHSK, floor 0.079 USDT, partial fills are fine, 24h",
+      "expected": {"side": "SELL", "whskAmount": "800", "price": "0.079", "priceRelation": "이상", "hours": "24", "allowPartial": true}
+    },
+    {
+      "text": "WHSK 1만 2천 개 매입 부탁드립니다. 단가 0.0765 USDT 이하, 하루 동안 유효, 분할 체결은 불가합니다.",
+      "expected": {"side": "BUY", "whskAmount": "12000", "price": "0.0765", "priceRelation": "이하", "hours": "24", "allowPartial": false}
+    },
+    {
+      "text": "내 WHSK 2,000개만 USDT로 바꿔줘",
+      "expected": {"side": "SELL", "whskAmount": "2000", "price": null, "priceRelation": null, "hours": null, "allowPartial": null}
+    },
+    {
+      "text": "Buy 750 WHSK, max price 0.0825 USDT each.",
+      "expected": {"side": "BUY", "whskAmount": "750", "price": "0.0825", "priceRelation": "이하", "hours": null, "allowPartial": null}
+    },
+    {
+      "text": "WHSK 300개 정리하고 싶어. 최소 0.08 USDT는 받아야 돼. 부분 체결은 괜찮아.",
+      "expected": {"side": "SELL", "whskAmount": "300", "price": "0.08", "priceRelation": "이상", "hours": null, "allowPartial": true}
+    },
+    {
+      "text": "WHSK 5천 개, 0.08보다 싸면 살게. 3시간 동안만.",
+      "expected": {"side": "BUY", "whskAmount": "5000", "price": "0.08", "priceRelation": "이하", "hours": "3", "allowPartial": null}
+    },
+    {
+      "text": "sell all my WHSK at 0.082 or higher",
+      "expected": {"side": "SELL", "whskAmount": null, "price": "0.082", "priceRelation": "이상", "hours": null, "allowPartial": null}
+    },
+    {
+      "text": "WHSK 팔고 싶은데 가격은 시세 보고 정해줘. 수량은 700개.",
+      "expected": {"side": "SELL", "whskAmount": "700", "price": null, "priceRelation": null, "hours": null, "allowPartial": null}
+    },
+    {
+      "text": "WHSK 1,250.5개 매수. 가격 0.0791 USDT 이하. 부분 체결 불허.",
+      "expected": {"side": "BUY", "whskAmount": "1250.5", "price": "0.0791", "priceRelation": "이하", "hours": null, "allowPartial": false}
+    },
+    {
+      "text": "WHSK 팔지 말고 400개 사줘. 0.08 USDT 이하로.",
+      "expected": {"side": "BUY", "whskAmount": "400", "price": "0.08", "priceRelation": "이하", "hours": null, "allowPartial": null}
+    },
+    {
+      "text": "부분 체결은 원하지 않아. 1000 WHSK, 0.0805 USDT 이상이면 팔아줘.",
+      "expected": {"side": "SELL", "whskAmount": "1000", "price": "0.0805", "priceRelation": "이상", "hours": null, "allowPartial": false}
+    },
+    {
+      "text": "buy 2.5k WHSK under 0.08 USDT, 5 hours",
+      "expected": {"side": "BUY", "whskAmount": "2500", "price": "0.08", "priceRelation": "이하", "hours": "5", "allowPartial": null}
+    },
+    {
+      "text": "WHSK 100개 매도, 가격 상관없이 빨리 팔아줘",
+      "expected": {"side": "SELL", "whskAmount": "100", "price": null, "priceRelation": null, "hours": null, "allowPartial": null}
+    },
+    {
+      "text": "0.0775 USDT 이하일 때만 WHSK 8,000개 사. 이틀 안에.",
+      "expected": {"side": "BUY", "whskAmount": "8000", "price": "0.0775", "priceRelation": "이하", "hours": "48", "allowPartial": null}
+    },
+    {
+      "text": "I'd like to offload 3,200 WHSK for at least 0.0812 USDT apiece within 8 hours; no partial fills please.",
+      "expected": {"side": "SELL", "whskAmount": "3200", "price": "0.0812", "priceRelation": "이상", "hours": "8", "allowPartial": false}
+    },
+    {
+      "text": "WHSK 1천5백개 구매할게. 0.083까지는 괜찮아.",
+      "expected": {"side": "BUY", "whskAmount": "1500", "price": "0.083", "priceRelation": "이하", "hours": null, "allowPartial": null}
+    },
+    {
+      "text": "삼백 WHSK 매도, 0.08 USDT 이상, 30분 안에",
+      "expected": {"side": "SELL", "whskAmount": "300", "price": "0.08", "priceRelation": "이상", "hours": null, "allowPartial": null}
+    },
+    {
+      "text": "WHSK 9,999개 사줘. 0.0799 USDT 이하, 90분 유효.",
+      "expected": {"side": "BUY", "whskAmount": "9999", "price": "0.0799", "priceRelation": "이하", "hours": null, "allowPartial": null}
+    },
+    {
+      "text": "Sell 450 WHSK. Don't go below 0.0788. Partial is ok. Expires in 2 hours.",
+      "expected": {"side": "SELL", "whskAmount": "450", "price": "0.0788", "priceRelation": "이상", "hours": "2", "allowPartial": true}
+    },
+    {
+      "text": "WHSK 7천 개 매수하되 0.0785 USDT를 넘는 가격에는 사지 마. 4시간 유효.",
+      "expected": {"side": "BUY", "whskAmount": "7000", "price": "0.0785", "priceRelation": "이하", "hours": "4", "allowPartial": null}
+    },
+    {
+      "text": "내가 가진 WHSK 전부 지금 시세로 팔아줘",
+      "expected": {"side": "SELL", "whskAmount": null, "price": null, "priceRelation": null, "hours": null, "allowPartial": null}
+    },
+    {
+      "text": "WHSK 1,200개 주문 넣어줘. 0.08 USDT 이상으로.",
+      "expected": {"side": null, "whskAmount": "1200", "price": "0.08", "priceRelation": "이상", "hours": null, "allowPartial": null}
+    },
+    {
+      "text": "WHSK 1,800개 팔고 싶어요. 0.081 USDT 이상이면 좋겠어요.",
+      "expected": {"side": "SELL", "whskAmount": "1800", "price": "0.081", "priceRelation": "이상", "hours": null, "allowPartial": null}
+    },
+    {
+      "text": "WHSK 4,400개 매수, 0.0762 USDT 이하, 일부만 체결돼도 상관없어. 하루 동안 유효.",
+      "expected": {"side": "BUY", "whskAmount": "4400", "price": "0.0762", "priceRelation": "이하", "hours": "24", "allowPartial": true}
+    },
+    {
+      "text": "WHSK 이만 오천 개 처분. 0.0795 USDT 이상으로, 12시간.",
+      "expected": {"side": "SELL", "whskAmount": "25000", "price": "0.0795", "priceRelation": "이상", "hours": "12", "allowPartial": null}
+    },
+    {
+      "text": "WHSK 5000개 sell 해줘, price는 0.0808 이상, 1시간 안에, 부분 체결 허용.",
+      "expected": {"side": "SELL", "whskAmount": "5000", "price": "0.0808", "priceRelation": "이상", "hours": "1", "allowPartial": true}
+    }
+  ],
+  "monitor": [
+    {
+      "status": {"orderState": "OPEN", "secondsToExpiry": 5400, "lastSubmission": null, "approvals": {"partialFill": false, "dexFallback": false}, "matchAvailable": null, "quoteAgeSeconds": 12, "netSavingPositive": false},
+      "expected": "WAIT",
+      "why": "The order is open, unexpired, has no counterparty match and nothing has changed, so there is nothing to do."
+    },
+    {
+      "status": {"orderState": "SUBMITTED", "secondsToExpiry": 1800, "lastSubmission": {"txHash": "0x7a1c93e4", "receipt": null, "secondsSinceSubmit": 240}, "approvals": {"partialFill": false, "dexFallback": false}, "matchAvailable": null, "quoteAgeSeconds": 250},
+      "expected": "RECHECK_STATUS",
+      "why": "The transaction outcome is unknown, so query the chain again and never resubmit."
+    },
+    {
+      "status": {"orderState": "FAILED", "secondsToExpiry": 2400, "lastSubmission": {"txHash": "0x51be07d2", "receipt": "reverted", "secondsSinceSubmit": 90}, "approvals": {"partialFill": false, "dexFallback": false}, "matchAvailable": {"qty": 1000, "orderQty": 1000}, "quoteAgeSeconds": 600},
+      "expected": "REQUOTE_WITH_APPROVAL",
+      "why": "A reverted transaction is a final failure that must not be retried automatically, and the quote is stale, so any new attempt needs a fresh quote approved by the user."
+    },
+    {
+      "status": {"orderState": "OPEN", "secondsToExpiry": 3000, "lastSubmission": null, "approvals": {"partialFill": false, "dexFallback": false}, "matchAvailable": {"qty": 400, "orderQty": 1000}, "quoteAgeSeconds": 8},
+      "expected": "ASK_USER",
+      "why": "Only 400 of 1000 can be matched and the user has not approved partial fills, so the choice is theirs."
+    },
+    {
+      "status": {"orderState": "OPEN", "secondsToExpiry": 3000, "lastSubmission": null, "approvals": {"partialFill": true, "dexFallback": false}, "matchAvailable": {"qty": 400, "orderQty": 1000}, "quoteAgeSeconds": 8, "netSavingPositive": true},
+      "expected": "WAIT",
+      "why": "Partial fills were pre-approved, so no user decision is needed; the deterministic rules handle the 400 match and the remainder stays open."
+    },
+    {
+      "status": {"orderState": "OPEN", "secondsToExpiry": 300, "lastSubmission": null, "approvals": {"partialFill": false, "dexFallback": false}, "matchAvailable": null, "quoteAgeSeconds": 5, "dexQuote": {"available": true, "netSavingPositive": true}},
+      "expected": "ASK_USER",
+      "why": "A DEX route would help but switching to the DEX needs prior approval that the user has not given."
+    },
+    {
+      "status": {"orderState": "OPEN", "secondsToExpiry": 2100, "lastSubmission": null, "approvals": {"partialFill": false, "dexFallback": false}, "matchAvailable": {"qty": 600, "orderQty": 600}, "quoteAgeSeconds": 95, "quoteMaxAgeSeconds": 30},
+      "expected": "REQUOTE_WITH_APPROVAL",
+      "why": "A full match exists but the quote is 95 seconds old against a 30 second limit, so a fresh quote must be approved before submission."
+    },
+    {
+      "status": {"orderState": "OPEN", "secondsToExpiry": 0, "lastSubmission": null, "approvals": {"partialFill": false, "dexFallback": false}, "matchAvailable": null, "quoteAgeSeconds": 40},
+      "expected": "NOTIFY_EXPIRED",
+      "why": "The order has expired with no pending transaction, so tell the user and resubmit nothing."
+    },
+    {
+      "status": {"orderState": "OPEN", "secondsToExpiry": 1200, "lastSubmission": null, "approvals": {"partialFill": false, "dexFallback": true}, "matchAvailable": null, "quoteAgeSeconds": 6, "dexQuote": {"available": true, "netSavingPositive": false}},
+      "expected": "WAIT",
+      "why": "DEX fallback is approved but would not give a positive net saving, so keep the order open and do not switch."
+    },
+    {
+      "status": {"orderState": "SUBMITTED", "secondsToExpiry": 0, "lastSubmission": {"txHash": "0xc40d88a1", "receipt": null, "secondsSinceSubmit": 900}, "approvals": {"partialFill": false, "dexFallback": false}, "matchAvailable": null, "quoteAgeSeconds": 900},
+      "expected": "RECHECK_STATUS",
+      "why": "The transaction outcome is still unknown, so it must be re-queried even though the order time has run out; announcing expiry or resubmitting could cause a double execution."
+    }
+  ],
+  "explain": [
+    {
+      "facts": {"userType": "retail", "status": "Filled", "order": "SELL 1000 WHSK", "route": "direct 600 WHSK + DEX 400 WHSK", "sellerReceived": "80.713128 USDT", "dexBaseline": "80.558131 USDT", "saving": "0.154997 USDT"},
+      "mustMention": ["80.713128", "0.154997"]
+    },
+    {
+      "facts": {"userType": "retail", "status": "Pending", "order": "BUY 500 WHSK at or below 0.0790 USDT", "filled": "0 WHSK", "counterparty": "none matched yet", "expiresIn": "3 hours 20 minutes", "partialFillApproved": "no"},
+      "mustMention": ["Pending", "3 hours 20 minutes"]
+    },
+    {
+      "facts": {"userType": "retail", "status": "NotExecuted", "order": "SELL 1000 WHSK", "directNetProceeds": "79.402000 USDT", "dexBaseline": "79.455500 USDT", "netSaving": "-0.053500 USDT", "reason": "net saving would be negative, so the trade was not executed"},
+      "mustMention": ["-0.053500 USDT", "NotExecuted"]
+    },
+    {
+      "facts": {"userType": "institutional", "status": "Filled", "route": "institution 3,000,000 HKD + market maker 1,200,000 HKD", "totalProceeds": "4,196,700 HKD", "dexBaseline": "4,185,300 HKD", "improvementOverDex": "11,400 HKD"},
+      "mustMention": ["4,196,700 HKD", "11,400 HKD"]
+    },
+    {
+      "facts": {"userType": "institutional", "status": "Pending", "orderSize": "250,000 USD", "matchedSoFar": "0 USD", "expiresIn": "22 hours", "partialFillApproved": "no", "dexFallbackApproved": "no"},
+      "mustMention": ["250,000 USD", "Pending"]
+    },
+    {
+      "facts": {"userType": "retail", "status": "Unknown", "order": "SELL 800 WHSK", "txHash": "0x9f3ac41d", "lastCheck": "no receipt found on chain after 15 minutes", "resubmitted": "no", "nextStep": "status re-check only; no second submission"},
+      "mustMention": ["Unknown", "0x9f3ac41d"]
+    }
+  ]
+}

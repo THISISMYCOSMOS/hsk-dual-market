@@ -1,0 +1,24 @@
+{
+  "task": "retail review fixes (F1-F5)",
+  "base": "65b1978",
+  "allowed": [
+    "backend/app/quote_engine/*",
+    "backend/app/economics/*",
+    "backend/app/execution/*",
+    "backend/app/orderbook/*",
+    "backend/app/api/retail.py",
+    "backend/app/api/main.py",
+    "backend/app/agent/worker.py",
+    "backend/app/schemas/orders.py",
+    "backend/tests/*",
+    "tests/e2e/dual-market.spec.cjs",
+    "scripts/demo/record.cjs",
+    "shared/networks/settlement.json",
+    "docs/dual-market/*"
+  ],
+  "acceptance": [
+    {"cmd": ".runtime/venv/bin/python -m pytest -q backend/tests/test_review_fixes_retail.py",
+     "files": ["backend/tests/test_review_fixes_retail.py"]}
+  ],
+  "suite": "make test"
+}

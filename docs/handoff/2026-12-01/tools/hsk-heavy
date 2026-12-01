@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Usage: hsk-heavy <command...>
+# Runs one heavy job at a time. While waiting it says who holds the lock; gives up after
+# HSK_HEAVY_WAIT seconds (default 1800) with exit 75 instead of waiting silently forever.
+LOCK=~/.hsk-heavy.lock
+OWNER=~/.hsk-heavy.owner
+WAIT=${HSK_HEAVY_WAIT:-1800}
+exec 9>"$LOCK"
+if ! flock -n 9; then
+  echo "[hsk-heavy] waiting (max ${WAIT}s) for lock held by: $(cat "$OWNER" 2>/dev/null || echo unknown)" >&2
+  if ! flock -w "$WAIT" 9; then
+    echo "[hsk-heavy] gave up after ${WAIT}s; holder: $(cat "$OWNER" 2>/dev/null || echo unknown)" >&2
+    exit 75
+  fi
+fi
+echo "pid $$ since $(date +%T): $*" > "$OWNER"
+"$@"
+rc=$?
+: > "$OWNER"
+exit $rc

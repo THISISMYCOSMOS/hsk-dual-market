@@ -1,0 +1,27 @@
+{
+  "task": "LLM agent roles (B-1) with token-saving design",
+  "base": "dff0680",
+  "allowed": [
+    "backend/app/agent/*",
+    "backend/app/api/main.py",
+    "backend/tests/test_agent_*.py",
+    "frontend/src/IntentAssist.tsx",
+    "frontend/src/AgentNote.tsx",
+    "frontend/src/Preorders.tsx",
+    "frontend/src/engine.ts",
+    "frontend/src/dual.css",
+    "tests/e2e/agent-assist.spec.cjs",
+    "scripts/llm/*",
+    "Makefile",
+    "docs/dual-market/LLM.md",
+    "reports/dual-market/llm-comparison.*",
+    ".env.example"
+  ],
+  "acceptance": [
+    {"cmd": ".runtime/venv/bin/python -m pytest -q backend/tests/test_agent_llm.py",
+     "files": ["backend/tests/test_agent_llm.py", "scripts/llm/heldout.json"]},
+    {"cmd": "cd frontend && npx playwright test agent-assist",
+     "files": ["tests/e2e/agent-assist.spec.cjs"]}
+  ],
+  "suite": "make test"
+}

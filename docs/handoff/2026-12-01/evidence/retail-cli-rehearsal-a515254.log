@@ -1,0 +1,18 @@
+== A: test USDT + WHSK/tUSDT pool
+usdt 0x8eDA9BDfC85B4B599F3d8ac262b417Dc07Ca824a pool 0x2D21a9f48d2feF3247E77D40ccaE14C562f97235
+== B: QuotedRetailSettlement
+settlement 0x917ec540EeD5F0D398F1e610fC82351A9D392523 codeHash 0x58c5618da7f2cc734e9d35b7df7dea78601042267a15adabcdb30be508f3c22e
+wrap 0x4dee43298cc9c0d123606c336a617a500c497f1590139143068660c6ad842676 approvals 0x8ed798478155a677530a5609180e0e8234a658406c52ae748cf724efa90bf31c 0x18c75c8b9d009ab99a3ab854eb3f467ae0d6e084d032c87edf5ef2022f4b786b
+== C: sign and preview (no transaction)
+auth written; expires 1796088620
+Route Found HYBRID_MATCH gasEstimate 1190377
+== D: submit (operator)
+Warning: Password input may be echoed.
+Operator keystore password: 
+{"status": "Confirmed", "txHash": "0x07bd0408c0de4d1af4670e9310897f13d6d37f399279be406109d8fd8e083424", "block": 36449191, "receiptStatus": 1, "gasUsed": 1059276, "l2GasWei": "3177828000000000", "fills": {"0x0090748fe63598cdb4cc89ae915d9fef70b7c8be6692cb50d37112f0e865669a": {"spent": "30000000000000000", "received": "2250", "feeUSDT": "0", "cumulativeWHSK": "30000000000000000", "benchmarkUSDT": "1605"}, "0xc12279cf34d3e2407af245565c2fc04379a1433b501e8181998b11e2280d168d": {"spent": "1447", "received": "18000000000000000", "feeUSDT": "0", "cumulativeWHSK": "18000000000000000", "benchmarkUSDT": "2092"}}, "realizedSavings": null, "tokenOrder": ["WHSK", "USDT"], "blockBalancesBefore": [[30000000000000000, 0], [0, 1000000]], "blockBalancesAfter": [[0, 2250], [18000000000000000, 998553]]}
+== fork balances after
+0xD15092afaEdC224c4EE2ADA548bA595702a65309 0.034794614242298921
+0x1B0911f05562a9089C37EAd8d6316E98CC73E50f 0.096822172000000000
+0xBFFdb7C17Bd81E1E7A106262b4e5801010d0ed51 0.069976900031296419
+0xbC6ac7659bB9dDB979DceC73B0743da4C5a463A3 0.099991198416284754
+exit=0

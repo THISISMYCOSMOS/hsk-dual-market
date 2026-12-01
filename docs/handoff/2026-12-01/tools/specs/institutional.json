@@ -1,0 +1,27 @@
+{
+  "task": "institutional fixes (C-1, C-5, B-2, review #8) - retroactive gate run",
+  "base": "dff0680",
+  "allowed": [
+    "backend/app/institutional/*",
+    "backend/tests/*",
+    "scripts/demo/institution.py",
+    "scripts/demo/agent_trace.py",
+    "contracts/src/InstitutionalSettlement.sol",
+    "contracts/test/Institutional*",
+    "frontend/src/privateOrder.ts",
+    "frontend/src/DualMarket.tsx",
+    "frontend/src/Preorders.tsx",
+    "frontend/src/dual.css",
+    "tests/e2e/*",
+    "Makefile",
+    "reports/dual-market/*",
+    "docs/dual-market/*"
+  ],
+  "acceptance": [
+    {"cmd": "forge test --root contracts --match-contract InstitutionalSettlement",
+     "files": ["contracts/test/InstitutionalSettlement.t.sol", "contracts/test/InstitutionalDemo.sol"]},
+    {"cmd": ".runtime/venv/bin/python -m pytest -q backend/tests/test_private_market.py",
+     "files": ["backend/tests/test_private_market.py"]}
+  ],
+  "suite": "make test"
+}

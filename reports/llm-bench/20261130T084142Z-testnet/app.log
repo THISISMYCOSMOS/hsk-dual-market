@@ -1,0 +1,9 @@
+HSK Testnet · http://127.0.0.1:5193 · one-shot execution code WqYOo4IqcfnjFMhlwGSj_rSWTKTXvVdL
+INFO:     Started server process [1316]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:5193 (Press CTRL+C to quit)
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1316]

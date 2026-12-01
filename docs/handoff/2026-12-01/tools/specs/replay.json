@@ -1,0 +1,39 @@
+{
+  "task": "retail presentation numbers from one evidence run (C-4 follow-up, interpretation 11)",
+  "base": "dff0680",
+  "allowed": [
+    "backend/app/economics/*",
+    "backend/app/execution/*",
+    "backend/app/optimizer/*",
+    "backend/app/quote_engine/*",
+    "backend/app/orderbook/*",
+    "backend/app/schemas/orders.py",
+    "backend/app/api/retail.py",
+    "backend/app/api/main.py",
+    "backend/fixtures/*",
+    "backend/tests/*",
+    "contracts/script/*",
+    "contracts/src/Settlement.sol",
+    "contracts/src/QuotedRetailSettlement.sol",
+    "contracts/src/OrderValidation.sol",
+    "contracts/src/Market.sol",
+    "contracts/test/Settlement.t.sol",
+    "contracts/test/Quoted*",
+    "shared/networks/settlement.json",
+    "scripts/demo/agent_trace.py",
+    "scripts/demo/compare_retail_policy.py",
+    "scripts/integration/*",
+    "frontend/public/evidence/*",
+    "frontend/src/DualMarket.tsx",
+    "reports/dual-market/*",
+    "docs/dual-market/*",
+    "tests/e2e/*",
+    "scripts/demo/record.cjs",
+    "Makefile"
+  ],
+  "acceptance": [
+    {"cmd": ".runtime/venv/bin/python -m pytest -q backend/tests/test_replay_numbers.py",
+     "files": ["backend/tests/test_replay_numbers.py"]}
+  ],
+  "suite": "make test"
+}

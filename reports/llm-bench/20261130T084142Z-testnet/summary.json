@@ -1,0 +1,121 @@
+{
+  "app": "http://127.0.0.1:5193",
+  "network": "HSK Testnet",
+  "llmRuntime": "llama.cpp b12857 CPU (WSL)",
+  "model": "qwen2.5-3b-instruct-q4_k_m",
+  "phases": {
+    "A": {
+      "totalMs": {
+        "n": 132,
+        "errors": 0,
+        "p50": 240.38684368133545,
+        "p95": 276.79266929626465,
+        "max": 1374.85671043396
+      },
+      "routeMs": {
+        "n": 132,
+        "errors": 0,
+        "p50": 203.43422889709473,
+        "p95": 229.02508974075317,
+        "max": 1337.4311923980713
+      },
+      "wslAvailMBmin": 1074,
+      "wslSwapMBmax": 0
+    },
+    "B": {
+      "totalMs": {
+        "n": 250,
+        "errors": 0,
+        "p50": 258.97276401519775,
+        "p95": 315.56942462921137,
+        "max": 1375.432014465332
+      },
+      "routeMs": {
+        "n": 250,
+        "errors": 0,
+        "p50": 230.5734157562256,
+        "p95": 278.4709930419921,
+        "max": 1344.7377681732178
+      },
+      "wslAvailMBmin": 1024,
+      "wslSwapMBmax": 0
+    },
+    "C": {
+      "totalMs": {
+        "n": 130,
+        "errors": 0,
+        "p50": 238.13235759735107,
+        "p95": 276.0077714920044,
+        "max": 343.2886600494385
+      },
+      "routeMs": {
+        "n": 130,
+        "errors": 0,
+        "p50": 203.06718349456787,
+        "p95": 233.06773900985718,
+        "max": 309.4325065612793
+      },
+      "wslAvailMBmin": 1039,
+      "wslSwapMBmax": 0
+    }
+  },
+  "llm": {
+    "intent": {
+      "n": 22,
+      "errors": 0,
+      "p50": 3856.577157974243,
+      "p95": 6618.961584568023,
+      "max": 7447.452783584595,
+      "tokPerS": 16.06828610526526,
+      "schemaValid": 22
+    },
+    "explain": {
+      "n": 9,
+      "errors": 0,
+      "p50": 1371.5519905090332,
+      "p95": 7632.539224624632,
+      "max": 9044.519186019897,
+      "tokPerS": 16.13391456400785,
+      "schemaValid": 0
+    }
+  },
+  "outliers": {
+    "thresholdMs": 553.5853385925293,
+    "withLlmInFlight": 2,
+    "withoutLlm": 2,
+    "samples": [
+      {
+        "phase": "A",
+        "ms": 1229,
+        "secondsFromStart": 3.6,
+        "llmInFlight": false
+      },
+      {
+        "phase": "A",
+        "ms": 1375,
+        "secondsFromStart": 37.1,
+        "llmInFlight": false
+      },
+      {
+        "phase": "B",
+        "ms": 1234,
+        "secondsFromStart": 70.7,
+        "llmInFlight": true
+      },
+      {
+        "phase": "B",
+        "ms": 1375,
+        "secondsFromStart": 104.4,
+        "llmInFlight": true
+      }
+    ]
+  },
+  "checks": {
+    "noProbeErrors": true,
+    "noLlmErrors": true,
+    "p50WithinX1.2": true,
+    "p95WithinX1.2": true,
+    "intentP95Under8s": true
+  },
+  "verdict": "PASS"
+}

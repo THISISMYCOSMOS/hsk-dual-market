@@ -1,0 +1,22 @@
+{
+  "verdict": "PASS",
+  "checks": {
+    "scope": true,
+    "noTestsRemovedOrSkipped": true,
+    "noSecrets": true,
+    "failsBeforePassesAfter": true,
+    "fullSuite": true
+  },
+  "outsideAllowed": [],
+  "removedTests": [],
+  "skipOrOnlyAdded": [],
+  "acceptance": [
+    {
+      "cmd": ".runtime/venv/bin/python -m pytest -q backend/tests/test_review_fixes_retail.py",
+      "baseExit": 1,
+      "newExit": 0
+    }
+  ],
+  "report": "/home/parks/hsk-tools/specs/retail-fixes2.report.json"
+}
+exit=0

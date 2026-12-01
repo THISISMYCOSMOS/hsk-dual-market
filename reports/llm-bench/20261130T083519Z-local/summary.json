@@ -1,0 +1,90 @@
+{
+  "app": "http://127.0.0.1:5193",
+  "network": "Local EVM",
+  "llmRuntime": "llama.cpp b12857 CPU (WSL)",
+  "model": "qwen2.5-3b-instruct-q4_k_m",
+  "phases": {
+    "A": {
+      "totalMs": {
+        "n": 34,
+        "errors": 0,
+        "p50": 239.19570446014404,
+        "p95": 271.34947776794434,
+        "max": 282.13953971862793
+      },
+      "routeMs": {
+        "n": 34,
+        "errors": 0,
+        "p50": 205.45876026153564,
+        "p95": 234.9766969680786,
+        "max": 243.06321144104004
+      },
+      "wslAvailMBmin": 1121,
+      "wslSwapMBmax": 0
+    },
+    "B": {
+      "totalMs": {
+        "n": 64,
+        "errors": 0,
+        "p50": 252.9592514038086,
+        "p95": 288.5416150093078,
+        "max": 1464.4598960876465
+      },
+      "routeMs": {
+        "n": 64,
+        "errors": 0,
+        "p50": 225.54683685302734,
+        "p95": 264.13764953613276,
+        "max": 1429.039716720581
+      },
+      "wslAvailMBmin": 1050,
+      "wslSwapMBmax": 0
+    },
+    "C": {
+      "totalMs": {
+        "n": 30,
+        "errors": 0,
+        "p50": 248.742938041687,
+        "p95": 291.9131398200989,
+        "max": 1440.7532215118408
+      },
+      "routeMs": {
+        "n": 30,
+        "errors": 0,
+        "p50": 210.548996925354,
+        "p95": 258.02985429763794,
+        "max": 259.9637508392334
+      },
+      "wslAvailMBmin": 1050,
+      "wslSwapMBmax": 0
+    }
+  },
+  "llm": {
+    "intent": {
+      "n": 6,
+      "errors": 0,
+      "p50": 4590.064644813538,
+      "p95": 6466.421484947205,
+      "max": 6818.946361541748,
+      "tokPerS": 15.775881573650324,
+      "schemaValid": 6
+    },
+    "explain": {
+      "n": 1,
+      "errors": 0,
+      "p50": 8612.319469451904,
+      "p95": 8612.319469451904,
+      "max": 8612.319469451904,
+      "tokPerS": 16.34586228372266,
+      "schemaValid": 0
+    }
+  },
+  "checks": {
+    "noProbeErrors": true,
+    "noLlmErrors": true,
+    "p50WithinX1.2": true,
+    "p95WithinX1.2": true,
+    "intentP95Under8s": true
+  },
+  "verdict": "PASS"
+}

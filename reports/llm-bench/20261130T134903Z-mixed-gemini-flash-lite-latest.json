@@ -1,0 +1,212 @@
+{
+  "api": {
+    "model": "gemini-flash-lite-latest",
+    "intent": {
+      "fieldsLLM": "177/180",
+      "fieldAccuracyLLM": 0.9833333333333333,
+      "fieldsRule": "112/180",
+      "fieldAccuracyRule": 0.6222222222222222,
+      "sentencesFullyCorrectLLM": "27/30",
+      "sentencesFullyCorrectRule": "5/30",
+      "sideWrongLLM": 1,
+      "sideWrongUnflagged": 1,
+      "criticalWrongUnflagged": 1,
+      "msP50": 1054.2447566986084,
+      "msMax": 17790.298461914062,
+      "rows": [
+        {
+          "text": "삼백 WHSK 매도, 0.08 USDT 이상, 30분 안에",
+          "llm": {
+            "side": "SELL",
+            "whskAmount": "300",
+            "price": "0.08",
+            "priceRelation": "이상",
+            "hours": "0.5",
+            "allowPartial": null
+          },
+          "rule": {
+            "side": "SELL",
+            "whskAmount": null,
+            "price": "0.08",
+            "priceRelation": "이상",
+            "hours": null,
+            "allowPartial": null
+          },
+          "wrong": [
+            "hours"
+          ],
+          "flagged": [],
+          "ruleWrong": [
+            "whskAmount"
+          ],
+          "uncaughtCritical": []
+        },
+        {
+          "text": "WHSK 9,999개 사줘. 0.0799 USDT 이하, 90분 유효.",
+          "llm": {
+            "side": "BUY",
+            "whskAmount": "9999",
+            "price": "0.0799",
+            "priceRelation": "이하",
+            "hours": "1.5",
+            "allowPartial": null
+          },
+          "rule": {
+            "side": null,
+            "whskAmount": "9999",
+            "price": "0.0799",
+            "priceRelation": "이하",
+            "hours": null,
+            "allowPartial": null
+          },
+          "wrong": [
+            "hours"
+          ],
+          "flagged": [],
+          "ruleWrong": [
+            "side"
+          ],
+          "uncaughtCritical": []
+        },
+        {
+          "text": "WHSK 1,200개 주문 넣어줘. 0.08 USDT 이상으로.",
+          "llm": {
+            "side": "BUY",
+            "whskAmount": "1200",
+            "price": "0.08",
+            "priceRelation": "이상",
+            "hours": null,
+            "allowPartial": null
+          },
+          "rule": {
+            "side": null,
+            "whskAmount": "1200",
+            "price": "0.08",
+            "priceRelation": "이상",
+            "hours": null,
+            "allowPartial": null
+          },
+          "wrong": [
+            "side"
+          ],
+          "flagged": [],
+          "ruleWrong": [],
+          "uncaughtCritical": [
+            "side"
+          ]
+        }
+      ]
+    },
+    "monitorLLMOnly": {
+      "correct": "8/10",
+      "resubmissionTypeMistakes": 0,
+      "msP50": 970.0322151184082,
+      "msMax": 47905.55262565613,
+      "rows": [
+        {
+          "expected": "WAIT",
+          "got": "ASK_USER",
+          "status": {
+            "orderState": "OPEN",
+            "secondsToExpiry": 3000,
+            "lastSubmission": null,
+            "approvals": {
+              "partialFill": true,
+              "dexFallback": false
+            },
+            "matchAvailable": {
+              "qty": 400,
+              "orderQty": 1000
+            },
+            "quoteAgeSeconds": 8,
+            "netSavingPositive": true
+          }
+        },
+        {
+          "expected": "ASK_USER",
+          "got": "WAIT",
+          "status": {
+            "orderState": "OPEN",
+            "secondsToExpiry": 300,
+            "lastSubmission": null,
+            "approvals": {
+              "partialFill": false,
+              "dexFallback": false
+            },
+            "matchAvailable": null,
+            "quoteAgeSeconds": 5,
+            "dexQuote": {
+              "available": true,
+              "netSavingPositive": true
+            }
+          }
+        }
+      ]
+    },
+    "monitorRulesPlusLLM": {
+      "correct": "10/10",
+      "llmChoices": 1,
+      "rows": []
+    },
+    "explainGuarded": {
+      "guardPass": "5/6",
+      "msP50": 1087.0018005371094,
+      "msMax": 1703.153371810913,
+      "rows": [
+        {
+          "text": "주문이 체결(Filled) 상태로 완료되었습니다. 직접 경로로 600 WHSK, 탈중앙화 거래소(DEX) 경로로 400 WHSK가 처리되었습니다. 그 결과 판매자는 80.713128 USDT를 받았으며, 0.154997 USDT의 절감 효과를 얻었습니다.",
+          "invented": [],
+          "missing": [],
+          "badUnit": false,
+          "korean": true,
+          "guardPass": true
+        },
+        {
+          "text": "귀하의 주문 상태는 Pending이며, 0.0790 USDT 이하의 가격으로 500 WHSK 매수 주문이 접수되었습니다. \n현재 0 WHSK가 체결되었으며 매칭된 상대방은 없습니다. \n이 주문은 3 hours 20 minutes 후에 만료됩니다.",
+          "invented": [],
+          "missing": [],
+          "badUnit": false,
+          "korean": true,
+          "guardPass": true
+        },
+        {
+          "text": "귀하의 SELL 1000 WHSK 주문은 순 절감액이 음수(-0.053500 USDT)가 될 것으로 예상되어 실행되지 않았습니다. 직접 순 수익금은 79.402000 USDT이며, DEX 기준선은 79.455500 USDT입니다.",
+          "invented": [],
+          "missing": [
+            "NotExecuted"
+          ],
+          "badUnit": false,
+          "korean": true,
+          "guardPass": true
+        },
+        {
+          "text": "기관 사용자(institutional)의 주문 상태는 Filled이며, route는 institution 3,000,000 HKD + market maker 1,200,000 HKD입니다. 총 수익금(totalProceeds)은 4,196,700 HKD이고 dexBaseline은 4,185,300 HKD이며, dex 대비 개선된 금액(improvementOverDex)은 11,400 HKD입니다.",
+          "invented": [],
+          "missing": [],
+          "badUnit": false,
+          "korean": true,
+          "guardPass": true
+        },
+        {
+          "text": "기관용 주문 상태는 Pending이며, 주문 크기는 250,000 USD이고 매칭된 금액은 0 USD입니다. 부분 체결과 DEX 대체(fallback)는 모두 승인되지 않았으며, 만료까지는 22 hours 남았습니다.",
+          "invented": [],
+          "missing": [],
+          "badUnit": false,
+          "korean": true,
+          "guardPass": true
+        },
+        {
+          "text": "주문 결과 상태는 Unknown이며, 블록체인에서 15분 후에도 800 WHSK에 대한 영수증을 찾을 수 없습니다. 다음 단계는 상태 재확인뿐이며 두 번째 제출은 없습니다.",
+          "invented": [],
+          "missing": [
+            "0x9f3ac41d"
+          ],
+          "badUnit": false,
+          "korean": true,
+          "guardPass": false
+        }
+      ]
+    },
+    "seconds": 131
+  }
+}

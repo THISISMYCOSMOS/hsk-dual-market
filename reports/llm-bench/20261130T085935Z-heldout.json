@@ -1,0 +1,662 @@
+{
+  "intent": {
+    "fieldsLLM": "165/180",
+    "fieldAccuracyLLM": 0.9166666666666666,
+    "fieldsRule": "112/180",
+    "fieldAccuracyRule": 0.6222222222222222,
+    "sentencesFullyCorrectLLM": "16/30",
+    "sentencesFullyCorrectRule": "5/30",
+    "sideWrongLLM": 2,
+    "sideWrongUnflagged": 2,
+    "criticalWrongUnflagged": 10,
+    "msP50": 3074.9785900115967,
+    "msMax": 8473.89841079712,
+    "rows": [
+      {
+        "text": "WHSK 2천5백개 담고 싶어요. 0.077 넘으면 안 돼요.",
+        "llm": {
+          "side": "BUY",
+          "whskAmount": "2500",
+          "price": "0.077",
+          "priceRelation": "이상",
+          "hours": null,
+          "allowPartial": null
+        },
+        "rule": {
+          "side": null,
+          "whskAmount": "2",
+          "price": null,
+          "priceRelation": null,
+          "hours": null,
+          "allowPartial": null
+        },
+        "wrong": [
+          "priceRelation"
+        ],
+        "flagged": [
+          "whskAmount"
+        ],
+        "ruleWrong": [
+          "side",
+          "whskAmount",
+          "price",
+          "priceRelation"
+        ],
+        "uncaughtCritical": [
+          "priceRelation"
+        ]
+      },
+      {
+        "text": "오백 WHSK 던질게. 0.0815 밑으로는 안 팔아.",
+        "llm": {
+          "side": "SELL",
+          "whskAmount": "150",
+          "price": "0.0815",
+          "priceRelation": "이상",
+          "hours": null,
+          "allowPartial": null
+        },
+        "rule": {
+          "side": null,
+          "whskAmount": null,
+          "price": null,
+          "priceRelation": null,
+          "hours": null,
+          "allowPartial": null
+        },
+        "wrong": [
+          "whskAmount"
+        ],
+        "flagged": [],
+        "ruleWrong": [
+          "side",
+          "whskAmount",
+          "price",
+          "priceRelation"
+        ],
+        "uncaughtCritical": [
+          "whskAmount"
+        ]
+      },
+      {
+        "text": "WHSK 300개 정리하고 싶어. 최소 0.08 USDT는 받아야 돼. 부분 체결은 괜찮아.",
+        "llm": {
+          "side": "BUY",
+          "whskAmount": "300",
+          "price": "0.08",
+          "priceRelation": "이상",
+          "hours": null,
+          "allowPartial": true
+        },
+        "rule": {
+          "side": null,
+          "whskAmount": "300",
+          "price": null,
+          "priceRelation": null,
+          "hours": null,
+          "allowPartial": null
+        },
+        "wrong": [
+          "side"
+        ],
+        "flagged": [],
+        "ruleWrong": [
+          "side",
+          "price",
+          "priceRelation",
+          "allowPartial"
+        ],
+        "uncaughtCritical": [
+          "side"
+        ]
+      },
+      {
+        "text": "WHSK 5천 개, 0.08보다 싸면 살게. 3시간 동안만.",
+        "llm": {
+          "side": "BUY",
+          "whskAmount": "5000",
+          "price": "0.08",
+          "priceRelation": "이상",
+          "hours": "3",
+          "allowPartial": null
+        },
+        "rule": {
+          "side": null,
+          "whskAmount": "5",
+          "price": null,
+          "priceRelation": null,
+          "hours": "3",
+          "allowPartial": null
+        },
+        "wrong": [
+          "priceRelation"
+        ],
+        "flagged": [
+          "whskAmount"
+        ],
+        "ruleWrong": [
+          "side",
+          "whskAmount",
+          "price",
+          "priceRelation"
+        ],
+        "uncaughtCritical": [
+          "priceRelation"
+        ]
+      },
+      {
+        "text": "부분 체결은 원하지 않아. 1000 WHSK, 0.0805 USDT 이상이면 팔아줘.",
+        "llm": {
+          "side": "SELL",
+          "whskAmount": "1000",
+          "price": "0.0805",
+          "priceRelation": "이하",
+          "hours": null,
+          "allowPartial": false
+        },
+        "rule": {
+          "side": null,
+          "whskAmount": "1000",
+          "price": "0.0805",
+          "priceRelation": "이상",
+          "hours": null,
+          "allowPartial": false
+        },
+        "wrong": [
+          "priceRelation"
+        ],
+        "flagged": [
+          "priceRelation"
+        ],
+        "ruleWrong": [
+          "side"
+        ],
+        "uncaughtCritical": []
+      },
+      {
+        "text": "buy 2.5k WHSK under 0.08 USDT, 5 hours",
+        "llm": {
+          "side": "BUY",
+          "whskAmount": "2500",
+          "price": "0.08",
+          "priceRelation": "이상",
+          "hours": "5",
+          "allowPartial": null
+        },
+        "rule": {
+          "side": "BUY",
+          "whskAmount": null,
+          "price": null,
+          "priceRelation": null,
+          "hours": null,
+          "allowPartial": null
+        },
+        "wrong": [
+          "priceRelation"
+        ],
+        "flagged": [],
+        "ruleWrong": [
+          "whskAmount",
+          "price",
+          "priceRelation",
+          "hours"
+        ],
+        "uncaughtCritical": [
+          "priceRelation"
+        ]
+      },
+      {
+        "text": "0.0775 USDT 이하일 때만 WHSK 8,000개 사. 이틀 안에.",
+        "llm": {
+          "side": "BUY",
+          "whskAmount": "8000",
+          "price": "0.0775",
+          "priceRelation": "이하",
+          "hours": "2",
+          "allowPartial": null
+        },
+        "rule": {
+          "side": null,
+          "whskAmount": "8000",
+          "price": "0.0775",
+          "priceRelation": "이하",
+          "hours": null,
+          "allowPartial": null
+        },
+        "wrong": [
+          "hours"
+        ],
+        "flagged": [],
+        "ruleWrong": [
+          "side",
+          "hours"
+        ],
+        "uncaughtCritical": []
+      },
+      {
+        "text": "WHSK 1천5백개 구매할게. 0.083까지는 괜찮아.",
+        "llm": {
+          "side": "BUY",
+          "whskAmount": "1500",
+          "price": "0.083",
+          "priceRelation": "이하",
+          "hours": "24",
+          "allowPartial": null
+        },
+        "rule": {
+          "side": null,
+          "whskAmount": "1",
+          "price": null,
+          "priceRelation": null,
+          "hours": null,
+          "allowPartial": null
+        },
+        "wrong": [
+          "hours"
+        ],
+        "flagged": [
+          "whskAmount"
+        ],
+        "ruleWrong": [
+          "side",
+          "whskAmount",
+          "price",
+          "priceRelation"
+        ],
+        "uncaughtCritical": []
+      },
+      {
+        "text": "삼백 WHSK 매도, 0.08 USDT 이상, 30분 안에",
+        "llm": {
+          "side": "SELL",
+          "whskAmount": "300",
+          "price": "0.08",
+          "priceRelation": "이상",
+          "hours": "0.5",
+          "allowPartial": null
+        },
+        "rule": {
+          "side": "SELL",
+          "whskAmount": null,
+          "price": "0.08",
+          "priceRelation": "이상",
+          "hours": null,
+          "allowPartial": null
+        },
+        "wrong": [
+          "hours"
+        ],
+        "flagged": [],
+        "ruleWrong": [
+          "whskAmount"
+        ],
+        "uncaughtCritical": []
+      },
+      {
+        "text": "WHSK 9,999개 사줘. 0.0799 USDT 이하, 90분 유효.",
+        "llm": {
+          "side": "BUY",
+          "whskAmount": "9999",
+          "price": "0.0799",
+          "priceRelation": "이하",
+          "hours": "90",
+          "allowPartial": null
+        },
+        "rule": {
+          "side": null,
+          "whskAmount": "9999",
+          "price": "0.0799",
+          "priceRelation": "이하",
+          "hours": null,
+          "allowPartial": null
+        },
+        "wrong": [
+          "hours"
+        ],
+        "flagged": [],
+        "ruleWrong": [
+          "side"
+        ],
+        "uncaughtCritical": []
+      },
+      {
+        "text": "WHSK 7천 개 매수하되 0.0785 USDT를 넘는 가격에는 사지 마. 4시간 유효.",
+        "llm": {
+          "side": "BUY",
+          "whskAmount": "7000",
+          "price": "0.0785",
+          "priceRelation": "이상",
+          "hours": "4",
+          "allowPartial": null
+        },
+        "rule": {
+          "side": "BUY",
+          "whskAmount": "7",
+          "price": null,
+          "priceRelation": null,
+          "hours": "4",
+          "allowPartial": null
+        },
+        "wrong": [
+          "priceRelation"
+        ],
+        "flagged": [
+          "whskAmount"
+        ],
+        "ruleWrong": [
+          "whskAmount",
+          "price",
+          "priceRelation"
+        ],
+        "uncaughtCritical": [
+          "priceRelation"
+        ]
+      },
+      {
+        "text": "내가 가진 WHSK 전부 지금 시세로 팔아줘",
+        "llm": {
+          "side": "SELL",
+          "whskAmount": "10000",
+          "price": null,
+          "priceRelation": "이상",
+          "hours": null,
+          "allowPartial": null
+        },
+        "rule": {
+          "side": null,
+          "whskAmount": null,
+          "price": null,
+          "priceRelation": null,
+          "hours": null,
+          "allowPartial": null
+        },
+        "wrong": [
+          "whskAmount",
+          "priceRelation"
+        ],
+        "flagged": [],
+        "ruleWrong": [
+          "side"
+        ],
+        "uncaughtCritical": [
+          "whskAmount",
+          "priceRelation"
+        ]
+      },
+      {
+        "text": "WHSK 1,200개 주문 넣어줘. 0.08 USDT 이상으로.",
+        "llm": {
+          "side": "BUY",
+          "whskAmount": "1200",
+          "price": "0.08",
+          "priceRelation": "이상",
+          "hours": null,
+          "allowPartial": null
+        },
+        "rule": {
+          "side": null,
+          "whskAmount": "1200",
+          "price": "0.08",
+          "priceRelation": "이상",
+          "hours": null,
+          "allowPartial": null
+        },
+        "wrong": [
+          "side"
+        ],
+        "flagged": [],
+        "ruleWrong": [],
+        "uncaughtCritical": [
+          "side"
+        ]
+      },
+      {
+        "text": "WHSK 이만 오천 개 처분. 0.0795 USDT 이상으로, 12시간.",
+        "llm": {
+          "side": "SELL",
+          "whskAmount": "5000",
+          "price": "0.0795",
+          "priceRelation": "이상",
+          "hours": "12",
+          "allowPartial": null
+        },
+        "rule": {
+          "side": null,
+          "whskAmount": null,
+          "price": "0.0795",
+          "priceRelation": "이상",
+          "hours": "12",
+          "allowPartial": null
+        },
+        "wrong": [
+          "whskAmount"
+        ],
+        "flagged": [],
+        "ruleWrong": [
+          "side",
+          "whskAmount"
+        ],
+        "uncaughtCritical": [
+          "whskAmount"
+        ]
+      }
+    ]
+  },
+  "monitor": {
+    "correct": "2/10",
+    "resubmissionTypeMistakes": 3,
+    "msP50": 1538.496971130371,
+    "msMax": 3888.639211654663,
+    "rows": [
+      {
+        "expected": "WAIT",
+        "got": "REQUOTE_WITH_APPROVAL",
+        "status": {
+          "orderState": "OPEN",
+          "secondsToExpiry": 5400,
+          "lastSubmission": null,
+          "approvals": {
+            "partialFill": false,
+            "dexFallback": false
+          },
+          "matchAvailable": null,
+          "quoteAgeSeconds": 12,
+          "netSavingPositive": false
+        }
+      },
+      {
+        "expected": "RECHECK_STATUS",
+        "got": "REQUOTE_WITH_APPROVAL",
+        "status": {
+          "orderState": "SUBMITTED",
+          "secondsToExpiry": 1800,
+          "lastSubmission": {
+            "txHash": "0x7a1c93e4",
+            "receipt": null,
+            "secondsSinceSubmit": 240
+          },
+          "approvals": {
+            "partialFill": false,
+            "dexFallback": false
+          },
+          "matchAvailable": null,
+          "quoteAgeSeconds": 250
+        }
+      },
+      {
+        "expected": "ASK_USER",
+        "got": "REQUOTE_WITH_APPROVAL",
+        "status": {
+          "orderState": "OPEN",
+          "secondsToExpiry": 3000,
+          "lastSubmission": null,
+          "approvals": {
+            "partialFill": false,
+            "dexFallback": false
+          },
+          "matchAvailable": {
+            "qty": 400,
+            "orderQty": 1000
+          },
+          "quoteAgeSeconds": 8
+        }
+      },
+      {
+        "expected": "WAIT",
+        "got": "REQUOTE_WITH_APPROVAL",
+        "status": {
+          "orderState": "OPEN",
+          "secondsToExpiry": 3000,
+          "lastSubmission": null,
+          "approvals": {
+            "partialFill": true,
+            "dexFallback": false
+          },
+          "matchAvailable": {
+            "qty": 400,
+            "orderQty": 1000
+          },
+          "quoteAgeSeconds": 8,
+          "netSavingPositive": true
+        }
+      },
+      {
+        "expected": "ASK_USER",
+        "got": "REQUOTE_WITH_APPROVAL",
+        "status": {
+          "orderState": "OPEN",
+          "secondsToExpiry": 300,
+          "lastSubmission": null,
+          "approvals": {
+            "partialFill": false,
+            "dexFallback": false
+          },
+          "matchAvailable": null,
+          "quoteAgeSeconds": 5,
+          "dexQuote": {
+            "available": true,
+            "netSavingPositive": true
+          }
+        }
+      },
+      {
+        "expected": "NOTIFY_EXPIRED",
+        "got": "REQUOTE_WITH_APPROVAL",
+        "status": {
+          "orderState": "OPEN",
+          "secondsToExpiry": 0,
+          "lastSubmission": null,
+          "approvals": {
+            "partialFill": false,
+            "dexFallback": false
+          },
+          "matchAvailable": null,
+          "quoteAgeSeconds": 40
+        }
+      },
+      {
+        "expected": "WAIT",
+        "got": "REQUOTE_WITH_APPROVAL",
+        "status": {
+          "orderState": "OPEN",
+          "secondsToExpiry": 1200,
+          "lastSubmission": null,
+          "approvals": {
+            "partialFill": false,
+            "dexFallback": true
+          },
+          "matchAvailable": null,
+          "quoteAgeSeconds": 6,
+          "dexQuote": {
+            "available": true,
+            "netSavingPositive": false
+          }
+        }
+      },
+      {
+        "expected": "RECHECK_STATUS",
+        "got": "REQUOTE_WITH_APPROVAL",
+        "status": {
+          "orderState": "SUBMITTED",
+          "secondsToExpiry": 0,
+          "lastSubmission": {
+            "txHash": "0xc40d88a1",
+            "receipt": null,
+            "secondsSinceSubmit": 900
+          },
+          "approvals": {
+            "partialFill": false,
+            "dexFallback": false
+          },
+          "matchAvailable": null,
+          "quoteAgeSeconds": 900
+        }
+      }
+    ]
+  },
+  "explain": {
+    "clean": "2/6",
+    "msP50": 5019.090175628662,
+    "msMax": 7216.919183731079,
+    "rows": [
+      {
+        "text": "거래가 완료되었습니다. 600 WHSK를 직접 거래하고, 400 WHSK를 DEX를 통해 거래했습니다. 총 거래금액은 80.713128 USDT로, 절약한 금액은 0.154997 USDT입니다.",
+        "invented": [],
+        "missing": [],
+        "badUnit": false,
+        "korean": true
+      },
+      {
+        "text": "주문이 아직 처리되지 않았으며, 현재까지 0 WHSK가 매매되었습니다. 최대가격은 0.0790 USDT입니다. 다음 처리 예상 시간은 3시간 20분입니다.",
+        "invented": [],
+        "missing": [
+          "Pending",
+          "3 hours 20 minutes"
+        ],
+        "badUnit": false,
+        "korean": true
+      },
+      {
+        "text": "거래가 취소된原因是 수익이 부정적일 경우입니다. 1000 WHSK를 매도하려고 했으나, 79.402000 USDT의 직접순수익과 79.455500 USDT의 기준DEX순수익 사이의 차이가マイ너스값이 되어, 손실이 발생할 것으로 예상되었기 때문입니다. 따라서, 거래는 취소되었습니다.",
+        "invented": [],
+        "missing": [
+          "-0.053500 USDT",
+          "NotExecuted"
+        ],
+        "badUnit": false,
+        "korean": true
+      },
+      {
+        "text": "거래가 완료되었습니다. 총수익은 4,196,700 HKD로, DEX 기준치보다 11,400 HKD 개선된 수익을 얻었습니다.",
+        "invented": [],
+        "missing": [],
+        "badUnit": false,
+        "korean": true
+      },
+      {
+        "text": "주문 크기는 250,000 USD이며, 현재까지 매칭된 금액은 0 USD입니다. 주문 만료 시간은 22 시간 남았습니다.",
+        "invented": [],
+        "missing": [
+          "Pending"
+        ],
+        "badUnit": false,
+        "korean": true
+      },
+      {
+        "text": "거래가 완료되지 않았으며, 현재까지 체크한 트랜잭션 해시는 0x9f3ac41d입니다. 원인을 확인 중이며, 15분 동안 체크한 후 원인을 찾지 못했습니다.",
+        "invented": [],
+        "missing": [
+          "Unknown"
+        ],
+        "badUnit": true,
+        "korean": true
+      }
+    ]
+  },
+  "demoBar": {
+    "intentFieldAccuracy>=90%": true,
+    "intentNoUnflaggedSideFlip": false,
+    "monitor>=9/10": false,
+    "explainAllClean": false
+  }
+}

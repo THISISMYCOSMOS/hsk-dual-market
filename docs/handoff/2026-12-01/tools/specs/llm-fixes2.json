@@ -1,0 +1,22 @@
+{
+  "task": "LLM review fixes round 2",
+  "base": "0c2d991",
+  "allowed": [
+    "backend/app/agent/*",
+    "backend/tests/test_agent_*.py",
+    "frontend/src/LocalOrder.tsx",
+    "frontend/src/IntentAssist.tsx",
+    "frontend/src/AgentNote.tsx",
+    "tests/e2e/agent-assist.spec.cjs",
+    "docs/dual-market/LLM.md",
+    "scripts/llm/*",
+    "reports/dual-market/llm-comparison.*"
+  ],
+  "acceptance": [
+    {"cmd": ".runtime/venv/bin/python -m pytest -q backend/tests/test_agent_review_fixes.py",
+     "files": ["backend/tests/test_agent_review_fixes.py"]},
+    {"cmd": "cd frontend && npx playwright test agent-assist",
+     "files": ["tests/e2e/agent-assist.spec.cjs"]}
+  ],
+  "suite": "make test"
+}
