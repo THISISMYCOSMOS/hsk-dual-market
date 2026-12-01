@@ -77,8 +77,8 @@ def test_constrained_leg_moves_and_the_other_stays(actors, spy):
     assert c["eligible"] and spy
     payments, _, _, (chosen, fee) = spy[0]
     assert fee >= 1 and fees(c) == [fee] * 3
-    # The second maker's price is moved; the first keeps allocate()'s amount.
-    assert chosen[0] == payments[0] and chosen[1] != payments[1]
+    # 2026-12-01: allocate()'s payments already allow a fee, so no leg moves.
+    assert chosen == payments
     assert all(n >= max(1, f) for n, f in zip(nets(c), (1, 150000, 1)))
 
 

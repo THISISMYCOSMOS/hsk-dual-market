@@ -1,8 +1,9 @@
 """A direct match never settles with a zero service fee (user decision, 2026-12-01).
 
 The fee stays the proposal-8 minimum (half the operator cost, 3% of the smaller net saving, each
-side's signed fee cap) and must leave each side its signed minimum. The cash price moves inside
-both signed limits to the price that maximizes that fee, closest to the even split.
+side's signed fee cap) and must leave each side its signed minimum. The cash price stays at
+allocate()'s price when that already allows a fee; only otherwise it moves inside both signed limits
+to the price that maximizes that fee, closest to the even split.
 """
 
 import importlib.util
@@ -222,6 +223,9 @@ def test_property_fee_is_the_brute_force_maximum_and_price_is_closest():
             continue
         winners = [c for c, f in table.items() if f == best]
         want = min(winners, key=lambda c: (abs(c - balanced), c))
+        # 2026-12-01 user decision: allocate()'s price stays when it already allows a fee.
+        if low <= balanced <= high and table[balanced] >= 1:
+            best, want = table[balanced], balanced
         assert fee == best and price == want, (taker, maker, residual, caps, paid, balanced)
         # Eligible: the fee respects every cap at the chosen price, and both sides keep a saving.
         _, gains, room = brute_fee(taker, maker, residual, caps, paid, price)

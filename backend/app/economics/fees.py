@@ -3,14 +3,14 @@
 # 2026-12-01 user decision: a direct match never settles with a zero service fee.
 MIN_SERVICE_FEE_MICRO = 1
 
-def common_fee(gains, floors, caps, paid_direct_cost):
+def common_fee(gains, floors, caps, paid_direct_cost, shares=2):
     # Positive net savings and each signed floor still apply after charging.
     if any(g < max(1, floor) for g, floor in zip(gains, floors, strict=True)):
         return None
     return max(
         0,
         min(
-            (paid_direct_cost or 0) // 2,
+            (paid_direct_cost or 0) // shares,
             3 * min(gains) // 100,
             *caps,
             *(g - max(1, m) for g, m in zip(gains, floors)),
@@ -19,9 +19,11 @@ def common_fee(gains, floors, caps, paid_direct_cost):
 
 
 def pair_price(taker, maker, residual, balanced, signed_caps, paid_direct_cost):
-    """Pick the cash price inside both signed limits that maximizes the common fee.
+    """Keep `balanced` when it already allows a fee; otherwise move inside both signed limits.
 
-    Ties go to the price closest to the even split, then to the lower price. Returns
+    2026-12-01 user decision: the price moves only when one side has no room at allocate()'s
+    price. If `balanced` lies inside the limits and its fee is >= MIN_SERVICE_FEE_MICRO it is
+    returned unchanged. Otherwise the price maximizing the common fee is picked: ties go to the price closest to the even split, then to the lower price. Returns
     (price, fee); a fee below MIN_SERVICE_FEE_MICRO means the pair has no fee room."""
     if not paid_direct_cost or not min(signed_caps):
         return balanced, 0
@@ -55,6 +57,10 @@ def pair_price(taker, maker, residual, balanced, signed_caps, paid_direct_cost):
     )
     if low > high:
         return balanced, 0
+    if low <= balanced <= high:
+        kept = fee_at(balanced)
+        if kept >= MIN_SERVICE_FEE_MICRO:
+            return balanced, kept
     balanced = min(max(balanced, low), high)
 
     # fee(cash) >= t holds iff every term below is >= its threshold. Each term is linear in
@@ -119,13 +125,30 @@ BIG = 10**30
 def multi_price(taker, makers, residual, payments, signed_caps, paid_direct_cost):
     """Equal fee for the taker and every maker leg; each leg keeps its own cash amount.
 
-    Maximizes the common fee over the vector of leg cash amounts inside every signed limit,
-    then returns the vector closest (L1) to allocate()'s payments, ties to the lexicographically
+    2026-12-01 user decision: allocate()'s payments are kept unchanged when the fee at them is
+    already >= MIN_SERVICE_FEE_MICRO. Only otherwise the vector moves: it maximizes the common
+    fee over the leg cash amounts inside every signed limit, then returns the vector closest (L1) to allocate()'s payments, ties to the lexicographically
     lower one. Returns (payments, fee); fee < MIN_SERVICE_FEE_MICRO means no fee room."""
     n = 1 + len(makers)
     if not paid_direct_cost or not min(signed_caps):
         return payments, 0
     terms = (taker, *makers)
+    grosses = (sum(payments) + residual, *payments)
+    if min(payments) >= 1:
+        gains = [t.net_saving(g) for t, g in zip(terms, grosses)]
+        caps = [
+            min(
+                cap,
+                t.max_cost - t.cost.upper,
+                (g - t.limit if t.selling else t.limit - g) - t.cost.upper,
+            )
+            for t, cap, g in zip(terms, signed_caps, grosses)
+        ]
+        kept = common_fee(
+            gains, [t.min_saving for t in terms], caps, paid_direct_cost, n
+        )
+        if kept is not None and kept >= MIN_SERVICE_FEE_MICRO:
+            return payments, kept
     const_top = min(
         paid_direct_cost // n,
         *(min(cap, t.max_cost - t.cost.upper) for t, cap in zip(terms, signed_caps)),
