@@ -1,7 +1,7 @@
 import sodium from "libsodium-wrappers";
 import { bytesToHex, keccak256, stringToHex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { api, resultHeaders } from "./engine";
+import { api } from "./engine";
 import type { PrivateReservation } from "./Preorders";
 import type { Result } from "./DualMarket";
 
@@ -15,18 +15,15 @@ export async function privateOrder(
   qty: number,
   scenario: string,
   price: number,
-  rfq: boolean,
   peers: string[],
   routes: string[],
   hours: number,
-  requireAttestation: boolean,
   delivery = "Mock",
   executionCode = "",
   onPending?: (token: string, result: Result) => void,
   sample = 0,
   preview = false,
   reserve?: (token: string) => void,
-  resultDeadline?: number,
 ) {
   await sodium.ready;
   const signer = privateKeyToAccount(generatePrivateKey());
@@ -47,7 +44,6 @@ export async function privateOrder(
   }>("/institutional/sessions", {
     signer: signer.address,
     scenario,
-    requireAttestation,
     sample,
     purpose: reserve
       ? "preorder"
@@ -58,8 +54,7 @@ export async function privateOrder(
           : "trading",
   });
   if (
-    requireAttestation ||
-    session.mode !== "Simulated TEE" ||
+    session.mode !== "Private demo" ||
     session.attested
   )
     throw Error("Unverified execution environment");
@@ -78,10 +73,6 @@ export async function privateOrder(
     peers: [...peers].sort(),
     price,
     qty,
-    rfq:
-      rfq && routes.includes("Market Maker")
-        ? ["D", "E"].filter((p) => peers.includes(p))
-        : [],
     routes: [...routes].sort(),
     salt: random(32),
     scope: session.scope,
@@ -89,7 +80,7 @@ export async function privateOrder(
   };
   const canonical = JSON.stringify(order, Object.keys(order).sort());
   const digest = keccak256(
-    stringToHex("HSK Private FX Intent v2\0" + canonical),
+    stringToHex("HSK Private FX Intent v3\0" + canonical),
   );
   const signature = await signer.signMessage({ message: { raw: digest } });
   const payload = JSON.stringify({
@@ -107,7 +98,6 @@ export async function privateOrder(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...resultHeaders(resultDeadline),
       Authorization: "Bearer " + session.token,
       ...(executionCode ? { "X-Execution-Code": executionCode } : {}),
     },

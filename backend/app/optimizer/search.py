@@ -87,22 +87,13 @@ def _compare(taker, others, market, now, search=Search()):
             c["savings"] = [t.result(amount)]
             net = int(c["savings"][0]["conservativeSaving"])
             signed_ok = amount - t.cost.upper >= t.limit if o.selling else amount + t.cost.upper <= t.limit
-            if not (
-                o.allowDex
-                and (
-                    kind != "DEX_ONLY"
-                    or (o.allowFallback and o.timing == "IMMEDIATE" and o.priority == "SPEED")
-                )
-            ):
+            if kind == "DEX_ONLY":
+                c["reason"] = "REFERENCE_ONLY"
+            elif not o.allowDex:
                 c["reason"] = "DEX_PERMISSION"
             elif not signed_ok or t.cost.upper > t.max_cost:
                 c["reason"] = "ORDER_LIMIT"
-            elif (
-                kind == "DEX_ONLY"
-                and (int(o.minSaving) > 0 or net < 0)
-                or kind != "DEX_ONLY"
-                and net < max(1, int(o.minSaving))
-            ):
+            elif net < max(1, int(o.minSaving)):
                 c["reason"] = "INSUFFICIENT_SAVING"
             else:
                 c["eligible"] = True
@@ -231,12 +222,7 @@ def _compare(taker, others, market, now, search=Search()):
 
 
 def select_candidate(taker, candidates):
-    eligible = [c for c in candidates if c["eligible"]]
-    optimized = [c for c in eligible if c["kind"] != "DEX_ONLY"]
-    # The approved DEX-only fallback is evaluated only if no optimized route
-    # qualifies. IMMEDIATE orders have no residual-keeping candidates.
-    if not optimized:
-        return next((c for c in eligible if c["kind"] == "DEX_ONLY"), None)
+    optimized = [c for c in candidates if c["eligible"] and c["kind"] != "DEX_ONLY"]
 
     def rank(c):
         total = int(c["totalConservativeSavingUSDT"])
@@ -244,7 +230,7 @@ def select_candidate(taker, candidates):
         gap = abs(2 * primary - total)
         return total, -gap, int(c["fixedFilled"]), -len(c["fills"])
 
-    return max(optimized, key=rank)
+    return max(optimized, key=rank, default=None)
 
 
 compare = observed_compare(_compare)

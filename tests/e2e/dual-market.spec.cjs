@@ -39,7 +39,7 @@ test("16:9 retail replay, institution envelope and execution split", async ({
   if (process.env.HSK_CAPTURE)
     await page.screenshot({
       animations: "disabled",
-      path: path.resolve(__dirname, "../../docs/dual-market/retail.png"),
+      path: path.resolve(__dirname, "../../.runtime/reports/retail.png"),
     });
   await page.getByRole("button", { name: "Details" }).click();
   await page.getByLabel("Market data").selectOption("replay");
@@ -163,19 +163,16 @@ test("rotating demo books keep a priced estimate visible during each simulation"
   await expect(saving).toHaveText("N/A");
 });
 
-test("retail search waits one second and displays the combined net estimate", async ({
+test("retail search displays the combined net estimate", async ({
   page,
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Quote preview", exact: true }).click();
   await page.getByRole("button", { name: "Buy", exact: true }).click();
   await expect(page.locator(".saving")).toHaveText("—");
-  const start = Date.now();
   await page.getByRole("button", { name: "Auto Trade" }).click();
-  await expect(page.getByRole("button", { name: "Searching…" })).toBeDisabled();
   await expect(page.getByRole("status")).toHaveText("Route Found");
   await expect(page.locator(".saving")).toHaveText("+0.38889");
-  expect(Date.now() - start).toBeGreaterThanOrEqual(1000);
 });
 
 test("token and fiat selection prices both directions in the selected currency", async ({
@@ -216,8 +213,8 @@ test("institutional conditional orders fill immediately, rest across reload, the
       .getByRole("button", { name: "Institutional", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Conditional order", exact: true }),
-    ).toBeVisible();
+      page.getByRole("button", { name: "Conditional order", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
   };
   await open();
   const book = page.getByRole("region", { name: "Your conditional orders" });
@@ -244,7 +241,7 @@ test("institutional conditional orders fill immediately, rest across reload, the
   if (process.env.HSK_CAPTURE)
     await page.screenshot({
       animations: "disabled",
-      path: path.resolve(__dirname, "../../docs/dual-market/preorders.png"),
+      path: path.resolve(__dirname, "../../.runtime/reports/preorders.png"),
     });
 });
 

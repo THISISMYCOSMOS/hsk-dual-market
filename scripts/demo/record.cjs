@@ -188,6 +188,7 @@ async function main() {
     if (dual) {
       await order(b, "BUY", "600", "0.084", false, "");
       await a.goto(base);
+      await a.getByRole("button", { name: "Quote preview" }).click();
       await a.getByRole("button", { name: "Details" }).click();
       await a.getByLabel("Market data").selectOption("replay");
       await a.getByLabel("Close details").click();
@@ -220,7 +221,7 @@ async function main() {
       )
         throw Error("Unexpected final balances");
       const traceFile = process.env.HSK_FILM_TRACE;
-      const output = join(root, traceFile ? "reports/dual-market/film" : "docs/dual-market");
+      const output = join(root, ".runtime/reports/dual-market");
       mkdirSync(output, { recursive: true });
       if (traceFile) {
         const events = readFileSync(traceFile, "utf8").split("\n")
@@ -265,6 +266,7 @@ async function main() {
       await a
         .getByRole("button", { name: "Institutional", exact: true })
         .click();
+      await a.getByRole("button", { name: "Quote preview" }).click();
       await a.getByLabel("Trading asset").selectOption("USD");
       await a.getByRole("button", { name: "Sell", exact: true }).click();
       await a.getByRole("button", { name: "Auto Trade" }).click();
@@ -272,7 +274,7 @@ async function main() {
       await scene(
         a,
         8,
-        "Sell 10,000 USD for HKD · savings after modeled costs · zero new RFQs",
+        "Sell 10,000 USD for HKD · savings after modeled costs · standing orders",
       );
       await a.getByRole("button", { name: "Buy", exact: true }).click();
       await a.getByLabel("Trading asset").selectOption("WETH");
@@ -419,7 +421,8 @@ async function main() {
       },
       realizedSavings: null,
     };
-    const output = join(root, "docs/agents/agent-d");
+    const output = join(root, ".runtime/reports/browser");
+    mkdirSync(output, { recursive: true });
     writeFileSync(
       join(output, "browser-fork.json"),
       JSON.stringify(evidence, null, 2) + "\n",

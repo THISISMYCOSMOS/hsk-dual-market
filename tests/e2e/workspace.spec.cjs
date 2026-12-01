@@ -290,7 +290,7 @@ test("retail crossing pre-order fills against a signed resting order", async ({
     await page.setViewportSize({ width: 1440, height: 810 });
     await page.screenshot({
       animations: "disabled",
-      path: resolve(__dirname, "../../docs/dual-market/retail-preorders.png"),
+      path: resolve(__dirname, "../../.runtime/reports/retail-preorders.png"),
     });
   }
   await form.getByRole("button", { name: "Connect wallet" }).click();

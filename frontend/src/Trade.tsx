@@ -24,8 +24,7 @@ export function Trade() {
     [fee, setFee] = useState("0"),
     [saving, setSaving] = useState("0.01");
   const [partial, setPartial] = useState(true),
-    [residual, setResidual] = useState(false),
-    [fallback, setFallback] = useState(false);
+    [residual, setResidual] = useState(false);
   const [result, setResult] = useState<Quote | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -170,7 +169,6 @@ export function Trade() {
             {[
               [partial, setPartial, "부분 체결"],
               [residual, setResidual, "잔량 DEX"],
-              [fallback, setFallback, "DEX fallback"] as const,
             ].map((item) => {
               const [value, set, label] = item as [
                 boolean,
@@ -263,8 +261,7 @@ export function Trade() {
             </p>
             <p>
               부분 체결 {partial ? "허용" : "차단"} / 잔량 DEX{" "}
-              {residual ? "허용" : "차단"} / fallback{" "}
-              {fallback ? "허용" : "차단"}
+              {residual ? "허용" : "차단"}
             </p>
             <p>
               수수료 ≤ {fee} USDT · 절감액 ≥ {saving} USDT

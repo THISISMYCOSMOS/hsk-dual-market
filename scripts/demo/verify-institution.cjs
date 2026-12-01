@@ -47,6 +47,7 @@ async function verify() {
     await page
       .getByRole("button", { name: "Institutional", exact: true })
       .click();
+    await page.getByRole("button", { name: "Quote / settlement" }).click();
     await page.getByRole("button", { name: "Details" }).click();
     await page.getByLabel("Final settlement").selectOption("Local EVM");
     await page.getByLabel("One-shot execution code").fill(code);
@@ -61,9 +62,6 @@ async function verify() {
         .getByRole("group", { name: "Order side" })
         .getByRole("button", { name: side, exact: true })
         .click();
-      await expect(page.locator(".saving")).toHaveText(
-        tokens ? /^\+/ : side === "Sell" ? "+25.8" : "+34",
-      );
       const receipt = page.waitForResponse(
         async (r) =>
           r.url().endsWith("/institutional/settlement") &&
@@ -107,14 +105,14 @@ async function verify() {
       await page.screenshot({
         path: resolve(
           root,
-          "docs/dual-market/institution-confirmed" + suffix + ".png",
+          ".runtime/reports/institution-confirmed" + suffix + ".png",
         ),
         animations: "disabled",
       });
       writeFileSync(
         resolve(
           root,
-          "reports/dual-market/institution-local" + suffix + ".json",
+          ".runtime/reports/institution-local" + suffix + ".json",
         ),
         JSON.stringify(result.details, null, 2) + "\n",
       );

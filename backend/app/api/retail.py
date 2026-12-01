@@ -41,7 +41,6 @@ class Preview(Model):
     scenario: Literal["mixed", "direct", "costly", "empty", "showcase"] = "mixed"
     sample: int = Field(default=0, ge=0, le=4)
     allowDex: bool = True
-    allowFallback: bool = False
 
 
 def retail_route_costs(selected):
@@ -134,7 +133,7 @@ def price_order(req: Preview):
         if evidence["anchor"] != record["blockHash"] or direct + dex != qty:
             raise ValueError("REPLAY_EVIDENCE_MISMATCH")
         return base | dict(
-            status="Route Found",
+            status="Archived result",
             mode="Historical Replay",
             seller=seller,
             buyer=buyer,
@@ -172,8 +171,8 @@ def price_order(req: Preview):
             timing="IMMEDIATE" if primary else "LIMIT",
             allowPartial=not primary,
             allowDex=req.allowDex,
-            allowFallback=req.allowFallback,
-            priority="SPEED" if req.allowFallback else "SAVINGS",
+            allowFallback=False,
+            priority="SAVINGS",
             maxCost=str(US),
             minSaving="0",
         )
@@ -203,8 +202,8 @@ def price_order(req: Preview):
     details = dict(execution="Simulation", feeCharged=0, gasSponsorshipHSK=0)
     if req.scenario == "showcase":
         details.update(demoBook=req.sample + 1, counterorderWHSK=str(depth))
-    if not result or result["kind"] == "DEX_ONLY":
-        return original_dex_result(base | dict(mode="Retail Simulation",details=details), comparison, reference_only=result is None)
+    if not result:
+        return original_dex_result(base | dict(mode="Retail Simulation",details=details), comparison)
     base["routeCosts"] = retail_route_costs(result)
     base["traderCosts"] = retail_route_costs({"savings": result["savings"][:1]})
     dex = Decimal(result["dexFixed"]) / WAD
@@ -225,7 +224,7 @@ def price_order(req: Preview):
     )
 
 
-def original_dex_result(base, comparison, *, reference_only):
+def original_dex_result(base, comparison):
     dex = next((c for c in comparison["candidates"] if c["kind"] == "DEX_ONLY"), None)
     if not dex:
         return base
@@ -237,11 +236,9 @@ def original_dex_result(base, comparison, *, reference_only):
     details = dict(base["details"])
     qty = Decimal(dex["fixedFilled"]) / WAD
     details.update(
-        referenceOnly=reference_only,
+        referenceOnly=True,
         referenceNet=net,
-        execution="Original DEX quote only"
-        if reference_only
-        else "Simulated DEX fallback",
+        execution="Original DEX quote only",
     )
     emit(
         "ORIGINAL_ROUTE_CALCULATED",
@@ -251,14 +248,13 @@ def original_dex_result(base, comparison, *, reference_only):
         gross_usdt=gross,
         cost_usdt=costs["total"],
         net_usdt=net,
-        fallback_eligible=dex["eligible"],
         reason=dex["reason"],
     )
     return base | dict(
-        status="Original route priced" if reference_only else "Route Found",
+        status="Original route priced",
         total=0,
-        legs=[] if reference_only else [dict(label="DEX", qty=qty)],
-        referenceLegs=[dict(label="DEX", qty=qty)] if reference_only else [],
+        legs=[],
+        referenceLegs=[dict(label="DEX", qty=qty)],
         routeCosts=costs,
         traderCosts=costs,
         details=details,

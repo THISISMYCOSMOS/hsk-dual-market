@@ -9,7 +9,6 @@ export async function submitFork(
   minSaving: string,
   maxCost: string,
   dex: boolean,
-  fallback: boolean,
   onRegister: (id: string) => void,
 ) {
   if (!window.ethereum) throw Error("Connect a wallet to the local HSK fork.");
@@ -26,8 +25,8 @@ export async function submitFork(
       timing: "IMMEDIATE",
       allowPartial: false,
       allowDex: dex,
-      allowFallback: fallback,
-      priority: fallback ? "SPEED" : "SAVINGS",
+      allowFallback: false,
+      priority: "SAVINGS",
       fee: maxCost,
       saving: minSaving,
     },

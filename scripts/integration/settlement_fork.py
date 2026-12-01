@@ -34,9 +34,9 @@ def main():
             cases[name]["block"]=str(int(r["logs"][0]["blockNumber"],16))
         else:
             cases[name]["block"]=None
-    if not {"direct","partial","multi","no_trade","fallback","cancel","expired"}<=cases.keys():
+    if not {"direct","partial","multi","no_trade","legacy-flag-no-trade","cancel","expired"}<=cases.keys():
         raise ValueError("incomplete scenario set")
-    for name,fixed in (("direct",600),("partial",1000),("multi",1000),("no_trade",0),("expired",0)):
+    for name,fixed in (("direct",600),("partial",1000),("multi",1000),("no_trade",0),("legacy-flag-no-trade",0),("expired",0)):
         delta=sum(-int(v["WHSK"]) for v in cases[name]["wallet_deltas"].values() if int(v["WHSK"])<0)
         if delta!=fixed*10**18:
             raise ValueError(f"wallet amounts disagree: {name}")
@@ -45,7 +45,7 @@ def main():
                 bytecodeSha256=settlement["creation_bytecode_sha256"],contract=settlement["contract"],
                 approvals=settlement["approvals"],cases=cases,l1FeeWei=report["l1_fee_wei"],
                 realizedSavings=report["realized_savings_usdt"])
-    write(ROOT/"frontend/public/evidence/settlement-fork.json",public)
+    write(ROOT/".runtime/reports/settlement-fork.json",public)
     print("FORK_SIMULATION · independent Settlement rebuild, signed orders, seven reconciliation cases")
 
 if __name__=="__main__":

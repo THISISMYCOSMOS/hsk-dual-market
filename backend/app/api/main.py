@@ -21,7 +21,7 @@ from ..orderbook.signatures import typed_data
 from ..orderbook.store import Store
 from ..quote_engine.market import synthetic_snapshot
 from ..quote_engine.provider import read_market
-from ..trace import publish_with_result, prepare_order_log, optional_trace, emit
+from ..trace import prepare_order_log, optional_trace, emit
 from ..schemas.orders import Cancel, Order, Registration
 from ..schemas.results import (
     AgentEvent,
@@ -70,7 +70,6 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
         store.engine.dispose()
 
     app = FastAPI(title="HSK Dual-Market", version="0.2.0", lifespan=lifespan)
-    app.middleware("http")(publish_with_result)
     app.include_router(private_api(preorders, institutional_relay))
     app.include_router(retail_router)
     app.state.worker = worker
@@ -220,7 +219,7 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
         gains=[int(s["conservativeSaving"])/10**6 for s in selected["savings"]]
         owner=gains[0] if direct else 0
         others=sum(gains[1:]) if direct else None
-        # A conditional fallback can settle a different route than the saved estimate.
+        # Older receipts can differ from their saved estimate.
         matches_estimate = selected.get("fixedFilled") == str(filled) and selected.get("dexFixed") == str(filled - direct)
         route_costs = retail_route_costs(selected) if matches_estimate else None
         return result | dict(status="Confirmed",legs=legs,routeCosts=route_costs,
@@ -386,42 +385,6 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
     def state():
         m = snapshot()
         return dict(evidence=m.evidence, blockNumber=str(m.block_number), blockHash=m.block_hash)
-
-    @app.get("/market/pools")
-    def pools():
-        if use_default_reads:
-            try:
-                row = usage.provider().get_pool_state("0x4ff515761864e7838b0adb8b5b2b8b7a068905dc")
-                if row.get("error"):
-                    raise ValueError("POOL_UNAVAILABLE")
-                return row
-            except (OSError, RuntimeError, ValueError) as exc:
-                raise HTTPException(503, "POOL_UNAVAILABLE") from exc
-        return dict(
-            pair="WHSK/USDT",
-            source="HSKSwap",
-            feePips=3000,
-            address="0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
-            evidence="SYNTHETIC" if mode == "MOCK" else "UNVERIFIED",
-        )
-
-    @app.get("/market/gas")
-    def gas():
-        if use_default_reads:
-            try:
-                p = usage.provider()
-                gas_price = int(p.rpc.one("eth_gasPrice", []), 16)
-                return dict(
-                    chainId="177",
-                    gasPriceWei=str(gas_price),
-                    evidence="OBSERVED_MAINNET",
-                    l1UpperWei=None,
-                    l2UpperWei=None,
-                    queriedAt=int(time.time()),
-                )
-            except (OSError, RuntimeError, ValueError) as exc:
-                raise HTTPException(503, "GAS_UNAVAILABLE") from exc
-        return dict(mode=mode, l1UpperWei=None, l2UpperWei=None, evidence="UNVERIFIED")
 
     @app.get("/metrics")
     def metrics():

@@ -46,7 +46,7 @@ def main():
                  block=str(coverage["end_block"]),hash=coverage["end_hash"],pool=pool,matchedLogs=group["events"],
                  days=[dict(day=day,count=r["count"],buy=str(r["buy"]),sell=str(r["sell"])) for day,r in sorted(byday.items())],
                  fees=fees,scenarios=scenarios["scenarios"],poolMetrics=group)
-    write(ROOT/"frontend/public/evidence/market-30d.json",payload)
+    write(ROOT/".runtime/reports/market-30d.json",payload)
     print(f"OBSERVED_MAINNET {len(rows)} logs · pair {group['events']} · {observed['buy']+observed['sell']} micro-USDT")
 
 if __name__=="__main__":

@@ -81,40 +81,9 @@ def plans(taker, offers, remaining, costs, now):
     )
 
 
-@dataclass(frozen=True)
-class RFQ:
-    asset: str
-    side: str
-    quantity: int
-
-
 class MockInstitutionalAdapter:
-    """Parallel, one-shot simulated RFQ. Both recipients receive the same residual."""
-
-    def __init__(self, respond):
-        self.respond = respond
-        self.disclosures = {}
+    def __init__(self):
         self.accepted = set()
-
-    def request(self, taker, residual, recipients):
-        from concurrent.futures import ThreadPoolExecutor
-
-        if (
-            len(recipients) > 2
-            or len(set(recipients)) != len(recipients)
-            or not set(recipients) <= set(taker.rfq)
-            or any(venue(p) not in taker.routes for p in recipients)
-        ):
-            raise ValueError("RFQ_PERMISSION")
-        if taker.id in self.disclosures:
-            raise ValueError("RFQ_ALREADY_SENT")
-        if not 0 < residual <= taker.qty:
-            raise ValueError("INVALID_RESIDUAL")
-        self.disclosures[taker.id] = [(p, residual) for p in recipients]
-        request = RFQ(f"{taker.asset}/{taker.quoteCurrency}", taker.side, residual)
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            replies = [pool.submit(self.respond, p, request) for p in recipients]
-            return [response for f in replies if (response := f.result()) is not None]
 
     def accept(self, taker, plan, book, now):
         if taker.id in self.accepted or not book.remaining[taker.id]:
@@ -140,7 +109,7 @@ class MockInstitutionalAdapter:
         self.accepted.add(taker.id)
 
 
-def discover(book, taker, adapter, costs, now, *, allow_rfq=True):
+def discover(book, taker, costs, now):
     offers = [o for o in book.offers(now) if eligible(taker, o, now)]
     emit(
         "MARKET_DATA_RECEIVED",
@@ -149,20 +118,6 @@ def discover(book, taker, adapter, costs, now, *, allow_rfq=True):
         source="Synthetic demo",
     )
     choices = plans(taker, offers, book.remaining, costs, now)
-    if not choices and taker.rfq and allow_rfq:
-        # Count only firm, permitted quotes that cover their own execution cost at the limit.
-        secured = sum(
-            book.remaining[o.id]
-            for o in offers
-            if abs(o.price - taker.price) * book.remaining[o.id]
-            >= sum(costs[o.maker].values())
-        )
-        residual = max(0, taker.qty - secured)
-        if residual:
-            recipients = [p for p in taker.rfq if venue(p) in taker.routes]
-            for envelope in adapter.request(taker, residual, recipients):
-                book.register(envelope, now)
-            choices = plans(taker, list(book.offers(now)), book.remaining, costs, now)
     emit("ROUTE_CANDIDATES_GENERATED", count=len(choices))
     emit(
         "COST_ANALYSIS_COMPLETED",
@@ -204,5 +159,4 @@ def discover(book, taker, adapter, costs, now, *, allow_rfq=True):
             if quotes
             else None
         )
-    best = choices[0]
-    return (baseline if baseline and baseline.net == best.net else best), baseline
+    return choices[0], baseline

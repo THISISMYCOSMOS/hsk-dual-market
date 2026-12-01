@@ -1,4 +1,4 @@
-"""One accepted synthetic RFQ batch, one final delivery-versus-payment transaction."""
+"""One accepted synthetic private order, one final delivery-versus-payment transaction."""
 
 import argparse
 from contextlib import contextmanager
@@ -127,7 +127,6 @@ def demo(w3, folder, local, scenario, side):
         market.expires,
         peers=list(PEERS),
         routes=["Institution", "Market Maker"],
-        rfq=["D", "E"],
     )
     route = market.route(
         seal(signed(request, account), market.book.descriptor()["publicKey"])
@@ -284,7 +283,7 @@ if __name__ == "__main__":
         help="Serve the one-shot institutional settlement demo on localhost:5193",
     )
     p.add_argument(
-        "--scenario", choices=["direct", "mixed", "costly", "rfq"], default="direct"
+        "--scenario", choices=["direct", "mixed", "costly"], default="direct"
     )
     p.add_argument("--side", choices=["Buy", "Sell"], default="Sell")
     p.add_argument("--port", type=int, default=5193)

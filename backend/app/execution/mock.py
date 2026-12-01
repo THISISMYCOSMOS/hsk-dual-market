@@ -20,7 +20,7 @@ class MockLimits:
 
 
 def check(store, conn, taker_id, candidate, market, now, limits):
-    if not candidate or not candidate["eligible"]:
+    if not candidate or not candidate["eligible"] or candidate["kind"] == "DEX_ONLY":
         return None, "NO_MATCH"
     if market.evidence != "SYNTHETIC":
         return None, "MOCK_MARKET_REQUIRED"
@@ -54,9 +54,7 @@ def check(store, conn, taker_id, candidate, market, now, limits):
             return None, "INVALID_ORDER"
         cash = int(s["gross"])
         fee = sum(int(v) for k, v in s["costs"].items() if k != "dex_lower")
-        floor = int(o.minSaving)
-        if candidate["kind"] != "DEX_ONLY":
-            floor = max(1, floor)
+        floor = max(1, int(o.minSaving))
         # Fixture charges the full upper bound including margin; explicitly conservative.
         if (
             fee > int(o.maxCost)

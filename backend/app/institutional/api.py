@@ -13,7 +13,7 @@ from .demo import DemoMarket
 
 class Session(Model):
     signer: Address
-    scenario: Literal["direct", "mixed", "costly", "rfq", "no-response", "showcase"] = (
+    scenario: Literal["direct", "mixed", "costly", "showcase"] = (
         "direct"
     )
     sample: int = Field(default=0, ge=0, le=4)
@@ -108,7 +108,7 @@ def private_api(preorders, relay=None):
             if purpose != "trading":
                 del sessions[token]
         with optional_trace("Institutional demo", sha256(token.encode()).hexdigest()):
-            emit("ORDER_RECEIVED", evidence="Synthetic", tee="Simulated")
+            emit("ORDER_RECEIVED", evidence="Synthetic", book_mode="Private demo")
             try:
                 delivery = None
                 if x_execution_code:

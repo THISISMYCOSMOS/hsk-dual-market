@@ -63,7 +63,7 @@ function App() {
     const abort = new AbortController();
     fetch("/evidence/replay.json", { signal: abort.signal })
       .then((r) => {
-        if (!r.ok) throw Error("재현 데이터 없음 · make backtest");
+        if (!r.ok) throw Error("보관된 재현 데이터를 불러올 수 없습니다.");
         return r.json();
       })
       .then((d) => {

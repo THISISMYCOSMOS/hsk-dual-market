@@ -1,4 +1,4 @@
-"""Single-process simulated enclave. Only sealed envelopes are retained in the book."""
+"""Single-process demo order book. Only sealed envelopes are retained in the book."""
 
 import json
 import secrets
@@ -28,7 +28,6 @@ class Intent(BaseModel):
     expiry: int = Field(gt=0, lt=2**53)
     peers: list[Peer] = Field(min_length=1, max_length=4)
     routes: list[Route] = Field(min_length=1, max_length=2)
-    rfq: list[Peer] = Field(max_length=2)
     nonce: str = Field(pattern=r"^[a-f0-9]{32}$")
     salt: str = Field(pattern=r"^[a-f0-9]{64}$")
 
@@ -38,8 +37,6 @@ class Intent(BaseModel):
             self.asset == self.quoteCurrency
             or len(set(self.peers)) != len(self.peers)
             or self.maker in self.peers
-            or len(set(self.rfq)) != len(self.rfq)
-            or not set(self.rfq) <= set(self.peers)
         ):
             raise ValueError("INVALID_PERMISSION")
         return self
@@ -48,10 +45,10 @@ class Intent(BaseModel):
 def commitment(order):
     # All schema strings are ASCII. Canonical compact JSON, sorted keys and set-valued lists.
     data = order.model_dump(exclude_none=True)
-    for key in ("peers", "routes", "rfq"):
+    for key in ("peers", "routes"):
         data[key] = sorted(set(data[key]))
     raw = json.dumps(data, separators=(",", ":"), sort_keys=True).encode()
-    return keccak(b"HSK Private FX Intent v2\0" + raw)
+    return keccak(b"HSK Private FX Intent v3\0" + raw)
 
 
 def signed(order, signer):
@@ -68,20 +65,19 @@ def seal(payload, public_key):
     )
 
 
-class SimulatedTEE:
+class PrivateOrderBook:
     def __init__(self, signers):
         self.key = PrivateKey.generate()
+        self.restore_v2 = False
         self.scope = secrets.token_hex(16)
         self.signers = dict(signers)
         self.sealed = {}
         self.nonces = set()
         self.remaining = {}
 
-    def descriptor(self, require_attestation=False):
-        if require_attestation:
-            raise ValueError("REMOTE_ATTESTATION_UNAVAILABLE")
+    def descriptor(self):
         return dict(
-            mode="Simulated TEE",
+            mode="Private demo",
             attested=False,
             scope=self.scope,
             publicKey=bytes(self.key.public_key).hex(),
@@ -90,8 +86,18 @@ class SimulatedTEE:
     def open(self, envelope, now):
         try:
             payload = json.loads(SealedBox(self.key).decrypt(envelope))
-            order = Intent.model_validate(payload["order"])
-            digest = commitment(order)
+            fields = dict(payload["order"])
+            if self.restore_v2 and "rfq" in fields:
+                # v2 writers canonicalized all three permission lists before signing.
+                for key in ("peers", "routes", "rfq"):
+                    fields[key] = sorted(set(fields[key]))
+                raw = json.dumps({k: v for k, v in fields.items() if v is not None}, separators=(",", ":"), sort_keys=True).encode()
+                digest = keccak(b"HSK Private FX Intent v2\0" + raw)
+                del fields["rfq"]
+                order = Intent.model_validate(fields)
+            else:
+                order = Intent.model_validate(fields)
+                digest = commitment(order)
             signer = Account.recover_message(
                 encode_defunct(primitive=digest), signature=payload["signature"]
             )

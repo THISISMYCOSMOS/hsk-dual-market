@@ -106,7 +106,7 @@ const names: Record<string, string> = {
   "direct+dex": "직접 매칭 + DEX",
   dex: "DEX 단독",
   no_fill: "미체결 유지",
-  rfq: "RFQ",
+  rfq: "과거 RFQ",
 };
 const reasons: Record<string, string> = {
   cost_exceeds_surplus: "추가 비용이 절감 가능액을 초과",
@@ -122,10 +122,10 @@ export function Simulation({ data }: { data: Evidence }) {
     <div className="panel">
       <div className="section-head">
         <div>
-          <small>ROUTE COMPARISON</small>
+          <small>ARCHIVED SIMULATION</small>
           <h2>체결 후보 비교</h2>
         </div>
-        <Tag>SYNTHETIC</Tag>
+        <Tag>과거 합성 실험</Tag>
       </div>
       <label>
         검증 시나리오
@@ -165,9 +165,7 @@ export function Simulation({ data }: { data: Evidence }) {
             </tr>
           </thead>
           <tbody>
-            {plan.candidates
-              .filter((c) => c.route !== "rfq")
-              .map((c) => (
+            {plan.candidates.map((c) => (
                 <tr key={c.route}>
                   <th>{names[c.route]}</th>
                   <td>

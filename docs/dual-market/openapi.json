@@ -1088,38 +1088,6 @@
         }
       }
     },
-    "/market/pools": {
-      "get": {
-        "summary": "Pools",
-        "operationId": "pools_market_pools_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/market/gas": {
-      "get": {
-        "summary": "Gas",
-        "operationId": "gas_market_gas_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
     "/metrics": {
       "get": {
         "summary": "Metrics",
@@ -1831,6 +1799,17 @@
       },
       "OrderView": {
         "properties": {
+          "netSavingMicroUSDT": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Netsavingmicrousdt"
+          },
           "orderId": {
             "type": "string",
             "pattern": "^0x[0-9a-fA-F]{64}$",
@@ -1884,6 +1863,18 @@
             "pattern": "^(0|[1-9][0-9]{0,6})(\\.[0-9]{1,18})?$",
             "title": "Amount"
           },
+          "limitPrice": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{1,10}(\\.\\d{1,6})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limitprice"
+          },
           "scenario": {
             "type": "string",
             "enum": [
@@ -1907,11 +1898,6 @@
             "type": "boolean",
             "title": "Allowdex",
             "default": true
-          },
-          "allowFallback": {
-            "type": "boolean",
-            "title": "Allowfallback",
-            "default": false
           }
         },
         "additionalProperties": false,
@@ -2005,8 +1991,6 @@
               "direct",
               "mixed",
               "costly",
-              "rfq",
-              "no-response",
               "showcase"
             ],
             "title": "Scenario",

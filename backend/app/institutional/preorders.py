@@ -80,19 +80,27 @@ class Preorders:
     def evaluate(self, request, now, tick):
         # Build an isolated book for this quote. Retrying after a database rollback
         # cannot consume the original session's liquidity or nonce.
+        quote_time = int(time.time()) if now is None else now
         market = DemoMarket(
             request["signer"],
             request["scenario"],
-            int(time.time()) if now is None else now,
+            quote_time,
             request["sample"],
             defer_book=True,
             price_bps=SHIFTS_BPS[tick % len(SHIFTS_BPS)],
         )
         market.book.key = PrivateKey(bytes.fromhex(request["key"]))
         market.book.scope = request["scope"]
-        return market.route(
-            bytes.fromhex(request["envelope"]), now, preorder=True, allow_rfq=tick == 0
-        )
+        envelope = bytes.fromhex(request["envelope"])
+        market.book.restore_v2 = "version" not in request
+        if market.book.restore_v2 and request["scenario"] in ("rfq", "no-response"):
+            # Only B had a standing quote in these retired demo books.
+            order = market.book.open(envelope, quote_time)
+            market.seed_pair(order.asset, order.quoteCurrency, quote_time)
+            for offer in market.book.offers(quote_time):
+                if offer.maker != "B":
+                    market.book.remaining[offer.id] = 0
+        return market.route(envelope, now, preorder=True)
 
     def submit(self, token, market, envelope, now=None):
         key = self.id(token)
@@ -111,6 +119,7 @@ class Preorders:
             ):
                 raise ValueError("PRIVATE_PREORDER_REQUIRED")
             request = dict(
+                version=3,
                 signer=market.book.signers["A"],
                 scope=market.book.scope,
                 key=bytes(market.book.key).hex(),

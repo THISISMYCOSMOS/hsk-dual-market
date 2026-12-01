@@ -26,7 +26,7 @@ def fixture(scenario="direct", **update):
     owner = Account.create()
     market = DemoMarket(owner.address, scenario, now)
     options = dict(
-        peers=list(PEERS), routes=["Institution", "Market Maker"], rfq=["D", "E"]
+        peers=list(PEERS), routes=["Institution", "Market Maker"]
     )
     order = intent(
         market.book.scope,
@@ -45,41 +45,30 @@ def encrypted(market, owner, order):
 
 
 @pytest.mark.parametrize(
-    "case,labels,requests",
+    "case,labels",
     [
-        ("direct", ["Institution", "Institution"], 0),
-        ("mixed", ["Institution", "Market Maker"], 0),
-        ("costly", ["Market Maker"], 0),
-        ("rfq", ["Institution", "Market Maker"], 2),
-        ("no-response", [], 2),
+        ("direct", ["Institution", "Institution"]),
+        ("mixed", ["Institution", "Market Maker"]),
+        ("costly", ["Market Maker"]),
     ],
 )
-def test_routing(case, labels, requests):
+def test_routing(case, labels):
     m, a, o, now = fixture(case)
     env = encrypted(m, a, o)
     result = m.route(env, now)
     assert [l["label"] for l in result["legs"]] == labels
-    assert result["details"]["rfqs"] == requests
     if case == "direct":
         assert (
             result["seller"] == 25.8
             and result["buyer"] is None
             and result["details"]["net"] == 77985.7
         )
-    if case == "rfq":
-        assert (
-            result["details"]["rfqVolume"] == 8000
-            and result["details"]["unfilledRecipients"] == 1
-        )
-        assert result["seller"] is None
-    if case == "no-response":
-        assert result["status"] == "No Better Route" and result["total"] is None
     with pytest.raises(ValueError):
         m.route(env, now)
 
 
 def test_permissions_and_remaining():
-    m, a, o, now = fixture(peers=["B", "D"], rfq=[], routes=["Market Maker"])
+    m, a, o, now = fixture(peers=["B", "D"], routes=["Market Maker"])
     assert m.route(encrypted(m, a, o), now)["legs"] == [
         {"label": "Market Maker", "qty": 10000}
     ]
@@ -87,10 +76,6 @@ def test_permissions_and_remaining():
         update=dict(nonce=secrets.token_hex(16), id=secrets.token_hex(16))
     )
     assert m.route(encrypted(m, a, second), now)["status"] == "No Better Route"
-    with pytest.raises(ValueError):
-        m.adapter.request(o, 100, ["C"])
-    with pytest.raises(ValueError):
-        m.adapter.request(o, 100, list(PEERS))
 
 
 @pytest.mark.parametrize(
@@ -138,10 +123,11 @@ def test_encrypted_api(app, caplog, monkeypatch):
         ).status_code
         == 409
     )
+    assert client.post("/institutional/sessions", json={"signer": user.address, "scenario": "rfq"}).status_code == 422
     session = client.post(
         "/institutional/sessions", json={"signer": user.address}
     ).json()
-    assert session["mode"] == "Simulated TEE" and session["attested"] is False
+    assert session["mode"] == "Private demo" and session["attested"] is False
     o = intent(
         session["scope"],
         "A",
@@ -151,7 +137,6 @@ def test_encrypted_api(app, caplog, monkeypatch):
         session["expires"],
         peers=list(PEERS),
         routes=["Institution", "Market Maker"],
-        rfq=[],
     )
     envelope = seal(signed(o, user), session["publicKey"]).hex()
 
@@ -182,22 +167,19 @@ def test_encrypted_api(app, caplog, monkeypatch):
         assert secret not in output
 
 
-def test_rfq_one_shot_and_expiry():
-    m, a, o, now = fixture("no-response")
-    m.adapter.request(o, 10, ["D", "E"])
-    with pytest.raises(ValueError, match="ALREADY_SENT"):
-        m.adapter.request(o, 10, ["D"])
+def test_expired_order_rejected():
+    m, a, o, now = fixture()
     with pytest.raises(ValueError):
         m.route(encrypted(m, a, o), o.expiry)
 
 
 def test_fee_caps():
-    assert common_fee([10000, 10000], [1, 1], [999, 999], 1001) == 300
+    assert common_fee([10000, 10000], [1, 1], [999, 999], 1001) == 500
     assert common_fee([10000, 10000], [1, 1], [999, 999], 11) == 5
     assert common_fee([10000, 10000], [1, 1], [4, 999], 1000) == 4
     assert common_fee([10000, 10000], [9998, 1], [999, 999], 1000) == 2
-    assert common_fee([103, 97], [1, 1], [9, 9], 1000) == 2
-    assert common_fee([104, 96], [1, 1], [9, 9], 1000) == 2
+    assert common_fee([103, 97], [1, 1], [9, 9], 1000) == 9
+    assert common_fee([104, 96], [1, 1], [9, 9], 1000) == 9
     assert common_fee([10000, 0], [1, 0], [999, 999], 1000) is None
     assert common_fee([90, 200], [91, 1], [999, 999], 1000) is None
     assert common_fee([100, 100], [1, 1], [9, 9], None) == 0
@@ -273,12 +255,11 @@ def test_live_fees_need_signed_caps_and_confirmed_expense(actors):
 
     assert all(s["costs"]["service"] == "0" for s in selected("100"))
     m.paid_direct_cost = 149
-    # Repricing can reach a lower policy fee than the midpoint. Check the
-    # amount at the selected price, including the floor of the 3% cap.
+    # At the signed savings boundary there is no room to charge a fee.
     for cap in ("100", "5"):
         rows = selected(cap)
         gains = [int(row["conservativeSaving"]) for row in rows]
-        assert min(gains) == 33
+        assert min(gains) == 1
         assert all(s["costs"]["service"] == "0" for s in rows)
         assert sum(gains) == sum(int(r["conservativeSaving"]) for r in selected(None))
     assert all(s["costs"]["service"] == "0" for s in selected(None))
@@ -289,22 +270,6 @@ def test_live_fees_need_signed_caps_and_confirmed_expense(actors):
             sign(actors[0], order).signature,
             order.maker,
         )
-
-
-def test_mock_rfq_payload_discloses_only_residual_and_pair():
-    from dataclasses import asdict
-
-    m, a, o, now = fixture("no-response")
-    received = []
-
-    def receive(peer, request):
-        received.append((peer, asdict(request)))
-
-    m.adapter.respond = receive
-    m.route(encrypted(m, a, o), now)
-    assert sorted(received) == [
-        (p, {"asset": "USD/HKD", "side": "Sell", "quantity": 4000}) for p in ["D", "E"]
-    ]
 
 
 def test_retail_previews_respect_precision_costs_and_replay(app):
@@ -373,20 +338,14 @@ def test_live_quote_is_hash_pinned_and_does_not_hold_after_early_replies():
     assert asyncio.run(run())[0] == 80000000 and len(requests) == 2
 
 
-def test_private_preview_cannot_fill_or_solicit():
-    for scenario in ("rfq", "direct"):
-        market, owner, order, now = fixture(scenario)
-        envelope = encrypted(market, owner, order)
-        remaining = market.book.remaining.copy()
-        quote = market.route(envelope, now, preview=True)
-        assert market.book.remaining == remaining and not market.adapter.accepted
-        assert not market.adapter.disclosures and quote["details"]["rfqs"] == 0
-        assert order.id not in market.book.sealed
-        trade = market.route(envelope, now)
-        if scenario == "rfq":
-            assert not quote["legs"] and trade["details"]["rfqs"] == 2
-        else:
-            assert quote["total"] == trade["total"] == 25.8
+def test_private_preview_cannot_fill():
+    market, owner, order, now = fixture()
+    envelope = encrypted(market, owner, order)
+    remaining = market.book.remaining.copy()
+    quote = market.route(envelope, now, preview=True)
+    assert market.book.remaining == remaining and not market.adapter.accepted
+    assert order.id not in market.book.sealed
+    assert quote["total"] == market.route(envelope, now)["total"] == 25.8
 
 
 @pytest.mark.parametrize("side", ["Sell", "Buy"])
@@ -418,7 +377,6 @@ def test_rotating_books_follow_signed_limits_and_costs(side):
             now + 60,
             peers=list(PEERS),
             routes=["Institution", "Market Maker"],
-            rfq=[],
         )
         institutional = market.route(encrypted(market, owner, order), now)
         net, baseline = (institutional["details"][k] for k in ("net", "baseline"))
@@ -458,7 +416,6 @@ def test_private_preorder_restarts_retry_and_expiry(tmp_path, monkeypatch):
             timing="LIMIT",
             peers=list(PEERS),
             routes=["Institution", "Market Maker"],
-            rfq=[],
         )
         envelope = seal(signed(order, owner), market.book.descriptor()["publicKey"])
         with pytest.raises(ValueError):
@@ -485,3 +442,25 @@ def test_private_preorder_restarts_retry_and_expiry(tmp_path, monkeypatch):
     assert steps.index("ORDER_OPEN") < steps.index("CONDITIONS_RECHECKED") < steps.index("ORDER_FILLED")
     assert steps.count("ORDER_FILLED") == 1
     assert any(r["event"] == "ORDER_EXPIRED" and r["trace_id"] == resumed.id("expires") for r in rows)
+
+
+@pytest.mark.parametrize("scenario,filled", [("direct", True), ("rfq", False)])
+def test_restore_stored_v2_preorder(scenario, filled):
+    from eth_account.messages import encode_defunct
+    from eth_utils import keccak
+    from backend.app.institutional.preorders import Preorders
+
+    market, owner, order, now = fixture()
+    fields = order.model_copy(update={"timing": "LIMIT"}).model_dump()
+    fields["rfq"] = ["D", "E"]
+    raw = json.dumps(fields, sort_keys=True, separators=(",", ":")).encode()
+    digest = keccak(b"HSK Private FX Intent v2\0" + raw)
+    payload = dict(order=fields, commitment=digest.hex(),
+                   signature=owner.sign_message(encode_defunct(primitive=digest)).signature.hex())
+    envelope = seal(payload, market.book.descriptor()["publicKey"])
+    with pytest.raises(ValueError):
+        market.route(envelope, now, preorder=True)
+    request = dict(signer=owner.address, scope=market.book.scope, key=bytes(market.book.key).hex(),
+                   envelope=envelope.hex(), sample=0, scenario=scenario)
+    result = Preorders(None).evaluate(request, now, 0)
+    assert bool(result["legs"]) == filled

@@ -9,7 +9,6 @@ export async function api<T>(
   path: string,
   body?: unknown,
   signal?: AbortSignal,
-  resultDeadline?: number,
 ): Promise<T> {
   const r = await fetch("/engine" + path, {
     method: body === undefined ? "GET" : "POST",
@@ -18,7 +17,6 @@ export async function api<T>(
         ? {}
         : {
             "Content-Type": "application/json",
-            ...resultHeaders(resultDeadline),
           },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal,
@@ -170,14 +168,4 @@ export async function signLocal(
       });
   await verify();
   return { signature, digest: hashTypedData(payload) };
-}
-
-export function resultHeaders(deadline?: number): Record<string, string> {
-  return deadline === undefined
-    ? {}
-    : {
-        "X-HSK-Result-Delay": String(
-          Math.max(0, Math.ceil(deadline - performance.now())),
-        ),
-      };
 }

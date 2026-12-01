@@ -72,7 +72,7 @@ def test_permission_and_immediate(actors):
     a, b = books(
         actors, [], allowDex=True, allowFallback=True, minSaving="0", timing="IMMEDIATE", priority="SPEED"
     )
-    assert compare(a, b, synthetic_snapshot(), 0)["selected"]["kind"] == "DEX_ONLY"
+    assert compare(a, b, synthetic_snapshot(), 0)["selected"] is None
 
 
 def test_rounding_and_string_boundary(actors):
@@ -115,7 +115,6 @@ def test_direct_price_matches_exhaustive_net_then_gap(sell, floor, expense, cap)
             return None
         charge = min(
             expense // 2,
-            3 * min(gains) // 100,
             *caps,
             *room,
             *fee_room,

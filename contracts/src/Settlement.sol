@@ -21,7 +21,7 @@ contract Settlement is OrderValidation, DexAdapter {
         Leg[] legs;
         uint256 dexWHSK;
         uint256 dexCashLimit;
-        bool tryFallback;
+        bool tryFallback; // Reserved v1 ABI field. Never authorizes an alternative trade.
     }
 
     struct Check {
@@ -32,8 +32,7 @@ contract Settlement is OrderValidation, DexAdapter {
     }
     enum Result {
         NoTrade,
-        Optimized,
-        Fallback
+        Optimized
     }
 
     address public immutable admin;
@@ -133,18 +132,7 @@ contract Settlement is OrderValidation, DexAdapter {
             if (sell ? dexCash < p.dexCashLimit : dexCash > p.dexCashLimit) economic = false;
         }
         if (!_acceptable(primary, checks[0], primary.directUSDT + dexCash)) economic = false;
-        if (!economic) {
-            if (!p.tryFallback || !o.immediate || !o.allowDex || !o.allowDexFallback || o.executionPriority != 1) {
-                return Result.NoTrade;
-            }
-            Check memory c = checks[0];
-            if (sell ? c.benchmark < c.cashLimit : c.benchmark > c.cashLimit) return Result.NoTrade;
-            _consume(o, c);
-            // Fallback charges zero service fee. The user signs permission for this exception to the improvement target.
-            uint256 cash = _trade(p.planId, o, c.quantity, c.cashLimit);
-            _payout(p.planId, primary, c, cash, 0);
-            return Result.Fallback;
-        }
+        if (!economic) return Result.NoTrade;
 
         for (uint256 i; i < checks.length; ++i) {
             Leg calldata leg = p.legs[i];

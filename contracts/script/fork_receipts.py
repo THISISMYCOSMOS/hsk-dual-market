@@ -294,7 +294,7 @@ def run(url, rpc, client):
             receipt = send(operator, target, d, not revoke)
             if not revoke:
                 result = int(receipt["logs"][-1]["data"], 16)
-                assert result == (2 if fallback and bad else 0 if bad else 1), (
+                assert result == (0 if bad else 1), (
                     label,
                     result,
                 )
@@ -308,11 +308,11 @@ def run(url, rpc, client):
         ("hybrid-buy", dict(sell=False, parts=(600,), dex=400)),
         ("multi", dict(parts=(300, 500))),
         ("no-trade", dict(bad=True)),
-        ("fallback", dict(bad=True, fallback=True)),
+        ("legacy-flag-no-trade", dict(bad=True, fallback=True)),
         ("revert", dict(revoke=True)),
     ]:
         settle(label, **kwargs)
-    for variant in ("SingleBandResearch", "StateMatchResearch", "SignedOnlyResearch"):
+    for variant in ("SingleBandResearch", "StateMatchResearch"):
         target, _ = deploy(variant)
         settle(variant, target)
     snap = rpc("evm_snapshot", [])

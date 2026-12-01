@@ -1,6 +1,5 @@
 """Opt-in line-delimited execution events. Call sites supply only public metrics."""
 
-import asyncio
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime, timezone
@@ -13,7 +12,6 @@ import json
 import os
 import sys
 
-_result_lines = ContextVar("result_log_lines", default=None)
 _current = ContextVar("execution_trace", default=None)
 
 
@@ -149,11 +147,7 @@ def append_event(row):
         line=source.f_lineno,
     )
     line = json.dumps(record, ensure_ascii=False, default=str) + "\n"
-    batch = _result_lines.get()
-    if batch is not None:
-        batch.append(line)
-    else:
-        write_lines(line)
+    write_lines(line)
 
 
 def order_explanation(row):
@@ -235,27 +229,3 @@ def optional_trace(mode, trace_id, *, to_file=True):
             yield
     else:
         yield
-
-
-async def publish_with_result(request, call_next):
-    delay = request.headers.get("x-hsk-result-delay")
-    if (
-        not delay
-        or not delay.isascii()
-        or not delay.isdigit()
-        or len(delay) > 4
-        or request.url.path.rsplit("/", 1)[-1] not in ("preview", "route", "live", "preorders")
-    ):
-        return await call_next(request)
-    loop = asyncio.get_running_loop()
-    deadline = loop.time() + min(1000, int(delay)) / 1000
-    lines = []
-    token = _result_lines.set(lines)
-    try:
-        response = await call_next(request)
-        await asyncio.sleep(max(0, deadline - loop.time()))
-        return response
-    finally:
-        _result_lines.reset(token)
-        if lines:
-            await asyncio.to_thread(write_lines, "".join(lines))

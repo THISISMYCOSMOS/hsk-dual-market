@@ -9,7 +9,6 @@ def common_fee(gains, floors, caps, paid_direct_cost):
         0,
         min(
             (paid_direct_cost or 0) // 2,
-            3 * min(gains) // 100,
             *caps,
             *(g - max(1, m) for g, m in zip(gains, floors)),
         ),

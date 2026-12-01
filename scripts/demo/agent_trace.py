@@ -107,7 +107,6 @@ def failures():
                 now + 120,
                 peers=peers,
                 routes=["Institution", "Market Maker"],
-                rfq=[],
             )
             payload = signed(
                 order, Account.create() if case == "wrong_signature" else actor

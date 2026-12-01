@@ -184,18 +184,6 @@ export function LocalOrderForm({
           "saving",
           label("Minimum savings (USDT)", "최소 절감액 (USDT)"),
         )}
-        <label>
-          {label("Priority", "체결 우선순위")}
-          <select
-            value={terms.priority}
-            onChange={(e) =>
-              update("priority", e.target.value as Terms["priority"])
-            }
-          >
-            <option value="SAVINGS">{label("Savings", "비용 절감")}</option>
-            <option value="SPEED">{label("Speed", "빠른 체결")}</option>
-          </select>
-        </label>
       </div>
       <div className="checks">
         {(
@@ -205,9 +193,8 @@ export function LocalOrderForm({
               "allowDex",
               label("Route remaining quantity to DEX", "잔량 DEX 허용"),
             ],
-            ["allowFallback", label("Allow DEX fallback", "DEX fallback 허용")],
           ] as const
-        ).filter(([key]) => !preorder || key !== "allowFallback").map(([key, label]) => (
+        ).map(([key, label]) => (
           <label key={key}>
             <input
               type="checkbox"

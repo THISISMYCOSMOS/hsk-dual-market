@@ -106,7 +106,7 @@ contract SettlementTest is Fixture {
     function testUnequalNetGainsRespectBothSignedFloors() public {
         Settlement.ExecutionPlan memory p = plan(true, 1000 ether, 99_200_000, 0);
         p.tryFallback = false;
-        // DEX benchmarks 99 and 101 USDT. Each fee is 3% of the smaller 0.2 USDT gain.
+        // DEX benchmarks 99 and 101 USDT. Use explicit fees within each signed cap.
         p.legs[0].feeUSDT = 6000;
         p.legs[1].feeUSDT = 6000;
         p.legs[0].signedOrder.order.minImprovementAmount = 194001;
@@ -170,8 +170,8 @@ contract SettlementTest is Fixture {
         require(s.settle(p) == Settlement.Result.NoTrade);
         p.legs[0].signedOrder.order.allowDexFallback = true;
         resign(p, 0, A);
-        require(s.settle(p) == Settlement.Result.Fallback);
-        require(s.filledAmount(peer) == 0 && IERC20(m.usdt).balanceOf(RECIPIENT) == 59400000);
+        require(s.settle(p) == Settlement.Result.NoTrade);
+        require(s.filledAmount(peer) == 0 && IERC20(m.usdt).balanceOf(RECIPIENT) == 0);
         clean();
     }
 

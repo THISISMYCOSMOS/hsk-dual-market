@@ -59,7 +59,7 @@ const modeNames: Record<string, string> = {
   replay: "Historical Replay",
   simulation: "Retail Simulation",
   live: "Mainnet Quote",
-  private: "Simulated TEE",
+  private: "Private demo",
   fork: "HSK Fork",
 };
 const names: Record<string, string> = {
@@ -68,8 +68,6 @@ const names: Record<string, string> = {
   mixed: "Mixed route",
   costly: "High settlement cost",
   empty: "No opposite order",
-  rfq: "Residual RFQ",
-  "no-response": "No RFQ response",
 };
 
 const costLabels = {
@@ -84,7 +82,7 @@ const costLabels = {
 function RouteCosts({ result }: { result: Result | null }) {
   if (!result) return null;
   const costs =
-    result.mode === "Simulated TEE" ? result.routeCosts : result.traderCosts;
+    result.mode === "Private demo" ? result.routeCosts : result.traderCosts;
   const format = (value: number) =>
     value.toLocaleString("en-US", {
       minimumFractionDigits: result.unit === "HKD" ? 2 : 0,
@@ -126,13 +124,13 @@ function RouteCosts({ result }: { result: Result | null }) {
               },
             )}
           </ul>
-          {result.mode === "Simulated TEE" && costs.benchmark != null && (
+          {result.mode === "Private demo" && costs.benchmark != null && (
             <small>
               Single market maker · {format(costs.benchmark)} {result.unit} in
               costs
             </small>
           )}
-          {result.mode !== "Simulated TEE" &&
+          {result.mode !== "Private demo" &&
             costs.benchmark != null &&
             costs.benchmark > 0 && (
               <small>
@@ -216,11 +214,8 @@ export function DualMarket() {
     [amount, setAmount] = useState("1000");
   const [retailRate, setRetailRate] = useState("");
   const [scenario, setScenario] = useState("showcase"),
-    [price, setPrice] = useState("7.79"),
-    [rfq, setRfq] = useState(false);
-  const [dex, setDex] = useState(true),
-    [fallback, setFallback] = useState(false),
-    [attest, setAttest] = useState(false);
+    [price, setPrice] = useState("7.79");
+  const [dex, setDex] = useState(true);
   const [peers, setPeers] = useState(["B", "C", "D", "E"]),
     [routes, setRoutes] = useState(["Institution", "Market Maker"]),
     [expiryHours, setExpiryHours] = useState("1");
@@ -242,8 +237,9 @@ export function DualMarket() {
     [executionCode, setExecutionCode] = useState("");
   const [markets, setMarkets] = useState<Pair[]>([]);
   const [pair, setPair] = useState<Pair>(cash);
-  const [retailPreorder, setPreorder] = useState(true);
-  const preorder = institution || retailPreorder;
+  const [retailPreorder, setRetailPreorder] = useState(true);
+  const [privatePreorder, setPrivatePreorder] = useState(true);
+  const preorder = institution ? privatePreorder : retailPreorder;
   const [placing, setPlacing] = useState(false);
   const [receipts, setReceipts] = useState<
     Record<"retail" | "institution", string[]>
@@ -273,7 +269,8 @@ export function DualMarket() {
   function orderTab(next: boolean) {
     if (next !== preorder) {
       clear(false);
-      setPreorder(next);
+      if (institution) setPrivatePreorder(next);
+      else setRetailPreorder(next);
     }
   }
   async function placePrivate() {
@@ -282,7 +279,7 @@ export function DualMarket() {
     setPlacing(true);
     setError("");
     try {
-      await quote(0, remember, performance.now()+1000);
+      await quote(0, remember);
     } catch (e) {
       setError(
         preorderError(e instanceof Error ? e.message : "Pre-order failed."),
@@ -303,6 +300,7 @@ export function DualMarket() {
           setInstitution(true);
           setMode("private");
           setDelivery(r.network);
+          setPrivatePreorder(false);
           setReceiptToken(token);
           setStatus("Submitting");
           setAmount("10000");
@@ -360,7 +358,7 @@ export function DualMarket() {
           setForkAvailable(true);
           const saved = sessionStorage.getItem("hsk-fork-primary");
           if (saved) {
-            setPreorder(false);
+            setRetailPreorder(false);
             setMode("fork");
             setPending(saved);
             setStatus("Submitting");
@@ -414,6 +412,7 @@ export function DualMarket() {
     if (institution === next) return;
     clear(false);
     setInstitution(next);
+    if (next) setPrivatePreorder(true);
     setMode(next ? "private" : "simulation");
     setScenario("showcase");
     setRetailRate("");
@@ -426,10 +425,7 @@ export function DualMarket() {
     setSide(initialSide);
     setPair(next ? initialPair : cash);
     setPrice(next ? initialPair.limits.Buy : cash.limits.Sell);
-    setRfq(false);
-    setAttest(false);
     setDex(true);
-    setFallback(false);
     setIntent("");
   }
   function changeSide(next: Side) {
@@ -470,7 +466,6 @@ export function DualMarket() {
   async function quote(
     sample: number,
     reserve?: (id: string) => void,
-    deadline?: number,
   ) {
     checkQuantity();
     if (
@@ -492,10 +487,7 @@ export function DualMarket() {
           limitPrice:
             mode === "simulation" && retailRate ? retailRate : undefined,
           allowDex: dex,
-          allowFallback: fallback,
         },
-        undefined,
-        deadline,
       );
     if (!reserve && delivery !== "Mock" && !executionCode)
       throw Error("Enter the one-shot execution code in Details.");
@@ -520,18 +512,15 @@ export function DualMarket() {
       Number(parseUnits(amount, pair.lotDecimals)),
       scenario,
       Number(scaledPrice),
-      rfq,
       peers,
       routes,
       Number(expiryHours),
-      attest,
       reserve ? "Mock" : delivery,
       reserve ? "" : executionCode,
       (token) => sessionStorage.setItem("hsk-private-receipt", token),
       sample,
-      false,
+      !reserve && delivery === "Mock",
       reserve,
-      deadline,
     );
   }
   async function run() {
@@ -541,14 +530,11 @@ export function DualMarket() {
     if (!institution && !demo && mode !== "replay") setResult(null);
     setError("");
     setStatus("Searching");
-    const deadline = performance.now() + 1000;
-    const loading = new Promise<void>((resolve) => setTimeout(resolve, 1000));
     try {
       checkQuantity();
       let r: Result;
       if (mode === "fork") {
         const { submitFork } = await import("./forkOrder");
-        await loading;
         await submitFork(
           side,
           amount,
@@ -556,7 +542,6 @@ export function DualMarket() {
           minSaving,
           maxCost,
           dex,
-          fallback,
           (id) => {
             sessionStorage.setItem("hsk-fork-primary", id);
             setPending(id);
@@ -568,13 +553,10 @@ export function DualMarket() {
         r = await api<Result>(
           "/retail/live",
           { side, amount },
-          undefined,
-          deadline,
         );
       } else {
-        r = await quote(nextBook.current, undefined, deadline);
+        r = await quote(nextBook.current);
       }
-      await loading;
       if (id === generation.current) {
         if (institution && r.status === "Submitting")
           setReceiptToken(sessionStorage.getItem("hsk-private-receipt") ?? "");
@@ -586,7 +568,6 @@ export function DualMarket() {
         setStatus(r.status);
       }
     } catch (e) {
-      await loading;
       if (id === generation.current) {
         setResult(null);
         setStatus(
@@ -625,7 +606,7 @@ export function DualMarket() {
   const hasInstitutionalRoute =
     institution &&
     !!result?.legs.length &&
-    (status === "Route Found" || status === "Confirmed");
+    (status === "Route Found" || status === "Confirmed" || status === "Archived result");
   const comparisonNote =
     hasInstitutionalRoute && result?.details.baseline == null
       ? "No single market maker quoted the full order."
@@ -664,10 +645,7 @@ export function DualMarket() {
       </header>
       <section className="panels">
         <section className="trade-card">
-          {institution ? (
-            <h2>Conditional order</h2>
-          ) : (
-            <div className="order-tabs" role="group" aria-label="Order type">
+          <div className="order-tabs" role="group" aria-label="Order type">
               <button
                 type="button"
                 disabled={
@@ -679,7 +657,7 @@ export function DualMarket() {
                 aria-pressed={!preorder}
                 onClick={() => orderTab(false)}
               >
-                Quote preview
+                {institution && network !== "Mock" ? "Quote / settlement" : "Quote preview"}
               </button>
               <button
                 type="button"
@@ -694,8 +672,7 @@ export function DualMarket() {
               >
                 Conditional order
               </button>
-            </div>
-          )}
+          </div>
           {preorder && !institution ? (
             <RetailPreorder side={side} amount={amount} remember={remember} />
           ) : (
@@ -951,7 +928,7 @@ export function DualMarket() {
         <span>
           {preorder
             ? institution
-              ? "Simulated TEE"
+              ? "Private demo"
               : "Local order book"
             : modeNames[mode]}{" "}
           ·{" "}
@@ -1045,8 +1022,6 @@ export function DualMarket() {
                     "direct",
                     "mixed",
                     "costly",
-                    "rfq",
-                    "no-response",
                   ]
                 : ["showcase", "mixed", "direct", "costly", "empty"]
               ).map((k) => (
@@ -1099,28 +1074,6 @@ export function DualMarket() {
                 </label>
               ))}
             </fieldset>
-            <label>
-              <input
-                type="checkbox"
-                checked={rfq}
-                onChange={(e) => {
-                  clear();
-                  setRfq(e.target.checked);
-                }}
-              />{" "}
-              Allow one residual RFQ to D and E
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={attest}
-                onChange={(e) => {
-                  clear();
-                  setAttest(e.target.checked);
-                }}
-              />{" "}
-              Require remote attestation
-            </label>
             {!preorder && network !== "Mock" && (
               <>
                 <label>
@@ -1173,25 +1126,10 @@ export function DualMarket() {
                 onChange={(e) => {
                   clear();
                   setDex(e.target.checked);
-                  if (!e.target.checked) setFallback(false);
                 }}
               />{" "}
               Allow residual HSKSwap trade
             </label>
-            {(mode === "simulation" || mode === "fork") && (
-              <label>
-                <input
-                  type="checkbox"
-                  disabled={!dex}
-                  checked={fallback}
-                  onChange={(e) => {
-                    clear();
-                    setFallback(e.target.checked);
-                  }}
-                />{" "}
-                Allow full DEX fallback
-              </label>
-            )}
             {mode === "fork" && (
               <>
                 <label>

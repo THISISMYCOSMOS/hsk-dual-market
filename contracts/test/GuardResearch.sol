@@ -76,17 +76,3 @@ contract StateMatchResearch is SingleBandResearch {
         return sell ? sellCash : buyCash;
     }
 }
-
-/// Signed hard limits only. Test tree only, never export/deploy this comparator.
-contract SignedOnlyResearch is Settlement {
-    constructor(Market memory m, address op) Settlement(m, op, op, address(0)) {}
-
-    function _quote(address, address, bool, uint256) internal pure override returns (uint256) {
-        return 0;
-    }
-
-    function _acceptable(Leg calldata leg, Check memory c, uint256 gross) internal pure override returns (bool) {
-        if (leg.signedOrder.order.orderKind == 0) return gross >= leg.feeUSDT && gross - leg.feeUSDT >= c.cashLimit;
-        return gross + leg.feeUSDT <= c.cashLimit;
-    }
-}
