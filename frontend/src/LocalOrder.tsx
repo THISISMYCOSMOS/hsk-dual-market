@@ -5,6 +5,8 @@ import {
   composeOrder,
   signLocal,
   type LocalOrder as Order,
+  sourceLabel,
+  type AgentSource,
   type Terms,
 } from "./engine";
 import { approveFork, forkReview, signFork, type ForkReview } from "./fork";
@@ -34,7 +36,13 @@ interface Intent {
   allowPartial: boolean | null;
   requiresConfirmation: boolean;
   llmCalls: number;
+  source?: AgentSource;
+  flagged?: string[];
+  inferred?: string[];
 }
+const needsCheck = (i: Intent) => [
+  ...new Set([...(i.flagged ?? []), ...(i.inferred ?? [])]),
+];
 export function LocalOrderForm({
   account,
   chain,
@@ -280,8 +288,12 @@ export function LocalOrderForm({
                   ]
                     .filter(Boolean)
                     .join(" · ") || "인식된 조건 없음"}{" "}
-                  · 규칙 파서 · LLM 호출 {intent.llmCalls}건
+                  · {sourceLabel[intent.source ?? "rule"]} · LLM 호출{" "}
+                  {intent.llmCalls}건
                 </p>
+                {needsCheck(intent).length > 0 && (
+                  <p>확인 필요: {needsCheck(intent).join(", ")}</p>
+                )}
                 <button
                   onClick={() => {
                     const side = intent.side || terms.side;

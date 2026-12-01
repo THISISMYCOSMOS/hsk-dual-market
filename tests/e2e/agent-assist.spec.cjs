@@ -107,3 +107,55 @@ test("AI 설명 shows one line under an open and a finished order card", async (
   await expect(filled.locator(".agent-line")).toHaveText(/ · (규칙|Gemini|로컬)$/);
   if (explanation.source === "rule") await expect(filled.locator(".agent-line")).toContainText("체결되었습니다");
 });
+
+// The old "조건 추출" caller (LocalOrder): the source label and the "확인 필요" line are asserted in the
+// rendered page. /agent/intent is answered by Playwright route interception, so no model is involved.
+async function connectWallet(page, user) {
+  // In-memory test signer accepts only sandbox typed data. No transaction RPC.
+  await page.exposeFunction("signFixture", async (serialized) => user.signTypedData(JSON.parse(serialized)));
+  await page.addInitScript(({ address }) => {
+    window.ethereum = {
+      on: () => {},
+      removeListener: () => {},
+      request: async ({ method, params }) => {
+        if (method === "eth_accounts" || method === "eth_requestAccounts") return [address];
+        if (method === "eth_chainId") return "0x7a69";
+        if (method === "eth_signTypedData_v4") return window.signFixture(params[1]);
+        throw Error("Unexpected method " + method);
+      },
+    };
+  }, { address: user.address });
+}
+
+test("조건 추출 shows where the draft came from and what to check", async ({ page }) => {
+  await connectWallet(page, privateKeyToAccount(generatePrivateKey()));
+  const base = {
+    side: "SELL", whskAmount: "20000", price: "0.08", priceRelation: "이상", hours: null, allowPartial: null,
+    requiresConfirmation: true, llmCalls: 1, latencyMs: 5, busy: false, flagged: [], inferred: [], traceId: "0".repeat(32),
+  };
+  let reply = base;
+  await page.route("**/engine/agent/intent", (route) => route.fulfill({ json: reply }));
+  await page.goto("/#Demo%20Mode");
+  await page.getByRole("button", { name: "지갑 연결" }).click();
+  const review = page.locator(".review").filter({ hasText: "LLM 호출" });
+  async function extract(answer) {
+    reply = { ...base, ...answer };
+    await page.getByLabel("자연어 주문 초안").fill("WHSK 2만개 매도, 0.08 USDT 이상");
+    await page.getByRole("button", { name: "조건 추출" }).click();
+    await expect(review).toBeVisible();
+  }
+
+  await extract({ source: "gemini", flagged: ["whskAmount"], inferred: ["side"] });
+  await expect(review).toContainText("SELL · 20000 WHSK · 0.08 USDT 이상 · Gemini · LLM 호출 1건");
+  await expect(review).not.toContainText("규칙 파서");
+  await expect(review.getByText("확인 필요: whskAmount, side", { exact: true })).toBeVisible();
+
+  await extract({ source: "local", flagged: [], inferred: [] });
+  await expect(review).toContainText("· 로컬 · LLM 호출 1건");
+  await expect(review).not.toContainText("확인 필요");
+
+  await extract({ source: "rule", llmCalls: 0, flagged: ["price"], inferred: [] });
+  await expect(review).toContainText("· 규칙 · LLM 호출 0건");
+  await expect(review).not.toContainText("규칙 파서");
+  await expect(review.getByText("확인 필요: price", { exact: true })).toBeVisible();
+});

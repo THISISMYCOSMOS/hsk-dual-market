@@ -16,23 +16,56 @@ FOREIGN = re.compile("[぀-ヿ一-鿿]")
 STATUS_EN = {"OPEN": "Pending", "FILLED": "Filled", "EXPIRED": "Expired", "RESERVED": "Matching",
              "PENDING_CONFIRMATION": "Confirming", "CANCELLED": "Cancelled", "UNFILLED": "Unfilled"}
 
+# The guard fails toward the template: any number word that is not in the facts rejects the model's text.
+# These ordinary words contain a numeral character and are masked before the check.
+SAFE_WORDS = ("만료", "만기", "이상", "이하", "이내", "이후", "이전", "일부", "일시", "천천히", "백업")
+SINO, UNITS, COUNTERS = "일이삼사오육칠팔구", "십백천만억조", "개|번|건|곳|명|시간|분"
+KOREAN_NUMBER = re.compile(
+    rf"[{SINO}{UNITS}]*[{UNITS}][{SINO}{UNITS}]*"  # 십 백 천 만 억 조, alone or in a run: 삼천, 이만 오천, 총삼천
+    rf"|[{SINO}]+\s?(?:{COUNTERS})"  # 삼 개, 오분
+    r"|하나|둘|셋|넷|다섯|여섯|일곱|여덟|아홉|열"  # native numerals
+    rf"|(?:한|두|세|네)\s?(?:{COUNTERS})"
+)
+ENGLISH_NUMBER = re.compile(
+    r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|"
+    r"seventeen|eighteen|nineteen|twenty|hundred|thousand|million)\b|\b\d[\d,]*(?:\.\d+)?\s?[kKmM]\b",
+    re.I,
+)
+
 
 def plain(n):
     n = Decimal(n).quantize(Decimal("1e-8")).normalize()
     return format(n, "f")
 
 
+def number_words(text, facts_text):
+    """(Korean, English) number words in the text that the facts do not contain."""
+    for word in SAFE_WORDS:
+        text = text.replace(word, " ")
+    lower = facts_text.lower()
+    korean = [w for w in (m.group() for m in KOREAN_NUMBER.finditer(text)) if w not in facts_text]
+    english = [w for w in (m.group() for m in ENGLISH_NUMBER.finditer(text)) if w.lower() not in lower]
+    return korean, english
+
+
 def guard(text, facts, required):
     """Return (passed, reasons). Rules: no number absent from the facts, required numbers present,
-    no Chinese or Japanese characters, no unit 원, Korean text."""
+    no number word the facts do not contain, no Chinese or Japanese characters, no unit 원, Korean text."""
     facts_text = facts if isinstance(facts, str) else json.dumps(facts, ensure_ascii=False)
     clean = lambda s: s.replace(",", "")
     allowed = {clean(n) for n in NUM.findall(facts_text)}
-    invented = sorted(n for n in {clean(n) for n in NUM.findall(text)} if n not in allowed)
-    missing = [m for m in required if re.search(r"\d", m) and clean(m) not in clean(text)]
+    shown = {clean(n) for n in NUM.findall(text)}  # whole numeric tokens: "1" is not found in "1000"
+    invented = sorted(n for n in shown if n not in allowed)
+    # a required value may carry a unit or words ("4,196,700 HKD", "3 hours 20 minutes"): every number in it must be shown
+    missing = [m for m in required if (tokens := [clean(n) for n in NUM.findall(m)]) and any(t not in shown for t in tokens)]
+    korean, english = number_words(text, facts_text)
     reasons = []
     if invented:
         reasons.append("INVENTED_NUMBER")
+    if korean:
+        reasons.append("KOREAN_NUMBER")
+    if english:
+        reasons.append("ENGLISH_NUMBER")
     if missing:
         reasons.append("MISSING_REQUIRED")
     if FOREIGN.search(text):
@@ -44,16 +77,17 @@ def guard(text, facts, required):
     return not reasons, reasons
 
 
-def explain(facts, required, template, llm: LLM, *, sensitive=False, providers=("primary", "local")):
+def explain(facts, required, template, llm: LLM, *, sensitive=False, providers=None):  # providers None: llm.ORDER
     out = dict(text=template, source="rule", guardPassed=None, guardReasons=[], llmCalls=0, latencyMs=0,
-               busy=False, usage=dict(prompt=0, completion=0))
+               busy=False, usage=dict(prompt=0, completion=0), failures=[])
     text = json.dumps(facts, ensure_ascii=False, sort_keys=True)
     reply = llm.ask(
         "explain",
         [{"role": "system", "content": EXPLAIN_SYSTEM}, {"role": "user", "content": text}],
         text=text, sensitive=sensitive, providers=providers,
     )
-    out.update(llmCalls=reply.calls, latencyMs=reply.latency_ms, busy=reply.busy, usage=reply.usage)
+    out.update(llmCalls=reply.calls, latencyMs=reply.latency_ms, busy=reply.busy, usage=reply.usage,
+               failures=reply.failures)
     if reply.content is None:
         return out
     passed, reasons = guard(reply.content.strip(), facts, required)
@@ -79,7 +113,7 @@ def retail_facts(view, now):
     }
     required = [plain(quantity), plain(limit)]
     subject = f"{side} {plain(quantity)} WHSK 주문"
-    price = f"가격 조건은 {plain(limit)} USDT/WHSK {relation}입니다."
+    price = f"가격 기준은 {plain(limit)} USDT/WHSK {relation}입니다."
     if status == "FILLED":
         text = f"{subject}이 체결되었습니다. {price}"
         if view.get("netSavingMicroUSDT"):
@@ -108,11 +142,11 @@ def institutional_facts(view, now):
         legs = len(view["result"]["legs"])
         facts["routes"] = f"{legs} routes"
         required.append(str(legs))
-        text = f"기관 조건 주문이 체결되었습니다. 체결 경로는 {legs}개입니다."
+        text = f"기관 주문이 체결되었습니다. 체결 경로는 {legs}개입니다."
     elif status == "OPEN":
         seconds = max(0, int(view["expiry"]) - now)
         facts["expiresIn"] = f"{seconds} seconds"
-        text = f"기관 조건 주문이 진행 중입니다. 만료까지 {seconds}초 남았습니다."
+        text = f"기관 주문이 진행 중입니다. 만료까지 {seconds}초 남았습니다."
     else:
-        text = "기관 조건 주문이 체결되지 않고 종료되었습니다."
+        text = "기관 주문이 체결되지 않고 종료되었습니다."
     return facts, required, text

@@ -1,6 +1,7 @@
 """One OpenAI-compatible chat client for the agent roles.
 
-Order per call: primary (4 s) -> local (10 s) -> rule result. No retries.
+Order per call is ORDER[task] (default: primary 4 s -> local 10 s -> rule result). No retries.
+After a 429 from the primary, the primary is skipped for COOLDOWN_SECONDS (process-wide).
 The LLM only proposes text; nothing here executes anything. The API key is read
 from the environment at call time and is never stored, logged or returned.
 """
@@ -11,6 +12,7 @@ import threading
 import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
+from urllib.parse import urlparse
 
 import httpx
 
@@ -23,6 +25,12 @@ MAX_TOKENS = {"intent": 120, "monitor": 20, "explain": 160}
 CACHE_SIZE = 256
 MAX_WAITING = 4
 LABEL = {"primary": "gemini", "local": "local"}
+# The one place that decides which provider answers first, per task. Every caller uses it, so moving a task to
+# local-first is a one-line change here (for example "monitor": ("local", "primary")). A sensitive call still
+# drops the primary whatever this says.
+ORDER = {"intent": ("primary", "local"), "monitor": ("primary", "local"), "explain": ("primary", "local")}
+COOLDOWN_SECONDS = 60.0
+LOOPBACK = ("127.0.0.1", "localhost", "::1")
 
 
 def config():
@@ -47,6 +55,66 @@ class Reply:
     latency_ms: int = 0
     usage: dict = field(default_factory=lambda: dict(prompt=0, completion=0))
     errors: list = field(default_factory=list)  # exception class names only
+    # One entry per failed HTTP attempt: provider, error class, HTTP status (None when no response
+    # arrived) and, for an empty answer, the finish reason. Never the key and never a response body.
+    failures: list = field(default_factory=list)
+
+
+class EmptyContent(ValueError):
+    """The endpoint answered 200 but the message had no text."""
+
+    def __init__(self, finish_reason=None):
+        super().__init__("EMPTY")
+        self.finish_reason = finish_reason
+
+
+FINISH_REASONS = {"stop", "length", "content_filter", "tool_calls", "function_call"}
+
+
+def loopback(url):
+    """True only for a URL whose host is 127.0.0.1, localhost or ::1."""
+    try:
+        return urlparse(url).hostname in LOOPBACK
+    except ValueError:
+        return False
+
+
+def endpoint(url):
+    """(scheme, host class, port, path): 127.0.0.1, localhost and ::1 are one host class."""
+    try:
+        parts = urlparse(url.strip())
+        host, port = (parts.hostname or "").lower(), parts.port
+    except ValueError:
+        return None
+    scheme = parts.scheme.lower()
+    return scheme, "loopback" if host in LOOPBACK else host, port or {"http": 80, "https": 443}.get(scheme), parts.path.rstrip("/")
+
+
+def same_url(a, b):
+    """The same server, however it is spelled (alias hosts, default ports, trailing slash)."""
+    first, second = endpoint(a), endpoint(b)
+    if first is None or second is None:
+        return a.strip().rstrip("/").lower() == b.strip().rstrip("/").lower()
+    return first == second
+
+
+_cooldown = dict(until=0.0)
+_cooldown_lock = threading.Lock()
+
+
+def reset_cooldown():
+    with _cooldown_lock:
+        _cooldown["until"] = 0.0
+
+
+def start_cooldown():
+    with _cooldown_lock:
+        _cooldown["until"] = time.monotonic() + COOLDOWN_SECONDS
+
+
+def cooling_down():
+    with _cooldown_lock:
+        return time.monotonic() < _cooldown["until"]
 
 
 class LLM:
@@ -57,7 +125,8 @@ class LLM:
         self.gate = threading.Semaphore(1)
         self.waiting = 0
 
-    def ask(self, task, messages, *, text, sensitive=False, schema=None, providers=("primary", "local")):
+    def ask(self, task, messages, *, text, sensitive=False, schema=None, providers=None):
+        providers = ORDER[task] if providers is None else providers
         started = time.monotonic()
         key = (task, normalize(text))
         with self.lock:
@@ -97,10 +166,16 @@ class LLM:
                 api_key = os.getenv("HSK_LLM_API_KEY")
                 if not api_key:
                     continue
+                if cooling_down():  # a recent 429: spend neither quota nor latency on the primary
+                    reply.errors.append("cooldown")
+                    reply.failures.append(dict(provider=LABEL[name], error="cooldown", status=None))
+                    continue
                 headers["Authorization"] = "Bearer " + api_key
                 url, model, timeout = cfg["primary_url"], cfg["primary_model"], PRIMARY_TIMEOUT
             else:
                 url, model, timeout = cfg["local_url"], "local", LOCAL_TIMEOUT
+            if sensitive and (not loopback(url) or same_url(url, cfg["primary_url"])):
+                continue  # a sensitive call only reaches this machine, never the primary URL
             body = {"model": model, "messages": messages, "temperature": 0, "max_tokens": MAX_TOKENS[task]}
             if schema:
                 body["response_format"] = {
@@ -108,24 +183,66 @@ class LLM:
                     "json_schema": {"name": task, "strict": True, "schema": schema},
                 }
             reply.calls += 1
+            status = [None]
             try:
-                with httpx.Client(transport=self.transport, timeout=timeout) as client:
-                    response = client.post(url.rstrip("/") + "/chat/completions", json=body, headers=headers)
-                response.raise_for_status()
-                data = response.json()
-                content = data["choices"][0]["message"]["content"]
+                raw = self.post(url.rstrip("/") + "/chat/completions", body, headers, timeout, status)
+                data = json.loads(raw)
+                choice = data["choices"][0]
+                content = choice["message"]["content"]
                 if not isinstance(content, str) or not content.strip():
-                    raise ValueError("EMPTY")
-            except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
+                    finish = choice.get("finish_reason")
+                    raise EmptyContent(finish if finish in FINISH_REASONS else None)
+                usage = data.get("usage") or {}
+                counts = dict(
+                    prompt=int(usage.get("prompt_tokens") or 0), completion=int(usage.get("completion_tokens") or 0)
+                )
+            except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
+                if name == "primary" and status[0] == 429:
+                    start_cooldown()
                 reply.errors.append(type(exc).__name__)
+                failure = dict(provider=LABEL[name], error=type(exc).__name__, status=status[0])
+                if isinstance(exc, EmptyContent) and exc.finish_reason:
+                    failure["finishReason"] = exc.finish_reason
+                reply.failures.append(failure)
                 continue
-            usage = data.get("usage") or {}
-            reply.usage = dict(
-                prompt=int(usage.get("prompt_tokens") or 0), completion=int(usage.get("completion_tokens") or 0)
-            )
+            reply.usage = counts
             reply.content, reply.source = content, LABEL[name]
             return reply
         return reply
+
+    def post(self, url, body, headers, timeout, status):
+        """One POST whose wall-clock deadline covers connect, headers and every body chunk.
+
+        httpx timeouts apply to single socket operations, so a server that trickles bytes could
+        keep one call alive far past its limit. The request runs in a worker; the caller stops
+        waiting at the deadline, and the worker abandons the body at its next chunk.
+        """
+        deadline = time.monotonic() + timeout
+        box = {}
+
+        def run():
+            try:
+                with httpx.Client(transport=self.transport, timeout=timeout, trust_env=False) as client:
+                    with client.stream("POST", url, json=body, headers=headers) as response:
+                        status[0] = response.status_code
+                        response.raise_for_status()
+                        parts = []
+                        for chunk in response.iter_bytes():
+                            if time.monotonic() >= deadline:
+                                raise httpx.ReadTimeout("DEADLINE")
+                            parts.append(chunk)
+                        box["body"] = b"".join(parts)
+            except BaseException as exc:  # handed to the caller, which re-raises it
+                box["error"] = exc
+
+        worker = threading.Thread(target=run, daemon=True)
+        worker.start()
+        worker.join(max(0.0, deadline - time.monotonic()))
+        if worker.is_alive():
+            raise httpx.ReadTimeout("DEADLINE")
+        if "error" in box:
+            raise box["error"]
+        return box["body"]
 
 
 def parse_json(content):

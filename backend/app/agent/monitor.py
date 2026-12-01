@@ -69,17 +69,17 @@ def retail_status(store, view, now):
             .mappings()
             .first()
         )
-        run = conn.scalar(
-            select(db.executions.c.status)
-            .select_from(
-                db.executions.join(db.plans, db.executions.c.plan_id == db.plans.c.id).join(
-                    db.quotes, db.plans.c.quote_id == db.quotes.c.id
-                )
-            )
-            .where(db.quotes.c.order_id == order_id)
-            .order_by(db.executions.c.id.desc())
-            .limit(1)
+        # Every execution that includes this order, as the primary (its quote's plan) or as a
+        # counterparty (a fill, or the plan its pending reservation points at).
+        by_plan = select(db.plans.c.id).join(db.quotes, db.plans.c.quote_id == db.quotes.c.id).where(
+            db.quotes.c.order_id == order_id
         )
+        by_fill = select(db.fills.c.execution_id).where(db.fills.c.order_id == order_id)
+        reserved = conn.scalar(select(db.orders.c.reservation).where(db.orders.c.digest == order_id))
+        includes = db.executions.c.id.in_(by_fill) | db.executions.c.plan_id.in_(by_plan)
+        if reserved and reserved.isdigit():
+            includes = includes | (db.executions.c.plan_id == int(reserved))
+        runs = conn.scalars(select(db.executions.c.status).where(includes).order_by(db.executions.c.id)).all()
         age = 0
         if quote:
             for payload, at in conn.execute(
@@ -92,8 +92,11 @@ def retail_status(store, view, now):
                     age = max(0, now - at)
                     break
     submission = None
-    if run:
-        submission = dict(receipt=None if run == "PENDING_CONFIRMATION" else "success" if run.endswith("_CONFIRMED") else "reverted")
+    if runs:
+        # A transaction with no confirmed outcome wins: it must be re-checked, never resubmitted.
+        last = runs[-1]
+        pending = "PENDING_CONFIRMATION" in runs
+        submission = dict(receipt=None if pending else "success" if last.endswith("_CONFIRMED") else "reverted")
     selected = quote["comparison"].get("selected") if quote else None
     direct = int(selected["fixedFilled"]) - int(selected["dexFixed"]) if selected else 0
     return dict(
@@ -120,20 +123,21 @@ def institutional_status(view, now):
     )
 
 
-def suggest(status, llm: LLM, *, sensitive=False, providers=("primary", "local"), allowed=None):
+def suggest(status, llm: LLM, *, sensitive=False, providers=None, allowed=None):  # providers None: llm.ORDER
     allowed = list(allowed) if allowed else rule_actions(status)  # `allowed` is only for the LLM-only baseline
     out = dict(action=allowed[0], allowed=allowed, reason=None, source="rule", llmCalls=0, latencyMs=0,
-               busy=False, usage=dict(prompt=0, completion=0), suggestionOnly=True)
+               busy=False, usage=dict(prompt=0, completion=0), failures=[], suggestionOnly=True)
     if len(allowed) > 1:
         schema = {"type": "object", "additionalProperties": False, "required": ["action"],
-                  "properties": {"action": {"enum": allowed}}}
+                  "properties": {"action": {"type": "string", "enum": allowed}}}
         text = json.dumps(status, ensure_ascii=False, sort_keys=True)
         reply = llm.ask(
             "monitor",
             [{"role": "system", "content": MONITOR_SYSTEM}, {"role": "user", "content": text}],
             text=text, sensitive=sensitive, schema=schema, providers=providers,
         )
-        out.update(llmCalls=reply.calls, latencyMs=reply.latency_ms, busy=reply.busy, usage=reply.usage)
+        out.update(llmCalls=reply.calls, latencyMs=reply.latency_ms, busy=reply.busy, usage=reply.usage,
+                   failures=reply.failures)
         chosen = (parse_json(reply.content) or {}).get("action") if reply.content else None
         if chosen in allowed:  # anything outside the allowed set is discarded
             out.update(action=chosen, source=reply.source)

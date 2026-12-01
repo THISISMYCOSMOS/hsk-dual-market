@@ -1,5 +1,8 @@
 import { useRef, useState } from "react";
-import { agentDecision, agentIntent, sourceLabel, type IntentDraft } from "./engine";
+import { agentIntent, api, sourceLabel, type IntentDraft } from "./engine";
+
+// Filling the form is a UI step, not a decision: the user decides later by reviewing and signing.
+const draftApplied = (traceId: string) => api<{ recorded: boolean }>("/agent/event", { traceId, event: "DRAFT_APPLIED" });
 
 const names: Record<string, string> = {
   side: "방향",
@@ -81,7 +84,7 @@ export function IntentAssist() {
           (result.llmError ? " · LLM 사용 불가, 규칙 결과" : "") +
           (check.length ? " · 확인 필요: " + check.join(", ") : ""),
       );
-      void agentDecision(result.traceId, "applied").catch(() => {});
+      void draftApplied(result.traceId).catch(() => {});
     } catch {
       setError("초안을 만들지 못했습니다.");
     } finally {

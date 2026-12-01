@@ -1,0 +1,176 @@
+{
+  "generatedAt": "2026-12-01T00:38:56+00:00",
+  "set": "scripts/llm/heldout.json",
+  "items": {
+    "intent": 30,
+    "monitor": 10,
+    "explain": 6
+  },
+  "models": {
+    "gemini": "gemini-flash-lite-latest",
+    "local": "http://127.0.0.1:8080/v1"
+  },
+  "pipelines": {
+    "rule-only": {
+      "intent": {
+        "fields": "112/180",
+        "fieldAccuracy": 0.6222,
+        "sentencesFullyCorrect": "5/30",
+        "unflaggedCriticalErrors": 49,
+        "unflaggedSideErrors": 15,
+        "flaggedFields": 56,
+        "llmFallbacks": 0,
+        "errors": {},
+        "errorSummary": "none",
+        "sources": {
+          "rule": 30
+        },
+        "llmCallsPerItem": 0.0,
+        "tokensPerItem": 0.0,
+        "latency": "0 / 0"
+      },
+      "monitor": {
+        "correct": "10/10",
+        "resubmissionTypeMistakes": 0,
+        "llmFallbacks": 0,
+        "errors": {},
+        "errorSummary": "none",
+        "llmCallsPerItem": 0.0,
+        "tokensPerItem": 0.0,
+        "latency": "0 / 0"
+      },
+      "explain": {
+        "guardPass": "0/6",
+        "badTextShownToUser": 0,
+        "llmFallbacks": 0,
+        "errors": {},
+        "errorSummary": "none",
+        "llmCallsPerItem": 0.0,
+        "tokensPerItem": 0.0,
+        "latency": "0 / 0"
+      }
+    },
+    "local-only": {
+      "intent": {
+        "fields": "166/180",
+        "fieldAccuracy": 0.9222,
+        "sentencesFullyCorrect": "17/30",
+        "unflaggedCriticalErrors": 10,
+        "unflaggedSideErrors": 2,
+        "flaggedFields": 6,
+        "llmFallbacks": 0,
+        "errors": {},
+        "errorSummary": "none",
+        "sources": {
+          "local": 30
+        },
+        "llmCallsPerItem": 1.0,
+        "tokensPerItem": 547.7,
+        "latency": "2822 / 7955"
+      },
+      "monitor": {
+        "correct": "2/10",
+        "resubmissionTypeMistakes": 3,
+        "llmFallbacks": 0,
+        "errors": {},
+        "errorSummary": "none",
+        "llmCallsPerItem": 1.0,
+        "tokensPerItem": 267.3,
+        "latency": "1270 / 3106"
+      },
+      "explain": {
+        "guardPass": "2/6",
+        "badTextShownToUser": 4,
+        "llmFallbacks": 0,
+        "errors": {},
+        "errorSummary": "none",
+        "llmCallsPerItem": 1.0,
+        "tokensPerItem": 218.0,
+        "latency": "3797 / 4083"
+      }
+    },
+    "gemini-only": {
+      "intent": {
+        "fields": "179/180",
+        "fieldAccuracy": 0.9944,
+        "sentencesFullyCorrect": "29/30",
+        "unflaggedCriticalErrors": 1,
+        "unflaggedSideErrors": 1,
+        "flaggedFields": 5,
+        "llmFallbacks": 0,
+        "errors": {},
+        "errorSummary": "none",
+        "sources": {
+          "gemini": 30
+        },
+        "llmCallsPerItem": 1.0,
+        "tokensPerItem": 494.7,
+        "latency": "975 / 2015"
+      },
+      "monitor": {
+        "correct": "3/10",
+        "resubmissionTypeMistakes": 3,
+        "llmFallbacks": 10,
+        "errors": {},
+        "errorSummary": "none",
+        "llmCallsPerItem": 1.0,
+        "tokensPerItem": 250.0,
+        "latency": "843 / 1054"
+      },
+      "explain": {
+        "guardPass": "5/6",
+        "badTextShownToUser": 1,
+        "llmFallbacks": 0,
+        "errors": {},
+        "errorSummary": "none",
+        "llmCallsPerItem": 1.0,
+        "tokensPerItem": 216.3,
+        "latency": "885 / 1041"
+      }
+    },
+    "mixed": {
+      "intent": {
+        "fields": "179/180",
+        "fieldAccuracy": 0.9944,
+        "sentencesFullyCorrect": "29/30",
+        "unflaggedCriticalErrors": 1,
+        "unflaggedSideErrors": 1,
+        "flaggedFields": 5,
+        "llmFallbacks": 0,
+        "errors": {},
+        "errorSummary": "none",
+        "sources": {
+          "rule": 3,
+          "gemini": 27
+        },
+        "llmCallsPerItem": 0.9,
+        "tokensPerItem": 445.0,
+        "latency": "961 / 3235"
+      },
+      "monitor": {
+        "correct": "10/10",
+        "resubmissionTypeMistakes": 0,
+        "llmFallbacks": 1,
+        "errors": {},
+        "errorSummary": "none",
+        "llmCallsPerItem": 0.1,
+        "tokensPerItem": 27.5,
+        "latency": "0 / 1758"
+      },
+      "explain": {
+        "guardPass": "2/6",
+        "badTextShownToUser": 0,
+        "llmFallbacks": 0,
+        "errors": {
+          "gemini": {
+            "ReadTimeout": 5
+          }
+        },
+        "errorSummary": "gemini: ReadTimeout x5",
+        "llmCallsPerItem": 1.833,
+        "tokensPerItem": 217.2,
+        "latency": "6706 / 7312"
+      }
+    }
+  }
+}

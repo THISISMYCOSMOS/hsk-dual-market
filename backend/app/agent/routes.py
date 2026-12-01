@@ -28,6 +28,11 @@ class Decision(Model):
     decision: Literal["applied", "dismissed"]
 
 
+class DraftEvent(Model):
+    traceId: str = Field(pattern=r"^[0-9a-f]{32}$")
+    event: Literal["DRAFT_APPLIED"]
+
+
 def record(proposal, check):
     """One trace id per request: AI_PROPOSAL then RULE_CHECK."""
     trace_id = uuid4().hex
@@ -39,6 +44,7 @@ def record(proposal, check):
             latencyMs=proposal["latencyMs"],
             promptTokens=proposal["usage"]["prompt"],
             completionTokens=proposal["usage"]["completion"],
+            failures=proposal.get("failures", []),  # provider, error class, HTTP status: no key, no body
         )
         emit("RULE_CHECK", **check)
     return trace_id
@@ -78,7 +84,7 @@ def agent_router(store, preorders, order_view):
         )
         result = monitor_mod.suggest(status, llm_of(request), sensitive=kind == "institutional")
         result["traceId"] = record(result, dict(allowed=result["allowed"], action=result["action"]))
-        return dict({k: v for k, v in result.items() if k != "usage"}, status=status)
+        return dict({k: v for k, v in result.items() if k not in ("usage", "failures")}, status=status)
 
     @router.post("/agent/explain")
     def explain(body: OrderRef, request: Request):
@@ -89,12 +95,19 @@ def agent_router(store, preorders, order_view):
         )
         result = explain_mod.explain(facts, required, template, llm_of(request), sensitive=kind == "institutional")
         result["traceId"] = record(result, dict(guardPassed=result["guardPassed"], guardReasons=result["guardReasons"]))
-        return {k: v for k, v in result.items() if k != "usage"}
+        return {k: v for k, v in result.items() if k not in ("usage", "failures")}
 
     @router.post("/agent/decision")
     def decision(body: Decision):
         with optional_trace(TRACE_MODE, body.traceId):
             emit("USER_DECISION", decision=body.decision)
+        return dict(recorded=True)
+
+    @router.post("/agent/event")
+    def event(body: DraftEvent):
+        """A UI step that is not a user decision, such as the draft filling the form."""
+        with optional_trace(TRACE_MODE, body.traceId):
+            emit(body.event)
         return dict(recorded=True)
 
     return router

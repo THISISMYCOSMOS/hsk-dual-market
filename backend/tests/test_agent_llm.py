@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 
 from backend.app.agent import explain as explain_mod
 from backend.app.agent import intent_llm, monitor as monitor_mod
+from backend.app.agent import llm as llm_mod
 from backend.app.agent.llm import LLM, MAX_TOKENS, normalize
 from backend.app.agent.tools import ollama_chat_url
 from backend.app.institutional.demo import PEERS, intent as private_intent
@@ -91,6 +92,9 @@ def env(monkeypatch):
     for name in ("HSK_LLM_PRIMARY_URL", "HSK_LLM_PRIMARY_MODEL", "HSK_LLM_LOCAL_URL", "HSK_ORDER_LOG", "HSK_TRACE", "OLLAMA_HOST"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("HSK_LLM_API_KEY", KEY)
+    getattr(llm_mod, "reset_cooldown", lambda: None)()  # the 429 cool-down is process-wide
+    yield
+    getattr(llm_mod, "reset_cooldown", lambda: None)()
 
 
 def client_with(app, fake):
@@ -196,7 +200,8 @@ def test_validation_rejects_bad_output_and_nulls_fractional_hours():
     fake = Fake(lambda h, b: chat(json.dumps(dict(good, whskAmount="-5"))))
     result = intent_llm.draft("WHSK 만 개 사고 싶어", fake.llm())
     assert result["source"] == "rule" and result["llmError"] == "INVALID_SCHEMA"
-    assert result["flagged"] == [] and result["fields"]["side"] == "BUY"
+    # round 2: the shortcut refused "만 개", so the model failing leaves the one value the regex did fill (side) flagged
+    assert result["flagged"] == ["side"] and result["fields"]["side"] == "BUY"
 
 
 def test_intent_prompt_uses_the_shared_few_shot_and_schema():
@@ -467,7 +472,7 @@ def test_explain_endpoint_returns_the_template_when_the_guard_rejects(app):
 
 
 def test_explain_endpoint_uses_a_clean_llm_sentence(app, actors):
-    fake = Fake(lambda h, b: chat("매도 1000 WHSK 주문이 대기 중이고 가격 조건은 최소 0.079 USDT입니다.", 40, 25))
+    fake = Fake(lambda h, b: chat("매도 1000 WHSK 주문이 대기 중이고 가격 기준은 최소 0.079 USDT입니다.", 40, 25))
     client = client_with(app, fake)
     body = client.post("/agent/explain", json={"orderId": place(client, actors[0])}).json()
     assert (body["source"], body["guardPassed"], body["llmCalls"]) == ("gemini", True, 1)
@@ -534,7 +539,7 @@ def test_one_trace_id_and_the_key_never_leaks(app, actors, tmp_path, monkeypatch
     def route(host, body):
         if body["max_tokens"] == 120:
             return chat(json.dumps(BY_TEXT["WHSK 5천 개, 0.08보다 싸면 살게. 3시간 동안만."]), 300, 40)
-        return chat("매도 1000 WHSK 주문이 대기 중이고 가격 조건은 최소 0.079 USDT입니다.", 60, 30)
+        return chat("매도 1000 WHSK 주문이 대기 중이고 가격 기준은 최소 0.079 USDT입니다.", 60, 30)
 
     fake = Fake(route)
     client = client_with(app, fake)
