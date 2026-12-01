@@ -1,7 +1,7 @@
 """Bounded subset search at price/time priority and explicitly tested fill sizes."""
 
 from dataclasses import dataclass, replace
-from ..economics.fees import pair_price, split_ok
+from ..economics.fees import MIN_SERVICE_FEE_MICRO, multi_price, pair_price
 from itertools import combinations
 from time import monotonic
 from ..economics.bounds import Terms, allocate
@@ -141,18 +141,32 @@ def _compare(taker, others, market, now, search=Search()):
         if payments is None:
             c["reason"] = "INSUFFICIENT_SAVING"
             return
-        fee = 0
+        caps = [
+            min(
+                int(entry.order.maxCost),
+                int(entry.order.maxCost)
+                if entry.order.maxServiceFee is None
+                else int(entry.order.maxServiceFee),
+            )  # the executor's rule (fork.py): an absent cap is maxCost
+            * qty
+            // int(entry.order.fixedAmount)
+            for entry, qty in ((taker, size), *fills)
+        ]
         if len(ms) == 1:
-            maker, quantity = fills[0]
-            caps = [
-                int(entry.order.maxServiceFee or 0)
-                * qty
-                // int(entry.order.fixedAmount)
-                for entry, qty in ((taker, size), (maker, quantity))
-            ]
             payments[0], fee = pair_price(
-                t, ms[0], rest, payments[0], caps, market.paid_direct_cost
+                t, ms[0], rest, payments[0], [caps[0], caps[1]], market.paid_direct_cost
             )
+        else:  # every participant pays the same fee
+            payments, fee = multi_price(
+                t, ms, rest, payments, caps, market.paid_direct_cost
+            )
+        grosses = (sum(payments) + rest, *payments)
+        if fee < MIN_SERVICE_FEE_MICRO or any(
+            x.net_saving(g) - fee < max(1, x.min_saving)
+            for x, g in zip((t, *ms), grosses)
+        ):
+            c["reason"] = "FEE_ROOM_UNAVAILABLE"
+            return
         c["savings"] = [t.result(sum(payments) + rest)]
         for (e, q), cash, m in zip(fills, payments, ms):
             c["fills"].append(dict(orderId=e.id, fixed=str(q), cash=str(cash)))
@@ -160,11 +174,6 @@ def _compare(taker, others, market, now, search=Search()):
         for row in c["savings"]:
             row["costs"]["service"] = str(fee)
             row["conservativeSaving"] = str(int(row["conservativeSaving"]) - fee)
-        # Proposal 2-3 hard rule: requester vs whole opposite side, after fees, within 3%.
-        nets = [int(row["conservativeSaving"]) for row in c["savings"]]
-        if not split_ok([nets[0], sum(nets[1:])]):
-            c["reason"] = "BENEFIT_SPLIT_DEVIATION"
-            return
         c["eligible"] = True
 
     start = monotonic()

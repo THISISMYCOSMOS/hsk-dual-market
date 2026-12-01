@@ -168,6 +168,7 @@ def order_explanation(row):
             "DEX_PERMISSION": "이 주문에서 허용한 DEX 경로가 아닙니다.",
             "ORDER_LIMIT": "승인 가격 또는 최대 비용 조건을 벗어납니다.",
             "INSUFFICIENT_SAVING": "비용을 빼면 최소 순절감 조건을 충족하지 못합니다.",
+            "FEE_ROOM_UNAVAILABLE": "수수료를 받을 여유가 없어 직접 매칭하지 않습니다.",
             "COST_BOUND_UNKNOWN": "비용 상한을 확인할 수 없습니다.",
             "ZERO_QUOTE": "사용할 수 있는 견적이 없습니다.",
         }

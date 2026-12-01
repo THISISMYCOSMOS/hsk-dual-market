@@ -88,7 +88,7 @@ def test_rounding_and_string_boundary(actors):
 @pytest.mark.parametrize("sell", [True, False])
 @pytest.mark.parametrize("floor", [1, 43, 104])
 @pytest.mark.parametrize("expense,cap", [(0, 20), (40, 0), (2, 1), (40, 20)])
-def test_direct_price_matches_exhaustive_net_then_gap(sell, floor, expense, cap):
+def test_direct_price_keeps_even_split_and_fee_matches_independent_caps(sell, floor, expense, cap):
     from backend.app.economics.bounds import Terms, allocate
     from backend.app.economics.fees import pair_price
 
@@ -113,11 +113,6 @@ def test_direct_price_matches_exhaustive_net_then_gap(sell, floor, expense, cap)
         fee_room = [g - max(1, term.min_saving) for g, term in zip(gains, (t, m))]
         if min(*room, *fee_room) < 0:
             return None
-        # Proposal 2-3: post-fee split within 3% of the post-fee total (1 unit indivisible).
-        gap, total = abs(gains[0] - gains[1]), sum(gains)
-        if gap > 1 and 100 * gap > 3 * total:
-            return None
-        split_cap = total if gap <= 1 else (3 * total - 100 * gap) // 6
         charge = min(
             expense // 2,
             3 * min(gains) // 100,
@@ -126,19 +121,15 @@ def test_direct_price_matches_exhaustive_net_then_gap(sell, floor, expense, cap)
             *fee_room,
             t.max_cost - t.cost.upper,
             m.max_cost - m.cost.upper,
-            split_cap,
         )
         return (sum(gains) - 2 * charge, -abs(gains[0] - gains[1])), charge
 
-    feasible = [value for cash in range(1, 1200) if (value := score(cash)) is not None]
-    if not feasible:
-        # Signed floors leave no price inside the band: the engine must reject the pair.
-        gains = [term.net_saving(g) for term, g in zip((t, m), (price + residual, price))]
-        assert fee == 0 and 100 * abs(gains[0] - gains[1]) > 3 * sum(gains)
-        return
+    # Without a split limit the price is the even split the signed limits allow; the fee is
+    # the independent minimum of every cap at that price (the old repricing to cut the fee is gone).
+    # 2026-12-01: the price moves inside both signed limits only to reach a larger fee.
     objective, actual_fee = score(price)
-    assert objective == max(value[0] for value in feasible)
     assert actual_fee == fee
+    assert price == initial or fee > score(initial)[1]
 
 
 def test_multi_price_redistributes_when_small_buy_leg_reaches_one():
@@ -161,9 +152,9 @@ def test_multi_price_redistributes_when_small_buy_leg_reaches_one():
     )
 
 
-def test_signed_minimum_forcing_split_beyond_3pct_is_rejected(actors):
-    # Proposal 2-3: the post-fee split must stay within 3% of the post-fee total. The buyer's
-    # signed 0.5 USDT floor forces 148052 / 500000, so the direct match is not executable.
+def test_signed_minimum_forcing_uneven_split_is_still_eligible(actors):
+    # The 3% split rule was removed 2026-12-01. The buyer's signed 0.5 USDT floor forces
+    # 148052 / 500000 (far uneven); both sides still beat the DEX, so the match is eligible.
     taker, makers = books(actors, [1000])
     makers = [
         replace(
@@ -171,21 +162,16 @@ def test_signed_minimum_forcing_split_beyond_3pct_is_rejected(actors):
         )
     ]
     result = compare(taker, makers, synthetic_snapshot(), int(time.time()))
-    assert result["selected"] is None
     direct = next(c for c in result["candidates"] if c["kind"] == "DIRECT_MATCH")
-    assert not direct["eligible"] and direct["reason"] == "BENEFIT_SPLIT_DEVIATION"
-
-
-def split_within_band(nets):
-    # Independent restatement: |a - b| <= 3% (a + b), or the indivisible 1 micro-unit.
-    a, b = nets[0], sum(nets[1:])
-    return a + b > 0 and (abs(a - b) <= 1 or 100 * abs(a - b) <= 3 * (a + b))
+    assert direct["eligible"] and direct["reason"] != "BENEFIT_SPLIT_DEVIATION"
+    nets = [int(r["conservativeSaving"]) for r in direct["savings"]]
+    assert all(n > 0 for n in nets) and nets[1] >= 500000
 
 
 @pytest.mark.parametrize("sell", [True, False])
 @pytest.mark.parametrize("floor", [1, 300000, 333000, 340000, 500000])
 @pytest.mark.parametrize("expense,cap", [(None, 0), (10000, 100000), (10**6, 10**6)])
-def test_selected_split_stays_within_3pct_after_fees(actors, sell, floor, expense, cap):
+def test_selected_nets_positive_and_meet_floors_after_fees(actors, sell, floor, expense, cap):
     taker, makers = books(actors, [1000], sell, maxServiceFee=str(cap))
     makers = [
         replace(
@@ -198,12 +184,14 @@ def test_selected_split_stays_within_3pct_after_fees(actors, sell, floor, expens
     market = synthetic_snapshot(first_approval=False)
     market.paid_direct_cost = expense
     chosen = compare(taker, makers, market, int(time.time()))["selected"]
-    # A floor near the balanced half (324026) stays executable; far above it is rejected.
-    assert (chosen is not None) == (floor <= 333000)
+    if expense is None or cap == 0:  # 2026-12-01: no confirmed cost or explicit cap 0, no fee room
+        assert chosen is None
+        return
+    # No split limit: every floor the pair can honour stays executable.
+    assert chosen is not None
+    nets = [int(s["conservativeSaving"]) for s in chosen["savings"]]
+    assert min(nets) >= 1 and nets[1] >= floor
     if chosen:
-        nets = [int(s["conservativeSaving"]) for s in chosen["savings"]]
-        assert split_within_band(nets) and min(nets) >= 1
-        assert nets[1] >= floor
-        # The fee was lowered or waived rather than breaking the band.
+        # One common fee on both sides.
         fee = int(chosen["savings"][0]["costs"]["service"])
         assert all(int(s["costs"]["service"]) == fee for s in chosen["savings"])

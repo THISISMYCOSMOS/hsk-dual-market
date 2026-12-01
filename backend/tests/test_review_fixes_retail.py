@@ -59,12 +59,14 @@ def test_synthetic_preview_numbers_follow_the_new_cost_model(app):
     buy = api.post("/retail/preview", json=dict(mode="simulation", amount="1000", side="Buy")).json()
     # MOCK tracks no allowances: each wallet is charged its measured first approval (round 2).
     approval = Decimal(first_approval_micro_usdt()) / US
-    for reply, total in ((sell, "0.385102"), (buy, "0.385568")):
+    # 2026-12-01: the direct match now charges the minimum-fee-rule fee (totals 0.385102 / 0.385568 before).
+    for reply, total, fee in ((sell, "0.37355", Decimal(5776) / US), (buy, "0.374002", Decimal(5783) / US)):
         assert reply["status"] == "Route Found"
         assert Decimal(str(reply["total"])) == Decimal(total)
         for costs, wallets in ((reply["routeCosts"], 2), (reply["traderCosts"], 1)):
             assert {k: Decimal(str(v)) for k, v in costs.items() if v} == {
-                "approval": approval * wallets, "total": approval * wallets}
+                "approval": approval * wallets, "service": fee * wallets,
+                "total": (approval + fee) * wallets}
     # A wallet's first approval is still its own measured cost (costly scenario, unchanged).
     costly = api.post("/retail/preview", json=dict(mode="simulation", amount="1000", scenario="costly")).json()
     assert Decimal(str(costly["details"]["approvalUSDT"])) * 10**6 == first_approval_micro_usdt()

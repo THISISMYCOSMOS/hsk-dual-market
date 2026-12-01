@@ -272,24 +272,24 @@ def test_live_fees_need_signed_caps_and_confirmed_expense(actors):
         entries = [
             Entry(str(i), o, int(o.fixedAmount), i) for i, o in enumerate(orders)
         ]
-        return compare(entries[0], entries[1:], m, now)["selected"]["savings"]
+        chosen = compare(entries[0], entries[1:], m, now)["selected"]
+        return chosen and chosen["savings"]
 
-    assert all(s["costs"]["service"] == "0" for s in selected("100"))
+    # 2026-12-01: a direct match never settles with a zero fee: without a confirmed operator
+    # expense the pair is not eligible at all.
+    assert selected("100") is None
     m.paid_direct_cost = 149
-    # Repricing can reach a lower policy fee than the midpoint. Check the
-    # amount at the selected price, including the floor of the 3% cap.
-    # Proposal 2-3 bounds the repricing: the old engine moved to 33 / 648019 micro-USDT to
-    # floor the fee to 0. Inside the 3% band the lowest fee for cap 100 is at the band edge,
-    # gap 19454 of 648492 (users bear no fixed cost, so the total is the gross improvement):
-    # (3 * 648492 - 100 * 19454) // 6 = 12 < min(149 // 2, 100).
-    # For cap 5 the fee is 5 at every in-band price, so the balanced price is kept.
-    for cap, fee in (("100", 12), ("5", 5)):
+    # No benefit-split limit (removed 2026-12-01): the fee is the lowest cap, here
+    # min(149 // 2, cap), at the selected price; the pair's total gross improvement is unchanged.
+    for cap, fee in (("100", 74), ("5", 5)):
         rows = selected(cap)
         gains = [int(row["conservativeSaving"]) for row in rows]
-        assert 100 * abs(gains[0] - gains[1]) <= 3 * sum(gains) and min(gains) > 33
+        assert min(gains) > 33
         assert all(s["costs"]["service"] == str(fee) for s in rows)
-        assert sum(gains) + 2 * fee == sum(int(r["conservativeSaving"]) for r in selected(None))
-    assert all(s["costs"]["service"] == "0" for s in selected(None))
+        # An absent cap is maxCost (fork.py), so it charges the full 74.
+        unsigned = selected(None)
+        assert sum(gains) + 2 * fee == sum(int(r["conservativeSaving"]) for r in unsigned) + 2 * 74
+    assert all(s["costs"]["service"] == "74" for s in selected(None))
     order = terms(actors[0], maxServiceFee="5")
     with pytest.raises(ValueError):
         recover(

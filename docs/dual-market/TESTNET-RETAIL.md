@@ -90,7 +90,7 @@ cast wallet sign --data --from-file buyer-settlement.json --account buyer
 .runtime/venv/bin/python -m backend.app.execution.authorized auth.json
 ```
 
-`"status": "Route Found"`와 선택 경로(`HYBRID_MATCH`)를 확인합니다. 선택 경로가 없으면 `NO_BETTER_ROUTE`가 나옵니다. 예를 들어 이득 배분이 3%를 벗어나면 `BENEFIT_SPLIT_DEVIATION`입니다.
+`"status": "Route Found"`와 선택 경로(`HYBRID_MATCH`)를 확인합니다. 선택 경로가 없으면 `NO_BETTER_ROUTE`가 나옵니다. 한쪽의 비용 차감 후 순이득이 0 이하이거나 서명한 최소 순이득에 못 미치면 그 후보는 제외됩니다. 이득 배분이 고르지 않다는 이유로는 제외되지 않습니다. 3% 배분 규칙(`BENEFIT_SPLIT_DEVIATION`)은 2026-12-01 사용자 결정으로 제거되었으며, 이후 측정에서 필요하다고 확인될 때만 다시 도입할 수 있습니다.
 
 `HSK_TESTNET_USDT`, `HSK_TESTNET_POOL`은 1단계 출력의 값이며, 실행기는 계약의 `usdt()`·`pool()`이 이 값과 같은지 확인합니다(`shared/networks/settlement.json`에 주소를 기록하면 파일 값이 우선). 값이 없으면 `MARKET_UNCONFIGURED`, 다르면 `MARKET_MISMATCH`입니다. 계약의 operator와 코드 해시가 승인 파일과 일치한 뒤에만 이 쌍이 주문에 사용됩니다.
 

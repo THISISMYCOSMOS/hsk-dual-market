@@ -1,27 +1,7 @@
 """Equal, confirmed-cost recovery in integer settlement-token units."""
 
-# Proposal 2-3: the post-fee benefit split deviates at most 3% of the post-fee net total.
-SPLIT_TOLERANCE_BPS = 300
-
-
-def split_ok(gains):
-    """Two sides' post-fee net gains (requester, whole opposite side) within the 3% band.
-
-    |a - b| <= 3% x (a + b). A 1 micro-unit gap is the indivisible remainder of an odd total."""
-    a, b = gains
-    gap = abs(a - b)
-    return a + b > 0 and (gap <= 1 or 10_000 * gap <= SPLIT_TOLERANCE_BPS * (a + b))
-
-
-def split_fee_cap(gains):
-    """Largest common per-side fee that keeps split_ok (proposal 8: lower or waive the fee).
-
-    An equal fee leaves the gap unchanged and lowers the total by 2 x fee. Negative: infeasible."""
-    total, gap = sum(gains), abs(gains[0] - gains[1])
-    if gap <= 1:
-        return total
-    return (SPLIT_TOLERANCE_BPS * total - 10_000 * gap) // (2 * SPLIT_TOLERANCE_BPS)
-
+# 2026-12-01 user decision: a direct match never settles with a zero service fee.
+MIN_SERVICE_FEE_MICRO = 1
 
 def common_fee(gains, floors, caps, paid_direct_cost):
     # Positive net savings and each signed floor still apply after charging.
@@ -39,7 +19,10 @@ def common_fee(gains, floors, caps, paid_direct_cost):
 
 
 def pair_price(taker, maker, residual, balanced, signed_caps, paid_direct_cost):
-    """Maximize the two net gains after applying the fee policy at each cash price."""
+    """Pick the cash price inside both signed limits that maximizes the common fee.
+
+    Ties go to the price closest to the even split, then to the lower price. Returns
+    (price, fee); a fee below MIN_SERVICE_FEE_MICRO means the pair has no fee room."""
     if not paid_direct_cost or not min(signed_caps):
         return balanced, 0
 
@@ -52,65 +35,149 @@ def pair_price(taker, maker, residual, balanced, signed_caps, paid_direct_cost):
     def gains_at(cash):
         return [t.net_saving(gross) for t, gross in zip(terms, (cash + residual, cash))]
 
-    def fee_at(cash):
-        gains, caps = gains_at(cash), []
-        for t, gross, cap in zip(terms, (cash + residual, cash), cost_caps):
+    def room_at(cash):
+        rooms = []
+        for t, gross in zip(terms, (cash + residual, cash)):
             price_room = gross - t.limit if t.selling else t.limit - gross
-            caps.append(min(cap, price_room - t.cost.upper))
-        caps.append(split_fee_cap(gains))
-        fee = common_fee(gains, floors, caps, paid_direct_cost)
+            rooms.append(price_room - t.cost.upper)
+        return rooms
+
+    def fee_at(cash):
+        caps = [min(cap, room) for cap, room in zip(cost_caps, room_at(cash))]
+        fee = common_fee(gains_at(cash), floors, caps, paid_direct_cost)
         assert fee is not None  # every price queried is within both signed boundaries
         return fee
 
-    # Signed floors can force the balanced price itself out of the band; the caller rejects it.
-    if not split_ok(gains_at(balanced)):
-        return balanced, 0
-    balanced_fee = fee_at(balanced)
-    if balanced_fee == 0:
-        return balanced, 0
     low, high = (
         (max(1, taker.boundary - residual), maker.boundary)
         if taker.selling
         else (max(1, maker.boundary), taker.boundary - residual)
     )
+    if low > high:
+        return balanced, 0
+    balanced = min(max(balanced, low), high)
 
-    # Only prices whose fee-free split is inside the band are candidates. The gap grows
-    # monotonically away from the balanced price, so each side of the band is one interval.
-    def band_edge(limit):
-        if split_ok(gains_at(limit)):
-            return limit
-        inside, outside = balanced, limit
-        while abs(outside - inside) > 1:
-            mid = (inside + outside) // 2
-            if split_ok(gains_at(mid)):
-                inside = mid
-            else:
-                outside = mid
-        return inside
+    # fee(cash) >= t holds iff every term below is >= its threshold. Each term is linear in
+    # cash with unit slope, so the set of such prices is one interval found by bisection.
+    constraints = [  # (function of cash, threshold as a function of t)
+        (lambda c, i=i: gains_at(c)[i], lambda t, i=i: max(1, floors[i]) + t) for i in (0, 1)
+    ] + [
+        (lambda c, i=i: gains_at(c)[i], lambda t: -(-100 * t // 3)) for i in (0, 1)
+    ] + [
+        (lambda c, i=i: room_at(c)[i], lambda t: t) for i in (0, 1)
+    ]
 
-    low, high = band_edge(low), band_edge(high)
-    ends = [(low, fee_at(low)), (high, fee_at(high))]
-    minimum = min(fee for _, fee in ends)
-    if balanced_fee == minimum:
-        return balanced, minimum
+    def interval(t):
+        if min(paid_direct_cost // 2, *cost_caps) < t:
+            return None
+        a, b = low, high
+        for fn, need in constraints:
+            thr = need(t)
+            if fn(low) <= fn(high):  # nondecreasing: acceptable from some price upward
+                if fn(high) < thr:
+                    return None
+                lo, hi = low, high
+                while lo < hi:
+                    mid = (lo + hi) // 2
+                    lo, hi = (lo, mid) if fn(mid) >= thr else (mid + 1, hi)
+                a = max(a, lo)
+            else:  # nonincreasing: acceptable up to some price
+                if fn(low) < thr:
+                    return None
+                lo, hi = low, high
+                while lo < hi:
+                    mid = (lo + hi + 1) // 2
+                    lo, hi = (mid, hi) if fn(mid) >= thr else (lo, mid - 1)
+                b = min(b, lo)
+        return (a, b) if a <= b else None
 
-    # Before service fees the sum is constant. A fee above any threshold requires
-    # ALL caps (constant, rising or falling with cash) to exceed it, a single
-    # interval even after integer rounding. Its complement contains the minimum.
-    prices = []
-    for edge, fee in ends:
-        if fee != minimum:
-            continue
-        inside, outside = edge, balanced
-        while abs(outside - inside) > 1:
-            mid = (inside + outside) // 2
-            if fee_at(mid) == minimum:
-                inside = mid
-            else:
-                outside = mid
-        prices.append(inside)
+    best = MIN_SERVICE_FEE_MICRO
+    found = interval(best)
+    if found is None:
+        return balanced, 0
+    top = min(paid_direct_cost // 2, *cost_caps)
+    while best < top:  # the largest threshold with a non-empty interval
+        mid = (best + top + 1) // 2
+        trial = interval(mid)
+        if trial is None:
+            top = mid - 1
+        else:
+            best, found = mid, trial
+    a, b = found
+    if balanced < a:
+        cash = a
+    elif balanced > b:
+        cash = b
+    else:
+        cash = balanced
+    return cash, fee_at(cash)
 
-    def gap(cash):
-        return abs(taker.net_saving(cash + residual) - maker.net_saving(cash))
 
-    return min(prices, key=gap), minimum
+BIG = 10**30
+
+
+def multi_price(taker, makers, residual, payments, signed_caps, paid_direct_cost):
+    """Equal fee for the taker and every maker leg; each leg keeps its own cash amount.
+
+    Maximizes the common fee over the vector of leg cash amounts inside every signed limit,
+    then returns the vector closest (L1) to allocate()'s payments, ties to the lexicographically
+    lower one. Returns (payments, fee); fee < MIN_SERVICE_FEE_MICRO means no fee room."""
+    n = 1 + len(makers)
+    if not paid_direct_cost or not min(signed_caps):
+        return payments, 0
+    terms = (taker, *makers)
+    const_top = min(
+        paid_direct_cost // n,
+        *(min(cap, t.max_cost - t.cost.upper) for t, cap in zip(terms, signed_caps)),
+    )
+
+    def bounds(t, f, offset):
+        """Gross interval where t keeps gain >= max(1, floor) + f, 3% of it and price room f."""
+        need = max(max(1, t.min_saving) + f, -(-100 * f // 3))
+        net0 = t.net_saving(0)  # net saving is linear with unit slope in gross
+        if t.selling:
+            lo, hi = max(need - net0, f + t.limit + t.cost.upper), BIG
+        else:
+            lo, hi = -BIG, min(net0 - need, t.limit - t.cost.upper - f)
+        return lo - offset, hi - offset
+
+    def intervals(f):
+        if f > const_top:
+            return None
+        legs = []
+        for m in makers:
+            lo, hi = bounds(m, f, 0)
+            lo = max(1, lo)
+            if lo > hi:
+                return None
+            legs.append((lo, hi))
+        sl, sh = bounds(taker, f, residual)
+        if max(sum(lo for lo, _ in legs), sl) > min(sum(hi for _, hi in legs), sh):
+            return None
+        return legs, sl, sh
+
+    if const_top < MIN_SERVICE_FEE_MICRO or intervals(MIN_SERVICE_FEE_MICRO) is None:
+        return payments, 0
+    best, top = MIN_SERVICE_FEE_MICRO, const_top
+    while best < top:
+        mid = (best + top + 1) // 2
+        if intervals(mid) is None:
+            top = mid - 1
+        else:
+            best = mid
+    legs, sl, sh = intervals(best)
+    cash = [min(max(p, lo), hi) for p, (lo, hi) in zip(payments, legs)]
+    total = sum(cash)
+    if total < sl:  # raise the later legs first: the lexicographically lower vector
+        need = sl - total
+        for i in reversed(range(len(cash))):
+            step = min(need, legs[i][1] - cash[i])
+            cash[i] += step
+            need -= step
+    elif total > sh:
+        need = total - sh
+        for i in range(len(cash)):
+            step = min(need, cash[i] - legs[i][0])
+            cash[i] -= step
+            need -= step
+    return cash, best

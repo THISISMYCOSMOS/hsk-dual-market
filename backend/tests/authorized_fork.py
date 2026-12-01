@@ -128,21 +128,9 @@ def settle(w3, contract, operator, actors, orders, approvals, *, chain_id, gas_p
     if on_authorized:
         on_authorized(auth)
     warm(w3, contract, orders, chain_id)
-    try:
-        plan, tx, estimate, comparison = prepare(w3, contract, auth)
-    except ValueError as exc:
-        if not unequal or str(exc) != "NO_BETTER_ROUTE":
-            raise
-        rows = exc.comparison["candidates"]
-        emit("RISK_VALIDATION_COMPLETED", passed=False, reason=str(exc), settlement_submitted=False)
-        return dict(
-            status="NO_BETTER_ROUTE",
-            settlementSubmitted=False,
-            orders=[o.model_dump() for o in orders],
-            reasons=[dict(kind=c["kind"], reason=c["reason"]) for c in rows],
-        )
-    if unequal:
-        raise AssertionError("A signed floor forcing a split beyond 3% must not settle")
+    # No benefit-split limit (removed 2026-12-01): a signed floor that forces an uneven split
+    # still settles as long as both sides beat the DEX after costs and meet their floors.
+    plan, tx, estimate, comparison = prepare(w3, contract, auth)
     abi = artifact("IHSKSwap", "IERC20")["abi"]
     tokens = [
         w3.eth.contract(address=a, abi=abi)
