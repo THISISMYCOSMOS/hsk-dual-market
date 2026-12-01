@@ -80,19 +80,68 @@ class Store:
         return digest
 
     def cancel(self, digest, signature, onchain=None):
-        """Owner-signed cancel. With a settlement adapter, `onchain(conn, row)` first makes the
-        signed settlement order unusable on-chain; any failure leaves the order OPEN."""
+        """Owner-signed cancel.
+
+        With a settlement adapter `onchain` the signed settlement order must also become unusable
+        on-chain. The adapter's cancel transaction (hash, nonce, raw bytes) is recorded in the
+        order row and the order moves to CANCEL_PENDING before anything is broadcast; only OPEN
+        orders enter the book, so no settlement plan can use a pending order. The broadcast and
+        receipt wait run after the write transaction ended. A timeout leaves CANCEL_PENDING
+        visible and `reconcile_cancels` resolves it on a later poll. A reverted cancel reopens
+        the order and raises ONCHAIN_CANCEL_FAILED."""
         with self.write() as conn:
             row = self.one(conn, digest)
             recover(typed_data(cancel=digest), signature, row["maker"])
             if row["status"] == "CANCELLED":
                 return
-            if row["status"] != "OPEN":
-                raise ValueError("ORDER_NOT_OPEN")
-            proof = onchain(conn, row) if onchain and row["settlement"] else None
-            self.status(conn, digest, "CANCELLED")
-            payload = {"orderId": digest} | ({"onchainCancelTx": proof} if proof else {})
-            self.emit(conn, "ORDER_CANCELLED", payload, work=True)
+            if row["status"] == "CANCEL_PENDING" and not onchain:
+                raise ValueError("ONCHAIN_CANCEL_PENDING")
+            if row["status"] != "CANCEL_PENDING":
+                if row["status"] != "OPEN":
+                    raise ValueError("ORDER_NOT_OPEN")
+                if not (onchain and row["settlement"]):
+                    self.status(conn, digest, "CANCELLED")
+                    self.emit(conn, "ORDER_CANCELLED", {"orderId": digest}, work=True)
+                    return
+                record = onchain.begin_cancel(conn, row)
+                conn.execute(
+                    db.orders.update()
+                    .where(db.orders.c.digest == digest)
+                    .values(settlement=dict(row["settlement"], cancel=record))
+                )
+                self.status(conn, digest, "CANCEL_PENDING")
+                self.emit(conn, "ORDER_CANCEL_PENDING", {"orderId": digest, "onchainCancelTx": record["txHash"]})
+            row = self.one(conn, digest)
+        if self.settle_cancel(row, onchain.advance_cancel(row, wait=True)) == "FAILED":
+            raise ValueError("ONCHAIN_CANCEL_FAILED")
+
+    def settle_cancel(self, row, outcome):
+        """Apply an adapter outcome to a CANCEL_PENDING order: CANCELLED, FAILED (reopen) or
+        None (still pending). Returns the outcome that was applied."""
+        if outcome is None:
+            return None
+        digest, tx_hash = row["digest"], row["settlement"]["cancel"]["txHash"]
+        with self.write() as conn:
+            if self.one(conn, digest)["status"] != "CANCEL_PENDING":
+                return None
+            if outcome == "CANCELLED":
+                self.status(conn, digest, "CANCELLED")
+                self.emit(conn, "ORDER_CANCELLED", {"orderId": digest, "onchainCancelTx": tx_hash}, work=True)
+            else:
+                proof = {k: v for k, v in row["settlement"].items() if k != "cancel"}
+                conn.execute(db.orders.update().where(db.orders.c.digest == digest).values(settlement=proof))
+                self.status(conn, digest, "OPEN")
+                self.emit(conn, "ORDER_CANCEL_FAILED", {"orderId": digest, "onchainCancelTx": tx_hash}, work=True)
+        return outcome
+
+    def reconcile_cancels(self, onchain):
+        """One poll over the CANCEL_PENDING orders: receipt success -> CANCELLED, revert -> OPEN.
+        Chain reads happen outside any write transaction. True when an order changed state."""
+        with self.engine.connect() as conn:
+            pending = list(
+                conn.execute(select(db.orders).where(db.orders.c.status == "CANCEL_PENDING")).mappings()
+            )
+        return any([self.settle_cancel(row, onchain.advance_cancel(row, wait=False)) for row in pending])
 
     def expire(self, conn, now):
         rows = conn.execute(select(db.orders).where(db.orders.c.status.in_(["OPEN", "RESERVED"]))).mappings()

@@ -238,7 +238,8 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
     @app.post("/orders/{order_id}/cancel", response_model=OrderView)
     async def cancel(order_id: str, request: Cancel):
         # FORK: the operator, the settlement order's only allowed executor, renounces it on-chain.
-        onchain = fork_execution.cancel_onchain if mode == "FORK" and fork_execution else None
+        # A receipt timeout leaves the order visibly CANCEL_PENDING; the worker poll resolves it.
+        onchain = fork_execution if mode == "FORK" else None
         await asyncio.to_thread(store.cancel, order_id, request.signature, onchain)
         worker.wakeup.set()
         return order_by_id(order_id)

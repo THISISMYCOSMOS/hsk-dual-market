@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 from typing import Literal
 from eth_account import Account
+from eth_utils import is_address
 from pydantic import Field
 from web3 import Web3
 from web3.exceptions import TransactionNotFound
@@ -95,19 +96,51 @@ def messages(auth, contract, p):
     return policy, chain_message(contract, auth.chainId, body)
 
 
-def checked_market(contract, chain_id):
-    """Read the deployment's pinned market and require the reviewed network periphery.
+def configured_market(chain_id):
+    """The reviewed market addresses of a network.
 
-    The contract constructor already pins 177 and checks factory.getPool(WHSK, USDT, 3000)."""
+    177 is fixed in settlement.json. On testnet the market is the team's own deployment
+    (DeployTestnetMarket): its USDT and pool come from settlement.json once recorded there,
+    otherwise from HSK_TESTNET_USDT and HSK_TESTNET_POOL. Missing configuration is an error."""
     config = networks()[str(chain_id)]["retail"]
+    expected = dict(whsk=config["WHSK"], router=config["router"], quoter=config["quoter"])
+    for key, field, env in (("usdt", "USDT", "HSK_TESTNET_USDT"), ("pool", "pool", "HSK_TESTNET_POOL")):
+        value = config[field]
+        if chain_id != 177 and not is_address(value):
+            value = os.getenv(env, "")
+        if not is_address(value):
+            raise ValueError("MARKET_UNCONFIGURED")
+        expected[key] = value
+    return expected
+
+
+def checked_market(contract, chain_id):
+    """Read the deployment's pinned market and require the reviewed market and periphery.
+
+    The contract constructor already pins 177 and checks factory.getPool(WHSK, USDT, 3000).
+    Verification only: the pair is admitted by admit_market after the deployment checks."""
     f = contract.functions
     whsk, usdt = f.whsk().call(), f.usdt().call()
-    expected = dict(whsk=config["WHSK"], router=config["router"], quoter=config["quoter"])
-    if chain_id == 177:
-        expected |= dict(usdt=config["USDT"], pool=config["pool"])
+    expected = configured_market(chain_id)
     actual = dict(whsk=whsk, usdt=usdt, pool=f.pool().call(), router=f.router().call(), quoter=f.quoter().call())
     if any(actual[k].lower() != v.lower() for k, v in expected.items()):
         raise ValueError("MARKET_MISMATCH")
+    return whsk, usdt
+
+
+def verify_deployment(w3, contract, operator, code_hash):
+    if (
+        not (isinstance(operator, str) and is_address(operator) and isinstance(code_hash, str))
+        or contract.functions.operator().call() != Web3.to_checksum_address(operator)
+        or w3.to_hex(w3.keccak(w3.eth.get_code(contract.address))) != code_hash.lower()
+    ):
+        raise ValueError("DEPLOYMENT_OR_OPERATOR_MISMATCH")
+
+
+def admit_market(w3, contract, chain_id, operator, code_hash):
+    """Market, operator and runtime code hash all verified before the pair may name an order."""
+    whsk, usdt = checked_market(contract, chain_id)
+    verify_deployment(w3, contract, operator, code_hash)
     register_pair(whsk, usdt)
     return whsk, usdt
 
@@ -190,16 +223,10 @@ def approval_cost(w3, contract, p):
 def prepare(w3, contract, auth):
     if w3.eth.chain_id != auth.chainId:
         raise ValueError(CHAINS[auth.chainId]["required"])
-    whsk, usdt = checked_market(contract, auth.chainId)
     now = int(time.time())
     if auth.expires <= now or auth.operatorBudgetWei <= 0:
         raise ValueError("EXECUTION_AUTHORITY_REQUIRED")
-    if (
-        contract.functions.operator().call() != auth.operator
-        or w3.to_hex(w3.keccak(w3.eth.get_code(contract.address)))
-        != auth.codeHash.lower()
-    ):
-        raise ValueError("DEPLOYMENT_OR_OPERATOR_MISMATCH")
+    whsk, usdt = admit_market(w3, contract, auth.chainId, auth.operator, auth.codeHash)
     book, signed, approval = [], {}, {}
     for i, p in enumerate(auth.participants):
         order = p.order
@@ -421,8 +448,10 @@ def execute(args, text, chain_id, chain):
             ).read_text()
         )["abi"],
     )
-    # A non-mainnet pair is admitted only from the deployment checked against the network config.
-    checked_market(contract, chain_id)
+    # A non-mainnet pair is admitted only from the deployment checked against the network config,
+    # its operator and its runtime code hash, all read from the file before it is parsed.
+    claimed = json.loads(text)
+    admit_market(w3, contract, chain_id, claimed["operator"], claimed["codeHash"])
     auth = Authorization.model_validate_json(text)
     if args.messages:
         print(

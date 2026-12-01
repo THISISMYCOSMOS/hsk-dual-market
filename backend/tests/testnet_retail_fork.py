@@ -18,7 +18,7 @@ from eth_account import Account
 from web3 import Web3
 from .authorized_fork import ROOT, artifact, approve, send, settle
 from .fork_settlement import fork, rpc
-from ..app.execution.authorized import checked_market
+from ..app.execution.authorized import admit_market
 from ..app.schemas.orders import Order
 from ..app.trace import emit
 
@@ -92,8 +92,12 @@ def run():
         )
         quoted = artifact("QuotedRetailSettlement", "QuotedRetailSettlement")
         contract = w3.eth.contract(address=Web3.to_checksum_address(deployed["deployed"]), abi=quoted["abi"])
-        # The same on-chain market check the CLI runs before parsing testnet orders.
-        whsk, _ = checked_market(contract, 133)
+        # The same on-chain admission the CLI runs before parsing testnet orders: the freshly
+        # deployed market is the configured one, and operator and code hash are checked too.
+        os.environ["HSK_TESTNET_USDT"], os.environ["HSK_TESTNET_POOL"] = usdt, pool
+        whsk, _ = admit_market(
+            w3, contract, 133, operator.address, w3.to_hex(w3.keccak(w3.eth.get_code(contract.address)))
+        )
         erc20 = artifact("IHSKSwap", "IERC20")["abi"]
         tokens = [w3.eth.contract(address=a, abi=erc20) for a in (whsk, usdt)]
         wrap = w3.eth.contract(address=whsk, abi=WHSK_ABI).functions.deposit().build_transaction(

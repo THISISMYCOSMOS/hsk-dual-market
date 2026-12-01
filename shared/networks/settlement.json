@@ -21,13 +21,13 @@
     "retailEnabled": true,
     "retail": {
       "WHSK": "0xCA8aAceEC5Db1e91B9Ed3a344bA026c4a2B3ebF6",
-      "USDT": "deployment: contracts/script/DeployTestnetMarket.s.sol (test USDT, 6 decimals)",
-      "pool": "deployment: contracts/script/DeployTestnetMarket.s.sol (WHSK/USDT 0.3%)",
+      "USDT": "env HSK_TESTNET_USDT until recorded here: DeployTestnetMarket.s.sol output (test USDT, 6 decimals)",
+      "pool": "env HSK_TESTNET_POOL until recorded here: DeployTestnetMarket.s.sol output (WHSK/USDT 0.3%)",
       "router": "0xa6914E66690c6794244B5f66a09eAEbf66254237",
       "quoter": "0x73820d9eE5Bf1BfcD429580320FC7A374E8fa1cC",
       "factory": "0x2dC2c21D1049F786C535bF9d45F999dB5474f3A0"
     },
-    "retailSettlement": "authorization.contract (QuotedRetailSettlement from DeployQuoted.s.sol on 133); USDT and pool are read from it and checked against the factory",
+    "retailSettlement": "authorization.contract (QuotedRetailSettlement from DeployQuoted.s.sol on 133); USDT and pool are read from it and must equal the configured testnet market (this file or HSK_TESTNET_USDT / HSK_TESTNET_POOL)",
     "quoterABI": "shared/abi/QuoterV2-177.json",
     "retailSettlementABI": "contracts/out/QuotedRetailSettlement.sol/QuotedRetailSettlement.json",
     "settlement": "deployment.json fixture -> settlement()",

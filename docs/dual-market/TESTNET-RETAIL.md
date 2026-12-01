@@ -78,7 +78,7 @@ cast send <usdt> "approve(address,uint256)" $SETTLEMENT 60000 --rpc-url $RPC --a
 ## 5. 서명과 미리보기
 
 ```sh
-export HSK_TESTNET_RPC=$RPC
+export HSK_TESTNET_RPC=$RPC HSK_TESTNET_USDT=<usdt> HSK_TESTNET_POOL=<pool>
 .runtime/venv/bin/python -m backend.app.execution.authorized auth.json --messages > messages.json
 jq '.[0][0]' messages.json > seller-policy.json;  jq '.[0][1]' messages.json > seller-settlement.json
 jq '.[1][0]' messages.json > buyer-policy.json;   jq '.[1][1]' messages.json > buyer-settlement.json
@@ -91,6 +91,8 @@ cast wallet sign --data --from-file buyer-settlement.json --account buyer
 ```
 
 `"status": "Route Found"`와 선택 경로(`HYBRID_MATCH`)를 확인합니다. 선택 경로가 없으면 `NO_BETTER_ROUTE`가 나옵니다. 예를 들어 이득 배분이 3%를 벗어나면 `BENEFIT_SPLIT_DEVIATION`입니다.
+
+`HSK_TESTNET_USDT`, `HSK_TESTNET_POOL`은 1단계 출력의 값이며, 실행기는 계약의 `usdt()`·`pool()`이 이 값과 같은지 확인합니다(`shared/networks/settlement.json`에 주소를 기록하면 파일 값이 우선). 값이 없으면 `MARKET_UNCONFIGURED`, 다르면 `MARKET_MISMATCH`입니다. 계약의 operator와 코드 해시가 승인 파일과 일치한 뒤에만 이 쌍이 주문에 사용됩니다.
 
 ## 6. 전송 (명시적 승인 후)
 

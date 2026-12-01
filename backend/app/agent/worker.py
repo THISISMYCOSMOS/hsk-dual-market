@@ -93,6 +93,8 @@ class Worker:
         return qid, result
 
     def step(self):
+        if self.fork and self.store.reconcile_cancels(self.fork):
+            return True
         if self.fork and self.fork.process(self.store):
             return True
         now = int(time.time())

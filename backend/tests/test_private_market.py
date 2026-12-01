@@ -259,6 +259,9 @@ def test_live_fees_need_signed_caps_and_confirmed_expense(actors):
     from conftest import sign
 
     m = synthetic_snapshot()
+    # The synthetic market now carries the measured settlement cost as the operator's expense.
+    # This case starts from no confirmed expense: signed caps alone charge nothing.
+    m.paid_direct_cost = None
     now = int(time.time())
 
     def selected(cap):
@@ -277,9 +280,10 @@ def test_live_fees_need_signed_caps_and_confirmed_expense(actors):
     # amount at the selected price, including the floor of the 3% cap.
     # Proposal 2-3 bounds the repricing: the old engine moved to 33 / 648019 micro-USDT to
     # floor the fee to 0. Inside the 3% band the lowest fee for cap 100 is at the band edge,
-    # gap 19440 of 648052: (3 * 648052 - 100 * 19440) // 6 = 26 < min(149 // 2, 100).
+    # gap 19454 of 648492 (users bear no fixed cost, so the total is the gross improvement):
+    # (3 * 648492 - 100 * 19454) // 6 = 12 < min(149 // 2, 100).
     # For cap 5 the fee is 5 at every in-band price, so the balanced price is kept.
-    for cap, fee in (("100", 26), ("5", 5)):
+    for cap, fee in (("100", 12), ("5", 5)):
         rows = selected(cap)
         gains = [int(row["conservativeSaving"]) for row in rows]
         assert 100 * abs(gains[0] - gains[1]) <= 3 * sum(gains) and min(gains) > 33

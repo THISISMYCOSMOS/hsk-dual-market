@@ -3,6 +3,7 @@
 import copy
 from sqlalchemy import select
 from web3 import Web3, IPCProvider
+from web3.exceptions import TimeExhausted, TransactionNotFound, Web3Exception
 from ..models import tables as db
 from ..orderbook.signatures import recover
 from ..trace import emit, optional_trace
@@ -10,7 +11,9 @@ from .settlement import Prepared, abi_order, build, chain_message, preflight, pr
 
 
 class ForkExecution:
-    def __init__(self, w3, contract, signer, journal, *, gas_limit, fee_cap_wei, l1_upper_wei, budget_wei):
+    def __init__(
+        self, w3, contract, signer, journal, *, gas_limit, fee_cap_wei, l1_upper_wei, budget_wei, cancel_timeout=30
+    ):
         if (
             not isinstance(w3.provider, IPCProvider)
             or w3.eth.chain_id != 31337
@@ -19,6 +22,7 @@ class ForkExecution:
         ):
             raise ValueError("LOCAL_FORK_REQUIRED")
         self.w3, self.contract, self.signer, self.journal = w3, contract, signer, journal
+        self.cancel_timeout = cancel_timeout
         self.budgets = dict(
             gas_limit=gas_limit, fee_cap_wei=fee_cap_wei, l1_upper_wei=l1_upper_wei, budget_wei=budget_wei
         )
@@ -41,14 +45,16 @@ class ForkExecution:
         digest = recover(msg, signature, order.maker)
         return dict(digest=digest, body=msg["message"], signature=signature)
 
-    def cancel_onchain(self, conn, row):
-        """Renounce the stored settlement order as its exclusive executor (cancelAsExecutor).
-
-        After this transaction no settlement path can use the user's EIP-712 signature."""
+    def begin_cancel(self, conn, row):
+        """Under the caller's write lock: validate, then sign the executor's cancel transaction
+        (cancelAsExecutor renounces the stored settlement order; no settlement path can use the
+        user's signature afterwards). Returns the record {txHash, nonce, raw} that the caller
+        persists before anything is broadcast; `advance_cancel` sends and resolves it."""
         proof = row["settlement"]
+        # One operator nonce at a time: no unconfirmed execution and no other pending cancel.
         if conn.scalar(
             select(db.executions.c.id).where(db.executions.c.status == "PENDING_CONFIRMATION").limit(1)
-        ):
+        ) or conn.scalar(select(db.orders.c.id).where(db.orders.c.status == "CANCEL_PENDING").limit(1)):
             raise ValueError("OPERATOR_NONCE_PENDING")
         body = proof["body"]
         if body["allowedExecutor"] != self.signer.address:
@@ -56,35 +62,79 @@ class ForkExecution:
         digest = bytes.fromhex(proof["digest"][2:])
         if self.contract.functions.orderHash(abi_order(self.contract, body)).call() != digest:
             raise ValueError("ORDER_DIGEST_MISMATCH")
-        if not self.contract.functions.isOrderCancelled(digest).call():
-            tx = self.contract.functions.cancelAsExecutor(abi_order(self.contract, body)).build_transaction(
-                {
-                    "from": self.signer.address,
-                    "nonce": self.w3.eth.get_transaction_count(self.signer.address, "pending"),
-                    "gas": 150_000,
-                    "gasPrice": self.budgets["fee_cap_wei"],
-                    "chainId": self.w3.eth.chain_id,
-                }
-            )
-            signed = self.signer.sign_transaction(tx)
-            receipt = self.w3.eth.wait_for_transaction_receipt(
-                self.w3.eth.send_raw_transaction(signed.raw_transaction), timeout=30
-            )
-            if receipt.status != 1:
-                raise ValueError("ONCHAIN_CANCEL_FAILED")
-            tx_hash = Web3.to_hex(receipt.transactionHash)
-        else:
-            tx_hash = "ALREADY_CANCELLED"
-        if not self.contract.functions.isOrderCancelled(digest).call():
-            raise ValueError("ONCHAIN_CANCEL_FAILED")
+        if self.contract.functions.isOrderCancelled(digest).call():
+            return dict(txHash="ALREADY_CANCELLED")
+        tx = self.contract.functions.cancelAsExecutor(abi_order(self.contract, body)).build_transaction(
+            {
+                "from": self.signer.address,
+                "nonce": self.w3.eth.get_transaction_count(self.signer.address, "pending"),
+                "gas": 150_000,
+                "gasPrice": self.budgets["fee_cap_wei"],
+                "chainId": self.w3.eth.chain_id,
+            }
+        )
+        signed = self.signer.sign_transaction(tx)
+        return dict(
+            txHash=Web3.to_hex(signed.hash), nonce=tx["nonce"], raw=Web3.to_hex(signed.raw_transaction)
+        )
+
+    def advance_cancel(self, row, *, wait):
+        """Drive the recorded cancel of a CANCEL_PENDING order. Returns CANCELLED (receipt success
+        and the order is cancelled on-chain), FAILED (revert, or its nonce was taken by another
+        transaction) or None (unresolved or chain unreadable: stays pending, retried next poll).
+        With wait the receipt wait runs here, so the caller must hold no write transaction."""
+        proof = row["settlement"]
+        record, digest = proof["cancel"], bytes.fromhex(proof["digest"][2:])
+        try:
+            if record["txHash"] == "ALREADY_CANCELLED":
+                status = 1
+            else:
+                status = self.cancel_status(record, digest, wait)
+            if status is None:
+                return None
+            cancelled = status == 1 and self.contract.functions.isOrderCancelled(digest).call()
+        except (OSError, TimeoutError, Web3Exception):
+            return None
+        if not cancelled:
+            return "FAILED"
         with optional_trace("FORK_SIMULATION", row["digest"]):
-            emit("ORDER_CANCELLED_ONCHAIN", tx_hash=tx_hash, settlement_digest=proof["digest"])
-        return tx_hash
+            emit("ORDER_CANCELLED_ONCHAIN", tx_hash=record["txHash"], settlement_digest=proof["digest"])
+        return "CANCELLED"
+
+    def cancel_status(self, record, digest, wait):
+        """Receipt status of the recorded cancel (None while unresolved). A transaction no node
+        knows yet (first broadcast, or dropped) is sent from the recorded raw bytes."""
+        eth, tx_hash = self.w3.eth, record["txHash"]
+        receipt = self.receipt(tx_hash)
+        if receipt is None:
+            try:
+                eth.get_transaction(tx_hash)
+            except TransactionNotFound:
+                if eth.get_transaction_count(self.signer.address, "latest") > record["nonce"]:
+                    # The nonce is spent by another transaction: ours can never mine.
+                    return int(self.contract.functions.isOrderCancelled(digest).call())
+                eth.send_raw_transaction(record["raw"])
+            try:
+                receipt = (
+                    eth.wait_for_transaction_receipt(tx_hash, timeout=self.cancel_timeout)
+                    if wait
+                    else self.receipt(tx_hash)
+                )
+            except TimeExhausted:
+                return None
+        return None if receipt is None else receipt.status
+
+    def receipt(self, tx_hash):
+        try:
+            return self.w3.eth.get_transaction_receipt(tx_hash)
+        except TransactionNotFound:
+            return None
 
     def prepare(self, store, conn, entry, result, qid, now, *, preview=False):
+        # A pending on-chain cancel holds the operator nonce: no settlement is planned meanwhile.
         if conn.scalar(
             select(db.executions.c.id).where(db.executions.c.status == "PENDING_CONFIRMATION").limit(1)
-        ):
+        ) or conn.scalar(select(db.orders.c.id).where(db.orders.c.status == "CANCEL_PENDING").limit(1)):
             raise ValueError("OPERATOR_NONCE_PENDING")
         selected = copy.deepcopy(result["selected"])
         ids = [entry.id] + [f["orderId"] for f in selected["fills"]]

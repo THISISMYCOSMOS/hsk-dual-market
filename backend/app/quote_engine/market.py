@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Callable
 from ..economics.bounds import CostBreakdown
+from ..economics.measured import first_approval_micro_usdt, settlement_micro_usdt
 
 
 @dataclass
@@ -30,7 +31,7 @@ class MarketSnapshot:
         self.quote = checked
 
 
-def synthetic_snapshot():
+def synthetic_snapshot(first_approval=False):
     # Independent exact-in and exact-out quotes against the same constant-product reserves.
     base, stable = 10**24, 81_000 * 10**6
 
@@ -42,8 +43,19 @@ def synthetic_snapshot():
         return -(-(stable * qty * 1000) // ((base - qty) * 997))
 
     def cost(order_id, route, legs):
-        if route == "DEX_ONLY":
-            return CostBreakdown(150, 50, 100, 0, 0, 0, 0, 0, 0)
-        return CostBreakdown(0, 50, 100, 20 * legs, 40, 0, 0, 0, 10)
+        # The operator pays the settlement transaction and recovers it only through the fee, so
+        # no per-user settlement, network or buffer amount exists. A user's own cost is the
+        # measured first approval of the settlement contract, due once per wallet and only
+        # when the allowance is not already reused (the fee is added after allocation).
+        approval = first_approval_micro_usdt() if first_approval and route != "DEX_ONLY" else 0
+        return CostBreakdown(0, 0, 0, 0, 0, approval, 0, 0, 0)
 
-    return MarketSnapshot("0x" + "ab" * 32, 1, "SYNTHETIC", quote, cost)
+    return MarketSnapshot(
+        "0x" + "ab" * 32,
+        1,
+        "SYNTHETIC",
+        quote,
+        cost,
+        # Operator's direct cost of the whole settlement transaction: caps the fee at half.
+        paid_direct_cost=settlement_micro_usdt(),
+    )

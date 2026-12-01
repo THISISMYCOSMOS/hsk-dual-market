@@ -5,7 +5,6 @@ from math import ceil, floor
 from typing import Annotated
 from pydantic import AfterValidator
 from pathlib import Path
-from dataclasses import replace
 from typing import Literal
 from fastapi import APIRouter
 from pydantic import Field
@@ -121,7 +120,9 @@ def replay_evidence(record):
                 "netSavingUSDT",
             )
         )
-        if abs(routed - dex) != gross or gross - approval - fee != net:
+        # Direction per side: a seller must receive at least the DEX quote, a buyer pay at most it.
+        improvement = routed - dex if side == "seller" else dex - routed
+        if improvement != gross or gross - approval - fee != net:
             raise ValueError("REPLAY_EVIDENCE_MISMATCH")
         sides[side] = {
             k: Decimal(v) / US
@@ -179,15 +180,9 @@ def price_order(req: Preview):
                 savingsBasis=record["source"],
             ),
         )
-    market = synthetic_snapshot()
-    if req.scenario == "costly":
-        # Each wallet's measured first approval (mainnet fork, block 30,592,078) against a
-        # 1 WHSK counterorder: the fixed per-wallet cost exceeds the direct-match benefit.
-        old = market.costs
-        approval = first_approval_micro_usdt()
-        market.costs = lambda owner, route, legs: replace(
-            old(owner, route, legs), approval=approval if route != "DEX_ONLY" else 0
-        )
+    # Costly: each wallet's measured first approval (mainnet fork, block 30,592,078) against a
+    # 1 WHSK counterorder: the fixed per-wallet cost exceeds the direct-match benefit.
+    market = synthetic_snapshot(first_approval=req.scenario == "costly")
     now = int(time.time())
 
     def entry(sell, n, owner, primary):
