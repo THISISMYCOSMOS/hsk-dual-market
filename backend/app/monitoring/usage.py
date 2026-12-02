@@ -7,7 +7,7 @@ class Usage:
         self.methods = Counter()
         self.lock = Lock()
 
-    def provider(self):
+    def provider(self, **transport):
         try:
             from backend.app.market_data.provider import MarketData
             from backend.app.blockchain.rpc import RPC
@@ -20,7 +20,7 @@ class Usage:
                     self.methods.update(m for m, _ in calls)
                 return super().batch(calls)
 
-        return MarketData(MeteredRPC())
+        return MarketData(MeteredRPC(**transport))
 
     def snapshot(self):
         with self.lock:

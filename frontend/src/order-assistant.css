@@ -16,6 +16,9 @@
 .assistant-facts dt, .assistant-compose label { color: #b8c8c5; }
 .assistant-live { background: #1c2523; border-radius: 8px; padding: 10px; display: grid; gap: 5px; }
 .assistant-live .assistant-state { color: #a4e9dc; font-weight: 700; }
+.assistant-pool h3 { margin: 0; font-size: .9rem; }
+.assistant-pool-source { color: #b8c8c5; font-size: .74rem; }
+.assistant-pool .assistant-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; overflow-wrap: anywhere; }
 .order-assistant .assistant-facts { margin: 4px 0; }
 .workspace .order-assistant .assistant-facts > div { display: grid; gap: 2px; border: 0; padding: 2px 0; }
 .workspace .order-assistant .assistant-facts dd { text-align: left; }

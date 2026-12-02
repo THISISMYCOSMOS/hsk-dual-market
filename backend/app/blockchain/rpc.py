@@ -3,11 +3,15 @@
 import json
 import os
 import re
+import ssl
 import time
+from functools import lru_cache
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
+
+import certifi
 
 ROOT = Path(__file__).resolve().parents[3]
 CONFIG = json.loads((ROOT / "config/network/mainnet.json").read_text())
@@ -33,8 +37,15 @@ def utc():
     return datetime.now(timezone.utc).isoformat()
 
 
-def fetch(url, data=None):
-    for attempt in range(3):
+@lru_cache(maxsize=1)
+def tls_context():
+    context = ssl.create_default_context()
+    context.load_verify_locations(cafile=certifi.where())
+    return context
+
+
+def fetch(url, data=None, *, timeout=30, attempts=3):
+    for attempt in range(attempts):
         try:
             request = Request(
                 url,
@@ -44,11 +55,11 @@ def fetch(url, data=None):
                     "User-Agent": "HSK-Smart-Execution/1",
                 },
             )
-            with urlopen(request, timeout=30) as response:
+            with urlopen(request, timeout=timeout, context=tls_context()) as response:
                 return json.load(response)
         except (HTTPError, URLError, TimeoutError) as exc:
             if (
-                attempt == 2
+                attempt == attempts - 1
                 or isinstance(exc, HTTPError)
                 and exc.code not in (429, 502, 503, 504)
             ):
@@ -57,8 +68,9 @@ def fetch(url, data=None):
 
 
 class RPC:
-    def __init__(self, url=None):
+    def __init__(self, url=None, *, timeout=30, attempts=3):
         self.url = url or os.getenv("HSK_MAINNET_RPC", CONFIG["rpc"])
+        self.timeout, self.attempts = timeout, attempts
         if int(self.one("eth_chainId", []), 16) != CONFIG["chain_id"]:
             raise ValueError("chain ID mismatch")
 
@@ -71,7 +83,7 @@ class RPC:
             dict(id=i, jsonrpc="2.0", method=m, params=p)
             for i, (m, p) in enumerate(calls)
         ]
-        items = fetch(self.url, req)
+        items = fetch(self.url, req, timeout=self.timeout, attempts=self.attempts)
         if not isinstance(items, list):
             raise ValueError(f"invalid batch response: {items}")
         by_id = {item["id"]: item for item in items}

@@ -12,7 +12,7 @@ export type MonitorRequest = {
   orderToken?: string;
 };
 type Continuation = {
-  topic: "order" | "wallet" | "goal" | "draft";
+  topic: "order" | "wallet" | "goal" | "draft" | "pool";
   target?: string | null;
   field?: "amount" | "price" | "hours" | null;
 };
@@ -28,6 +28,15 @@ export type MonitorView = {
   state: string;
   revision: string;
   terminal: boolean;
+  explanation: string;
+  facts: Record<string, string>;
+};
+type PoolView = {
+  state: "AVAILABLE" | "UNAVAILABLE";
+  source: string;
+  block: string | null;
+  checkedAt: number;
+  observedAt?: number | null;
   explanation: string;
   facts: Record<string, string>;
 };
@@ -48,6 +57,10 @@ const prompts = [
   { label: "Wallet balance", text: "What is my wallet balance?" },
   { label: "Funding goal", text: "How much more do I need to reach my funding target?" },
 ];
+const poolPrompt = { label: "Pool status", text: "HashKey Chain WHSK/USDT 풀 상태를 설명해 줘." };
+const poolRefreshMs = 15_000;
+const poolTimeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
 const labels: Record<Field, string> = {
   amount: "Quantity", price: "Limit price", hours: "Expiry hours", side: "Side",
   allowPartial: "Partial fills", allowDex: "DEX remainder", fee: "Maximum cost",
@@ -62,6 +75,68 @@ function Facts({ facts }: { facts?: Record<string, string> }) {
   return facts && Object.keys(facts).length > 0 ? <dl className="assistant-facts">
     {Object.entries(facts).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
   </dl> : null;
+}
+
+function PoolMonitor() {
+  const headingId = useId();
+  const [pool, setPool] = useState<PoolView>();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    let refreshing = false;
+
+    async function refresh() {
+      if (document.hidden || refreshing || controller.signal.aborted) return;
+      clearTimeout(timer);
+      refreshing = true;
+      try {
+        const result = await api<PoolView>("/agent/pool-monitor", undefined, controller.signal);
+        if (controller.signal.aborted) return;
+        setPool(result);
+        setFailed(false);
+      } catch {
+        if (controller.signal.aborted) return;
+        setPool(undefined);
+        setFailed(true);
+      } finally {
+        refreshing = false;
+        if (!controller.signal.aborted && !document.hidden) timer = setTimeout(refresh, poolRefreshMs);
+      }
+    }
+
+    function onVisibilityChange() {
+      if (document.hidden) clearTimeout(timer);
+      else void refresh();
+    }
+
+    void refresh();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, []);
+
+  const observed = pool?.observedAt ? new Date(pool.observedAt * 1000) : null;
+  const checked = pool ? new Date(pool.checkedAt * 1000) : null;
+  return <section className="assistant-live assistant-pool" aria-labelledby={headingId}>
+    <h3 id={headingId}>HashKey Chain pool</h3>
+    <p className="assistant-state" role="status">
+      {pool?.state === "AVAILABLE" ? "WHSK / USDT" : pool || failed ? "Pool data unavailable" : "Checking pool…"}
+    </p>
+    {pool && <>
+      <p dir="auto">{pool.explanation}</p>
+      <Facts facts={pool.facts} />
+      <p className="assistant-pool-source">
+        {pool.source}{pool.block ? " · Block " + pool.block : ""}
+        {observed && <> · Observed <time dateTime={observed.toISOString()}>{poolTimeFormat.format(observed)}</time></>}
+        {checked && <> · Checked <time dateTime={checked.toISOString()}>{poolTimeFormat.format(checked)}</time></>}
+      </p>
+    </>}
+  </section>;
 }
 
 export function OrderChat({ context, current, orderId, orderToken, walletAddress, goalTarget, goalDeadline, apply, request, monitor, notice, disabled, title = "Order assistant" }: {
@@ -96,7 +171,6 @@ export function OrderChat({ context, current, orderId, orderToken, walletAddress
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
   const [pendingMessage, setPendingMessage] = useState("");
-  const [copied, setCopied] = useState<number | null>(null);
   const busy = !!pendingMessage;
   const currentSnapshot = JSON.stringify({ current, orderId, orderToken, walletAddress, goalTarget, goalDeadline });
 
@@ -161,7 +235,6 @@ export function OrderChat({ context, current, orderId, orderToken, walletAddress
     setPendingMessage(question);
     setText("");
     setReply(null);
-    setCopied(null);
     setError("");
     setFeedback("");
     try {
@@ -199,23 +272,7 @@ export function OrderChat({ context, current, orderId, orderToken, walletAddress
     setChoices({});
     setError("");
     setFeedback("");
-    setCopied(null);
     composer.current?.focus();
-  }
-
-  async function copyReply(answer: Reply, index: number) {
-    const text = [
-      answer.explanation || answer.question,
-      answer.unsupported,
-      ...Object.entries(answer.facts ?? {}).map(([label, value]) => label + ": " + value),
-      ...Object.entries(answer.proposals).map(([field, value]) => labels[field as Field] + ": " + textValue(value)),
-    ].filter(Boolean).join("\n");
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(index);
-    } catch {
-      setError("Clipboard access is unavailable.");
-    }
   }
 
   function confirm() {
@@ -241,6 +298,7 @@ export function OrderChat({ context, current, orderId, orderToken, walletAddress
         <ol>{updates.slice(0, -1).map((update, index) => <li key={index}>{update.state} · <span lang="ko">{update.explanation}</span></li>)}</ol>
       </details>}
     </section>
+    {context === "retail" && <PoolMonitor />}
     <div className="assistant-thread" ref={thread} aria-label="Conversation" aria-live="polite">
       {history.map(({ question, answer }, index) => (
         <div className="assistant-exchange" key={index}>
@@ -251,9 +309,6 @@ export function OrderChat({ context, current, orderId, orderToken, walletAddress
             <Facts facts={{ ...answer.facts, ...Object.fromEntries(
               Object.entries(answer.proposals).map(([field, value]) => [labels[field as Field], textValue(value)]),
             ) }} />
-            <button type="button" className="assistant-quiet" onClick={() => void copyReply(answer, index)}>
-              {copied === index ? "Copied" : "Copy reply"}
-            </button>
           </div>
         </div>
       ))}
@@ -298,11 +353,11 @@ export function OrderChat({ context, current, orderId, orderToken, walletAddress
       </div>
     </div>
     {history.length === 0 && !busy && <div className="assistant-prompts" aria-label="Suggested questions">
-      {prompts.map((prompt) => <button type="button" className="assistant-quiet" key={prompt.label}
+      {(context === "retail" ? [...prompts, poolPrompt] : prompts).map((prompt) => <button type="button" className="assistant-quiet" key={prompt.label}
         onClick={() => void send(prompt.text)}>{prompt.label}</button>)}
     </div>}
     <div className="assistant-compose">
-      <label htmlFor={messageId}>Ask about your order</label>
+      <label htmlFor={messageId}>{context === "retail" ? "Ask about your order or the pool" : "Ask about your order"}</label>
       <textarea id={messageId} ref={composer} value={text} disabled={busy} maxLength={1000} rows={2}
         placeholder="Why is my order waiting?"
         onChange={(event) => { setText(event.target.value); setError(""); }}

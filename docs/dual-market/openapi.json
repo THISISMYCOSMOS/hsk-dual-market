@@ -1267,6 +1267,24 @@
         }
       }
     },
+    "/agent/pool-monitor": {
+      "get": {
+        "summary": "Pool Monitor",
+        "operationId": "pool_monitor_agent_pool_monitor_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoolView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/agent/order-chat": {
       "post": {
         "summary": "Order Chat",
@@ -1483,7 +1501,8 @@
               "order",
               "wallet",
               "goal",
-              "draft"
+              "draft",
+              "pool"
             ],
             "title": "Topic"
           },
@@ -2185,6 +2204,68 @@
           "amount"
         ],
         "title": "Preview"
+      },
+      "PoolView": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "UNAVAILABLE"
+            ],
+            "title": "State"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "HashKey Chain mainnet (177) · HSKSwap"
+          },
+          "block": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block"
+          },
+          "checkedAt": {
+            "type": "integer",
+            "title": "Checkedat"
+          },
+          "observedAt": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observedat"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "facts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Facts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "checkedAt",
+          "explanation",
+          "facts"
+        ],
+        "title": "PoolView"
       },
       "QuoteRequest": {
         "properties": {

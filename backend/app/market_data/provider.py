@@ -105,6 +105,7 @@ class MarketData:
                 token0=addr_word(t0[0]),
                 token1=addr_word(t1[0]),
                 fee=fee[0],
+                block_timestamp=int(h["timestamp"], 16),
                 active_liquidity=str(liq[0]),
                 sqrt_price_x96=str(slot[0]),
                 tick=signed(slot[1]),

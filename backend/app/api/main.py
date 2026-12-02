@@ -20,6 +20,7 @@ from ..agent.orchestrator import Review, configured, review
 from ..agent.mcp_client import verify as mcp_verify
 from ..agent.intent import Intent, parse_user_intent
 from ..agent.order_chat import OrderRef, Request as OrderChatRequest, monitor_view, respond as order_chat_respond
+from ..agent.pool_monitor import PoolMonitor, PoolView
 from ..agent.worker import Worker
 from ..agent.wallet_status import snapshot as wallet_snapshot, units
 from ..agent.tools import Ask, handlers, route_tools
@@ -54,6 +55,10 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
     use_default_reads = profile.name == "MAINNET" and market is None
     use_monitor = use_default_reads and run_worker
     usage = Usage()
+    pool = PoolMonitor(
+        (lambda: usage.provider(timeout=2, attempts=1))
+        if profile.name in {"MAINNET", "MAINNET_FORK"} else None
+    )
     market = market or (synthetic_snapshot if profile.name == "MOCK" else lambda: read_market(usage.provider()))
     worker = Worker(store, market, mode, fork_execution=fork_execution)
 
@@ -502,12 +507,18 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
                     facts={"Source": details["Source"], "Available cash (USDT)": units(cash),
                            "Shortfall (USDT)": units(max(0, target - cash))})
 
+    @app.get("/agent/pool-monitor", response_model=PoolView)
+    def pool_monitor(response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        return pool.view()
+
     @app.post("/agent/order-chat")
     def order_chat(data: OrderChatRequest):
         result = order_chat_respond(data, lookup=order_chat_facts,
                                    wallet=retail_wallet_facts,
                                    funding=retail_goal if data.context == "retail" else None,
-                                   monitor=configured() if demo_enabled else None, use_model=demo_enabled)
+                                   monitor=configured() if demo_enabled else None,
+                                   pool=pool.view, use_model=demo_enabled)
         if result["llmCalls"]:
             with store.write() as conn:
                 store.emit(conn, "AI_CALL", {k: result[k] for k in ("llmCalls", "tokens", "latencyMs")})

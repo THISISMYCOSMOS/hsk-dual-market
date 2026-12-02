@@ -27,6 +27,8 @@ COST_FIELDS = frozenset(("fee", "serviceFee", "saving"))
 REASON = re.compile(r"왜|이유|\bwhy\b|\breason\b|미체결|언제.{0,8}체결|매칭.{0,8}(?:중|시간|상태)|사전\s*주문.{0,8}(?:상태|탐색|검색|찾|진행)|\b(?:matching|order status)\b", re.I)
 WALLET = re.compile(r"지갑|잔액|승인\s*한도|\b(?:wallet|allowance|balance)\b", re.I)
 GOAL = re.compile(r"목표|부족액|모자라|얼마나\s*더|\b(?:funding|target|shortfall)\b", re.I)
+POOL_TOPIC = re.compile(r"\b(?:pool|liquidity|hsk\s*swap)\b|(?:유동성\s*)?풀(?:\b|[은는이가에의을를])|유동성|WHSK\s*/\s*USDT", re.I)
+POOL_FOLLOW_UP = re.compile(r"(?:그럼\s*)?(?:수수료|가격|비율|거래량|슬리피지|변동|fee|price|volume|slippage)(?:은|는|이|가|도|이요)?[?.! ]*", re.I)
 MONEY = r"\d{1,18}(?:\.\d{1,6})?"
 FOLLOW_UP = re.compile(
     r"(?:(?:그럼\s*)?(?:지금(?:은)?|다시(?:\s*알려\s*줘)?|더\s*자세히)|(?:what|how)\s+about\s+now)[?.! ]*",
@@ -60,7 +62,7 @@ class OrderRef(BaseModel):
 
 class Continuation(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    topic: Literal["order", "wallet", "goal", "draft"]
+    topic: Literal["order", "wallet", "goal", "draft", "pool"]
     target: str | None = Field(default=None, pattern=rf"^{MONEY}$")
     field: Literal["amount", "price", "hours"] | None = None
 
@@ -349,7 +351,74 @@ def goal_target(request, text):
     return None
 
 
-def respond(request, chat=None, *, lookup=None, wallet=None, funding=None, monitor=None,
+class PoolAnswer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    focus: Literal["overview", "price", "fee", "liquidity", "unavailable"]
+
+
+POOL_EXPLANATIONS = {
+    "overview": (
+        "최근 블록에서 관측한 현물 비율과 풀 수수료, 현재 가격 구간의 활성 유동성입니다.",
+        "The latest observed block provides the spot ratio, pool fee and liquidity at the current price.",
+    ),
+    "price": (
+        "현물 비율은 풀에서 WHSK 1개가 몇 USDT에 해당하는지 나타냅니다. 실제 견적은 주문 수량에 따라 달라집니다.",
+        "The spot ratio is the pool's marginal price in USDT per WHSK. The quote for a trade depends on its size.",
+    ),
+    "fee": (
+        "풀 수수료는 이 풀에서 스왑할 때 적용되는 요율입니다. 정산 수수료와 네트워크 가스비는 별도입니다.",
+        "The pool fee is the swap fee tier for this pool. Settlement charges and network gas are separate.",
+    ),
+    "liquidity": (
+        "활성 유동성은 현재 가격을 포함하는 구간에 배치된 유동성을 합한 값입니다. 풀 내부 단위 L로 표시됩니다.",
+        "Active liquidity is the combined in-range liquidity at the current price. It is reported in the pool's internal L units.",
+    ),
+    "unavailable": (
+        "이 화면은 WHSK/USDT 풀의 최신 상태를 읽습니다. 과거 추세, 거래량, TVL, 다른 풀과 주문별 견적은 조회 범위 밖입니다.",
+        "This view tracks the latest WHSK/USDT pool state. History, volume, TVL, other pools and order-specific quotes are outside its coverage.",
+    ),
+}
+
+
+def explain_pool(view, text, chat):
+    facts = {"Source": view.source, **view.facts}
+    if view.block is not None:
+        facts["Block"] = view.block
+    if view.observedAt is not None:
+        facts["Observed at (UTC)"] = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(view.observedAt))
+    korean = bool(re.search(r"[가-힣]", text))
+    if view.state != "AVAILABLE":
+        explanation = "HashKey Chain 풀 상태를 확인할 수 없습니다. 잠시 후 다시 물어봐 주세요." if korean else view.explanation
+        return explanation, facts, 0, 0
+
+    messages = [
+        {"role": "system", "content": (
+            "Choose the best focus for answering the user's question about the HSKSwap WHSK/USDT pool. "
+            "price: spot price, exchange ratio, 현물가, 가격, 시세, 환율. fee: pool fee, 수수료. "
+            "liquidity: meaning or amount of active liquidity, 활성 유동성. "
+            "unavailable: historical trend, volume, TVL, other pools or a quote for a trade quantity. "
+            "overview: current overall state. Return JSON with only focus."
+        )},
+        {"role": "user", "content": text[:500]},
+    ]
+    calls = tokens = 0
+    focus = "overview"
+    if chat is not None:
+        calls = 1
+        try:
+            result, usage = chat(messages, [], 17, schema=PoolAnswer.model_json_schema(), max_tokens=30)
+            tokens = int(usage.get("total_tokens", 0))
+            focus = PoolAnswer.model_validate_json(result["content"]).focus
+        except (httpx.HTTPError, OSError, ValueError, TypeError, KeyError, AttributeError):
+            pass
+    explanation = POOL_EXPLANATIONS[focus][0 if korean else 1]
+    if view.observedAt is not None and view.checkedAt - view.observedAt > 300:
+        stale = "이 풀의 마지막 관측 블록은 5분 이상 지났습니다." if korean else view.explanation
+        explanation += " " + stale
+    return explanation, facts, calls, tokens
+
+
+def respond(request, chat=None, *, lookup=None, wallet=None, funding=None, monitor=None, pool=None,
             only_reasons=False, use_model=True):
     start = time.monotonic()
     fields = FIELDS if request.context == "retail" else INSTITUTION_FIELDS
@@ -372,7 +441,14 @@ def respond(request, chat=None, *, lookup=None, wallet=None, funding=None, monit
     continuation = None
     calls = tokens = 0
     facts = {}
-    if GOAL.search(text) or topic == "goal":
+    if pool is not None and (
+        POOL_TOPIC.search(text) or topic == "pool"
+        or previous and previous.topic == "pool" and POOL_FOLLOW_UP.fullmatch(text)
+    ):
+        continuation = {"topic": "pool"}
+        client = chat if chat is not None else configured(kind="chat") if use_model else None
+        explanation, facts, calls, tokens = explain_pool(pool(), text, client)
+    elif GOAL.search(text) or topic == "goal":
         target = goal_target(request, text)
         if (target is None and previous and previous.topic == "goal" and previous.target
                 and not re.search(r"\d|\b(?:USD|HKD|KRW)\b", text, re.I)):

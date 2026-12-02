@@ -4,7 +4,7 @@ const local = createRequire(path.resolve(__dirname, "../../frontend/package.json
 const { test, expect } = local("@playwright/test");
 
 async function send(assistant, text) {
-  await assistant.getByRole("textbox", { name: "Ask about your order", exact: true }).fill(text);
+  await assistant.getByRole("textbox", { name: /^Ask about your order/ }).fill(text);
   await assistant.getByRole("button", { name: "Send", exact: true }).click();
 }
 
@@ -86,8 +86,7 @@ test("institutional order chat marks a loosened price and uses it in the submitt
   expect(chatRequests).toHaveLength(0);
 });
 
-test("chat supports follow-ups, copying, new conversations and stopping a pending reply", async ({ page }) => {
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+test("chat supports follow-ups, new conversations and stopping a pending reply", async ({ page }) => {
   await page.goto("/");
   const assistant = page.getByRole("complementary", { name: "Order assistant" });
   await assistant.getByRole("button", { name: "Funding goal", exact: true }).click();
@@ -96,9 +95,7 @@ test("chat supports follow-ups, copying, new conversations and stopping a pendin
   await expect(assistant.getByText("Shortfall (USDT)", { exact: true })).toBeVisible();
   await send(assistant, "그럼 지금은?");
   await expect(assistant.getByText("Shortfall (USDT)", { exact: true })).toHaveCount(2);
-  await assistant.getByRole("button", { name: "Copy reply", exact: true }).last().click();
-  await expect(assistant.getByRole("button", { name: "Copied", exact: true })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Shortfall (USDT): 1");
+  await expect(assistant.getByRole("button", { name: "Copy reply", exact: true })).toHaveCount(0);
   await assistant.getByRole("button", { name: "New chat", exact: true }).click();
   await expect(assistant.getByText("Shortfall (USDT)", { exact: true })).toHaveCount(0);
   await expect(assistant.getByRole("button", { name: "Funding goal", exact: true })).toBeVisible();
@@ -117,4 +114,49 @@ test("chat supports follow-ups, copying, new conversations and stopping a pendin
   release();
   await expect(assistant.getByRole("textbox")).toHaveValue("지갑 잔액 다시 알려줘");
   await expect(assistant.getByText("Late reply", { exact: true })).toHaveCount(0);
+});
+
+test("the retail assistant refreshes HashKey Chain pool data and can explain it", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-02T09:00:00Z") });
+  let reads = 0;
+  await page.route("**/engine/agent/pool-monitor", (route) => {
+    reads += 1;
+    return route.fulfill({ json: {
+      state: reads <= 2 ? "AVAILABLE" : "UNAVAILABLE",
+      source: "HashKey Chain mainnet",
+      block: reads <= 2 ? String(30592078 + reads) : null,
+      observedAt: reads <= 2 ? 1796201998 + 15 * (reads - 1) : null,
+      checkedAt: 1796202000 + 15 * (reads - 1),
+      explanation: reads <= 2 ? "Mainnet pool snapshot" : "No pool snapshot available",
+      facts: reads <= 2 ? { "Active liquidity": String(100 * reads) } : {},
+    } });
+  });
+  await page.route("**/engine/agent/order-chat", (route) => {
+    expect(route.request().postDataJSON().text).toContain("WHSK/USDT 풀");
+    return route.fulfill({ json: {
+      explanation: "The pool has active liquidity available for swaps.",
+      facts: { "Pool": "WHSK / USDT" },
+      proposals: {},
+      comparison: {},
+      continuation: { topic: "pool" },
+    } });
+  });
+
+  await page.goto("/");
+  const assistant = page.getByRole("complementary", { name: "Order assistant" });
+  const pool = assistant.getByRole("region", { name: "HashKey Chain pool" });
+  await expect(pool.getByText("100", { exact: true })).toBeVisible();
+  await expect(pool.getByText("HashKey Chain mainnet · Block 30592079")).toBeVisible();
+  await expect(pool.locator("time").first()).toHaveAttribute("datetime", "2026-12-02T08:59:58.000Z");
+  await expect(pool.locator("time").last()).toHaveAttribute("datetime", "2026-12-02T09:00:00.000Z");
+  await page.clock.fastForward(15_000);
+  await expect(pool.getByText("200", { exact: true })).toBeVisible();
+  await expect(pool.getByText("HashKey Chain mainnet · Block 30592080")).toBeVisible();
+
+  await assistant.getByRole("button", { name: "Pool status", exact: true }).click();
+  await expect(assistant.getByText("The pool has active liquidity available for swaps.")).toBeVisible();
+  await expect(assistant.getByRole("button", { name: "Copy reply", exact: true })).toHaveCount(0);
+  await page.clock.fastForward(15_000);
+  await expect(pool.getByRole("status")).toHaveText("Pool data unavailable");
+  await expect(pool.getByText("200", { exact: true })).toHaveCount(0);
 });
