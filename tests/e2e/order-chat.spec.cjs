@@ -120,7 +120,7 @@ test("chat supports follow-ups, new conversations and stopping a pending reply",
   await expect(assistant.getByText("Late reply", { exact: true })).toHaveCount(0);
 });
 
-test("the retail assistant refreshes HashKey Chain pool data and can explain it", async ({ page }) => {
+test("the retail assistant refreshes the pool while collapsed and can explain it", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-12-02T09:00:00Z") });
   let reads = 0;
   await page.route("**/engine/agent/pool-monitor", (route) => {
@@ -148,12 +148,25 @@ test("the retail assistant refreshes HashKey Chain pool data and can explain it"
 
   await page.goto("/");
   const assistant = page.getByRole("complementary", { name: "Order assistant" });
-  const pool = assistant.getByRole("region", { name: "HashKey Chain pool" });
+  const pool = assistant.locator("details.assistant-pool");
+  const toggle = pool.getByText("HashKey Chain pool", { exact: true });
+  await expect(toggle).toBeVisible();
+  await expect(pool).toHaveJSProperty("open", false);
+  await expect.poll(() => reads).toBe(1);
+  await expect(pool.getByText("100", { exact: true })).toBeHidden();
+  await toggle.focus();
+  await toggle.press("Enter");
+  await expect(pool).toHaveJSProperty("open", true);
   await expect(pool.getByText("100", { exact: true })).toBeVisible();
   await expect(pool.getByText("HashKey Chain mainnet · Block 30592079")).toBeVisible();
   await expect(pool.locator("time").first()).toHaveAttribute("datetime", "2026-12-02T08:59:58.000Z");
   await expect(pool.locator("time").last()).toHaveAttribute("datetime", "2026-12-02T09:00:00.000Z");
+  await toggle.click();
+  await expect(pool).toHaveJSProperty("open", false);
   await page.clock.fastForward(15_000);
+  await expect.poll(() => reads).toBe(2);
+  await expect(pool.getByText("200", { exact: true })).toBeHidden();
+  await toggle.click();
   await expect(pool.getByText("200", { exact: true })).toBeVisible();
   await expect(pool.getByText("HashKey Chain mainnet · Block 30592080")).toBeVisible();
 

@@ -1,35 +1,76 @@
 .order-assistant {
   min-width: 0;
   color: #eee;
-  background: #252727;
-  border: 1px solid #3b4442;
+  background: #232827;
+  border: 1px solid #384340;
   border-radius: 12px;
   padding: 14px;
   display: grid;
-  gap: 12px;
+  gap: 10px;
   font-size: .81rem;
   line-height: 1.45;
   letter-spacing: normal;
 }
-.workspace .order-assistant h2 { margin: 0; font-size: 1.1rem; }
+.order-assistant .assistant-header h2 { margin: 0; font-size: 1rem; }
 .order-assistant p { margin: 0; overflow-wrap: anywhere; }
-.assistant-facts dt, .assistant-compose label { color: #b8c8c5; }
+.assistant-facts dt { color: #b8c8c5; }
 .assistant-live { background: #1c2523; border-radius: 8px; padding: 10px; display: grid; gap: 5px; }
 .assistant-live .assistant-state { color: #a4e9dc; font-weight: 700; }
-.assistant-pool h3 { margin: 0; font-size: .9rem; }
-.assistant-pool-source { color: #b8c8c5; font-size: .74rem; }
-.assistant-pool .assistant-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; overflow-wrap: anywhere; }
-.order-assistant .assistant-facts { margin: 4px 0; }
+.assistant-pool {
+  min-width: 0;
+  border: 1px solid #3e4b47;
+  border-radius: 8px;
+}
+.assistant-pool > summary {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  color: #dbeae5;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 7px;
+}
+.assistant-pool > summary::-webkit-details-marker { display: none; }
+.assistant-pool > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: 3px;
+  border: solid #a7c0b7;
+  border-width: 0 1px 1px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.assistant-pool[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.assistant-pool > summary:hover { background: #2c3733; }
+.assistant-pool > summary:focus-visible { outline: 2px solid #a4e9dc; outline-offset: 2px; }
+.assistant-pool-body { border-radius: 0 0 7px 7px; border-top: 1px solid #3e4b47; }
+.assistant-pool-source, .assistant-pool-address { color: #b8c8c5; font-size: .74rem; }
+.assistant-pool-address code { display: block; color: #edf2f0; }
+.order-assistant .assistant-facts { grid-template-columns: minmax(0, 1fr); margin: 4px 0; }
+.order-assistant .assistant-pool .assistant-facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+}
+.assistant-pool .assistant-facts > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .workspace .order-assistant .assistant-facts > div { display: grid; gap: 2px; border: 0; padding: 2px 0; }
-.workspace .order-assistant .assistant-facts dd { text-align: left; }
+.order-assistant .assistant-facts :is(dt, dd) {
+  padding: 0;
+  border: 0;
+  font-size: inherit;
+  text-align: left;
+  text-transform: none;
+}
 .assistant-thread { display: grid; gap: 9px; max-height: min(38vh, 23rem); overflow-y: auto; scrollbar-width: thin; }
 .assistant-draft:empty, .assistant-thread:has(.assistant-draft:only-child:empty) { display: none; }
 .assistant-exchange { display: grid; gap: 5px; }
 .assistant-question { padding: 6px 8px; border-radius: 6px; color: #dbeee9; background: #334441; }
-.assistant-draft, .assistant-compose { display: grid; gap: 7px; min-width: 0; }
+.assistant-draft { display: grid; gap: 7px; min-width: 0; }
 .assistant-draft fieldset { min-width: 0; border: 1px solid #536763; border-radius: 7px; }
 .assistant-draft fieldset label { display: inline-flex; margin-right: 8px; align-items: center; }
-.assistant-compose textarea { width: 100%; resize: vertical; min-height: 44px; background: #171d1c; color: #edf2f0; border: 1px solid #586660; border-radius: 7px; padding: 7px; font: inherit; }
 .workspace .order-assistant button, .order-assistant button { justify-self: start; background: #a4e9dc; color: #122423; padding: 5px 12px; font-size: inherit; }
 .order-assistant button:disabled { opacity: .6; }
 .assistant-live details { color: #b8c8c5; }
@@ -47,16 +88,26 @@
   .order-assistant-slot { margin-top: 14px; }
 }
 
-.assistant-header, .assistant-compose-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.assistant-compose-actions { justify-content: flex-end; }
+.assistant-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
 .workspace .order-assistant .assistant-quiet, .order-assistant .assistant-quiet {
-  background: #282f2e;
-  color: #d5eae4;
-  border: 1px solid #485f59;
+  background: transparent;
+  color: #c3d2cd;
+  border: 1px solid transparent;
   font-weight: 500;
   border-radius: 7px;
+  white-space: nowrap;
 }
-.order-assistant .assistant-quiet:hover { background: #354641; }
+.workspace .order-assistant .assistant-quiet:hover, .order-assistant .assistant-quiet:hover { background: #354641; }
 .assistant-exchange { justify-items: start; }
 .assistant-exchange .assistant-question {
   justify-self: end;
@@ -78,10 +129,33 @@
 .assistant-answer > p { white-space: pre-wrap; }
 .assistant-progress { color: #a4e9dc; }
 .assistant-compose {
-  background: #1c2523;
-  border: 1px solid #536763;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 4px;
+  min-width: 0;
+  background: #19211f;
+  border: 1px solid #475752;
   border-radius: 9px;
-  padding: 8px;
+  padding: 4px;
 }
-.assistant-compose textarea { border-color: transparent; background: transparent; resize: vertical; }
-.assistant-compose textarea:focus-visible { outline-color: #a4e9dc; }
+.assistant-compose:focus-within { border-color: #a4e9dc; }
+.assistant-compose textarea {
+  width: 100%;
+  min-height: 38px;
+  min-width: 0;
+  margin: 0;
+  padding: 9px 7px;
+  font: inherit;
+  color: #edf2f0;
+  background: transparent;
+  border: 0;
+  resize: vertical;
+}
+.assistant-compose textarea:focus { outline: 0; }
+.order-assistant .assistant-compose > button {
+  min-height: 36px;
+  margin: 0;
+  white-space: nowrap;
+}
+.order-assistant button:focus-visible { outline: 2px solid #a4e9dc; outline-offset: 2px; }

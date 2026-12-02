@@ -72,7 +72,6 @@ function Facts({ facts }: { facts?: Record<string, string> }) {
 }
 
 function PoolMonitor() {
-  const headingId = useId();
   const [pool, setPool] = useState<PoolView>();
   const [failed, setFailed] = useState(false);
 
@@ -116,21 +115,26 @@ function PoolMonitor() {
 
   const observed = pool?.observedAt ? new Date(pool.observedAt * 1000) : null;
   const checked = pool ? new Date(pool.checkedAt * 1000) : null;
-  return <section className="assistant-live assistant-pool" aria-labelledby={headingId}>
-    <h3 id={headingId}>HashKey Chain pool</h3>
-    <p className="assistant-state" role="status">
-      {pool?.state === "AVAILABLE" ? "WHSK / USDT" : pool || failed ? "Pool data unavailable" : "Checking pool…"}
-    </p>
-    {pool && <>
-      <p dir="auto">{pool.explanation}</p>
-      <Facts facts={pool.facts} />
-      <p className="assistant-pool-source">
-        {pool.source}{pool.block ? " · Block " + pool.block : ""}
-        {observed && <> · Observed <time dateTime={observed.toISOString()}>{poolTimeFormat.format(observed)}</time></>}
-        {checked && <> · Checked <time dateTime={checked.toISOString()}>{poolTimeFormat.format(checked)}</time></>}
+  return <details className="assistant-pool">
+    <summary>HashKey Chain pool</summary>
+    <div className="assistant-live assistant-pool-body">
+      <p className="assistant-state" role="status">
+        {pool?.state === "AVAILABLE" ? "WHSK / USDT" : pool || failed ? "Pool data unavailable" : "Checking pool…"}
       </p>
-    </>}
-  </section>;
+      {pool && <>
+        <p dir="auto">{pool.explanation}</p>
+        <Facts facts={Object.fromEntries(Object.entries(pool.facts).filter(([label]) => label !== "Pair" && label !== "Pool"))} />
+        {pool.facts.Pool && <p className="assistant-pool-address">
+          Pool address <code>{pool.facts.Pool}</code>
+        </p>}
+        <p className="assistant-pool-source">
+          {pool.source}{pool.block ? " · Block " + pool.block : ""}
+          {observed && <> · Observed <time dateTime={observed.toISOString()}>{poolTimeFormat.format(observed)}</time></>}
+          {checked && <> · Checked <time dateTime={checked.toISOString()}>{poolTimeFormat.format(checked)}</time></>}
+        </p>
+      </>}
+    </div>
+  </details>;
 }
 
 export function OrderChat({ context, current, orderId, orderToken, walletAddress, goalTarget, goalDeadline, apply, request, monitor, notice, disabled, title = "Order assistant" }: {
@@ -349,8 +353,8 @@ export function OrderChat({ context, current, orderId, orderToken, walletAddress
       </div>
     </div>
     <div className="assistant-compose">
-      <label htmlFor={messageId}>{context === "retail" ? "Ask about your order or the pool" : "Ask about your order"}</label>
-      <textarea id={messageId} ref={composer} value={text} disabled={busy} maxLength={1000} rows={2}
+      <textarea ref={composer} value={text} disabled={busy} maxLength={1000} rows={1}
+        aria-label={context === "retail" ? "Ask about your order or the pool" : "Ask about your order"}
         placeholder="Type a message"
         onChange={(event) => { setText(event.target.value); setError(""); }}
         onKeyDown={(event) => {
@@ -359,10 +363,8 @@ export function OrderChat({ context, current, orderId, orderToken, walletAddress
             void send();
           }
         }} />
-      <div className="assistant-compose-actions">
-        {busy ? <button type="button" onClick={() => { stop(); setText(pendingMessage); }}>Stop response</button>
-          : <button type="button" disabled={!text.trim()} onClick={() => void send()}>Send</button>}
-      </div>
+      {busy ? <button type="button" onClick={() => { stop(); setText(pendingMessage); }}>Stop response</button>
+        : <button type="button" disabled={!text.trim()} onClick={() => void send()}>Send</button>}
     </div>
   </aside>;
 }
