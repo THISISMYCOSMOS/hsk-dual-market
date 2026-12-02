@@ -1,7 +1,7 @@
 import { DualMarket } from "./DualMarket";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { Observations, ForkHistory, TestnetSettlement } from "./Reports";
+import { Observations, ForkHistory, RetailTestnetSettlement, TestnetSettlement } from "./Reports";
 import { Trade } from "./Trade";
 import { Analytics, Simulation, Tag, type Evidence } from "./evidence";
 import { useWallet, message } from "./wallet";
@@ -199,6 +199,7 @@ function App() {
               {page === "Execution History" && (
                 <>
                   <ForkHistory />
+                  <RetailTestnetSettlement />
                   <TestnetSettlement />
                 </>
               )}

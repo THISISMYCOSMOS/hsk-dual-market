@@ -456,3 +456,100 @@ export function TestnetSettlement() {
     </section>
   );
 }
+
+interface RetailFill {
+  spent: string;
+  received: string;
+  feeUSDT: string;
+  benchmarkUSDT: string;
+}
+interface RetailTestnetReceipt {
+  evidence: string;
+  chainId: number;
+  contract: string;
+  seller: string;
+  buyer: string;
+  settlementTx: string;
+  block: number;
+  receiptStatus: number;
+  route: string;
+  operatorDebitWei: string;
+  setupTxs: { step: string; tx: string }[];
+  report: { fills: Record<string, RetailFill> };
+}
+const whsk = (raw: string) => display(raw, 18) + " WHSK";
+const tusdt = (raw: string) => display(raw, 6) + " tUSDT";
+export function RetailTestnetSettlement() {
+  const { result: r, error } = useReport<RetailTestnetReceipt>("retail-testnet");
+  if (!r) return <p>{error || "Loading retail testnet receipt…"}</p>;
+  // The seller spends WHSK (18 decimals) and the buyer spends tUSDT (6 decimals).
+  const fills = Object.values(r.report.fills);
+  const sell = fills.find((f) => BigInt(f.spent) > BigInt(f.received));
+  const buy = fills.find((f) => BigInt(f.spent) < BigInt(f.received));
+  const link = (path: string, value: string) => (
+    <a href={testnetExplorer + path + value} target="_blank" rel="noreferrer">
+      <code>{value}</code> ↗
+    </a>
+  );
+  return (
+    <section className="panel" aria-label="Retail testnet settlement receipt">
+      <div className="section-head">
+        <div>
+          <small>RETAIL SETTLEMENT · HASHKEY TESTNET</small>
+          <h2>Retail testnet settlement receipt</h2>
+        </div>
+        <Tag>{r.evidence}</Tag>
+      </div>
+      <dl>
+        <dt>Chain ID</dt>
+        <dd>{r.chainId}</dd>
+        <dt>Settlement transaction</dt>
+        <dd>{link("/tx/", r.settlementTx)}</dd>
+        <dt>Block / status / route</dt>
+        <dd>
+          {r.block} / {r.receiptStatus === 1 ? "Success" : "Failed"} · {r.route}
+        </dd>
+        <dt>Settlement contract</dt>
+        <dd>{link("/address/", r.contract)}</dd>
+        <dt>Operator gas</dt>
+        <dd>{display(r.operatorDebitWei, 18)} HSK</dd>
+      </dl>
+      {sell && buy && (
+        <table>
+          <thead>
+            <tr>
+              <th>Side</th>
+              <th>Gave</th>
+              <th>Got</th>
+              <th>DEX-only benchmark</th>
+              <th>Service fee</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Seller</td>
+              <td>{whsk(sell.spent)}</td>
+              <td>{tusdt(sell.received)}</td>
+              <td>would receive {tusdt(sell.benchmarkUSDT)}</td>
+              <td>{tusdt(sell.feeUSDT)}</td>
+            </tr>
+            <tr>
+              <td>Buyer</td>
+              <td>{tusdt(buy.spent)}</td>
+              <td>{whsk(buy.received)}</td>
+              <td>would pay {tusdt(buy.benchmarkUSDT)}</td>
+              <td>{tusdt(buy.feeUSDT)}</td>
+            </tr>
+          </tbody>
+        </table>
+      )}
+      <p>
+        Settled by the operator script (scripts/demo/retail_testnet.py) from two
+        signed orders, plus {r.setupTxs.length} setup transactions (wrap, approvals,
+        gas top-up). Test-only tUSDT and a self-seeded pool: the amounts show how
+        the match settles, not the size of a real saving. The benchmark is the
+        DEX quote for the same order at the quote block.
+      </p>
+    </section>
+  );
+}
