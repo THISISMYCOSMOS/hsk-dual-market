@@ -58,7 +58,17 @@ def private_api(preorders, shared_book, relay=None):
                 body.signer, body.scenario, now, body.sample, defer_book=True
             )
             sessions[token] = (market, body.purpose)
-        return dict(**market.book.descriptor(), token=token, expires=market.expires)
+        extra = {}
+        if relay and relay.settlement and body.purpose == "trading":
+            # Terms the browser-held institution key signs as its on-chain settlement mandate.
+            # Counterparty keys are server-generated mocks.
+            extra = dict(
+                settlement=relay.settlement,
+                counterparties={p: k.address for p, k in market.keys.items()},
+            )
+        return dict(
+            **market.book.descriptor(), token=token, expires=market.expires, **extra
+        )
 
     @router.get("/preorders")
     def standing_order(response: Response, authorization: str = Header("")):

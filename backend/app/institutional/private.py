@@ -88,6 +88,8 @@ class PrivateOrderBook:
         self.sealed = {}
         self.nonces = set()
         self.remaining = {}
+        # Optional EIP-712 settlement mandate signature, sealed together with the order.
+        self.authorizations = {}
 
     def descriptor(self):
         return dict(
@@ -123,6 +125,11 @@ class PrivateOrderBook:
             )
             if not valid:
                 raise ValueError()
+            authorization = payload.get("settlementAuthorization")
+            if authorization is not None:
+                if not isinstance(authorization, str) or len(authorization) > 140:
+                    raise ValueError()
+                self.authorizations[order.id] = authorization
             return order
         except Exception:
             raise ValueError("PRIVATE_ORDER_REJECTED") from None

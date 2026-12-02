@@ -1,4 +1,9 @@
-"""One accepted synthetic private order, one final delivery-versus-payment transaction."""
+"""One accepted synthetic private order, one final delivery-versus-payment transaction.
+
+Keys: the institution (A) signs its private order and the on-chain settlement mandate with its own
+key; the operator key only deploys the reusable demo contracts, mints test tokens and relays.
+Counterparties B-E are server-generated mock keys.
+"""
 
 import argparse
 from contextlib import contextmanager
@@ -32,7 +37,12 @@ from backend.app.institutional.deployment import (
     ensure_deployment,
     fund,
 )
-from backend.app.institutional.settlement import HSKTestnetAdapter
+from backend.app.institutional.settlement import (
+    HSKTestnetAdapter,
+    build_mandate,
+    mandate_message,
+    sign_mandate,
+)
 from web3.exceptions import TransactionNotFound
 from backend.app.institutional.onchain import Packet, Delivery, prepare as simulate_batch
 
@@ -83,9 +93,13 @@ def connection(local, ipc=None):
             node.wait(timeout=10)
 
 
-def operator(folder):
+COUNTERPARTY_KEYS = "Server-generated mock keys (mock counterparty server)"
+
+
+def keystore(folder, name):
     folder.mkdir(exist_ok=True, parents=True, mode=0o700)
-    wallet, password = folder / "operator.json", folder / "password"
+    wallet = folder / f"{name}.json"
+    password = folder / ("password" if name == "operator" else f"{name}.password")
     if not wallet.exists():
         key = Account.create()
         pw = secrets.token_urlsafe(40)
@@ -98,6 +112,16 @@ def operator(folder):
     )
 
 
+def operator(folder):
+    """Relayer: deploys, mints test tokens, pays gas. Never authorizes the institution's trade."""
+    return keystore(folder, "operator")
+
+
+def institution(folder):
+    """Institution A's own key for the CLI demo (a browser path keeps this key client-side)."""
+    return keystore(folder, "institution")
+
+
 def record(file, values):
     with file.open("x") as f:
         json.dump(values, f)
@@ -107,6 +131,7 @@ def record(file, values):
 
 def demo(w3, folder, local, scenario, side):
     account = operator(folder)
+    owner = institution(folder)
     if local:
         w3.provider.make_request("anvil_setBalance", [account.address, hex(10**19)])
     prior = folder / "submission.json"
@@ -123,8 +148,7 @@ def demo(w3, folder, local, scenario, side):
         w3, folder, account, local=local, max_gas_price=gas_cap()
     )
     now = int(time.time())
-    market = DemoMarket(account.address, scenario, now)
-    wallets = {"A": account, **market.keys}
+    market = DemoMarket(owner.address, scenario, now)
     request = intent(
         market.book.scope,
         "A",
@@ -136,12 +160,31 @@ def demo(w3, folder, local, scenario, side):
         routes=["Institution", "Market Maker"],
     )
     route = market.route(
-        seal(signed(request, account), market.book.descriptor()["publicKey"])
+        seal(signed(request, owner), market.book.descriptor()["publicKey"])
     )
     if not market.last_plan:
         raise ValueError("NO_APPROVED_FULL_FILL")
+    # The institution signs the settlement mandate itself; the operator never holds this key.
+    mandate = build_mandate(
+        request,
+        owner.address,
+        deployment.asset.address,
+        deployment.cash.address,
+        {p: k.address for p, k in market.keys.items()},
+    )
+    approval = sign_mandate(owner, w3.eth.chain_id, deployment.settlement.address, mandate)
     return execute(
-        w3, folder, local, account, request, market.last_plan, wallets, route["legs"], deployment
+        w3,
+        folder,
+        local,
+        account,
+        request,
+        market.last_plan,
+        market.keys,
+        route["legs"],
+        deployment,
+        mandate,
+        approval,
     )
 
 
@@ -149,41 +192,46 @@ def gas_cap():
     return int(os.getenv("HSK_TESTNET_MAX_GAS_PRICE_WEI", "3000000000"))
 
 
-def execute(w3, folder, local, account, request, plan, wallets, route, deployment):
+def execute(w3, folder, local, account, request, plan, keys, route, deployment, mandate, approval):
     cap = gas_cap()
     contract, address, code_hash = deployment.settlement, deployment.settlement.address, deployment.code_hash
     adapter = HSKTestnetAdapter(w3, contract, code_hash, local_test=local)
-    call, digest = adapter.accept(plan, request, wallets)
+    call, digest = adapter.accept(plan, request, mandate, approval, keys)
     buy = request.side == "Buy"
-    needs = {account.address: (0, request.qty * request.price) if buy else (request.qty, 0)}
+    needs = {mandate["institution"]: (0, request.qty * request.price) if buy else (request.qty, 0)}
     for leg in plan.legs:
-        needs[wallets[leg.peer].address] = (leg.qty, 0) if buy else (0, leg.cash)
+        needs[keys[leg.peer].address] = (leg.qty, 0) if buy else (0, leg.cash)
     fund(w3, deployment, account, needs, max_gas_price=cap)
     checkpoint(w3, "funded")
 
     simulation = None
     if local:
-        batch, signatures = call.args
-        asset = contract.functions.asset().call()
-        cash = contract.functions.cashToken().call()
+        terms, fills, institution_signature, signatures = call.args
         packet = Packet(chainId=w3.eth.chain_id, contract=address, runtimeHash=w3.to_hex(code_hash),
-                        asset=asset, cash=cash, nonce=w3.to_hex(batch[0]), deadline=batch[1],
-                        initiator=batch[2], buysAsset=batch[3],
-                        fills=[Delivery(counterparty=peer, assetRaw=str(q), cashRaw=str(c)) for peer,q,c in batch[4]],
+                        asset=deployment.asset.address, cash=deployment.cash.address,
+                        intent=w3.to_hex(terms[0]), institution=terms[1], buysAsset=terms[4],
+                        qty=str(terms[5]), limitPrice=str(terms[6]), expiry=terms[7],
+                        counterparties=list(terms[8]), institutionSignature=w3.to_hex(institution_signature),
+                        fills=[Delivery(counterparty=peer, assetRaw=str(q), cashRaw=str(c)) for peer,q,c in fills],
                         signatures=[w3.to_hex(sig) for sig in signatures])
         simulation = simulate_batch(w3,packet,approved_contract=address,approved_hash=w3.to_hex(code_hash),
-                                    approved_asset=asset,approved_cash=cash,expected_chain=w3.eth.chain_id)
+                                    approved_asset=deployment.asset.address,approved_cash=deployment.cash.address,
+                                    expected_chain=w3.eth.chain_id,relayer=account.address)
 
     # Only final wallet flows enter the journal. Compare balances before and after inclusion.
     sign = 1 if request.side == "Buy" else -1
-    flows = {account.address: [sign * request.qty, -sign * plan.gross]}
+    flows = {mandate["institution"]: [sign * request.qty, -sign * plan.gross]}
     for leg in plan.legs:
-        flows[wallets[leg.peer].address] = [-sign * leg.qty, sign * leg.cash]
+        flows[keys[leg.peer].address] = [-sign * leg.qty, sign * leg.cash]
     journal = dict(
         contract=address,
         chain=w3.eth.chain_id,
         digest=digest.hex(),
         codeHash=code_hash.hex(),
+        institution=mandate["institution"],
+        intent=mandate["intent"].hex(),
+        limitPrice=request.price,
+        expiry=request.expiry,
         side=request.side,
         flows=flows,
         asset=request.asset,
@@ -197,7 +245,14 @@ def execute(w3, folder, local, account, request, plan, wallets, route, deploymen
         journal.update(txHash=tx_hash, **sent)
         record(folder / "submission.json", journal)
 
-    emit("RISK_VALIDATION_COMPLETED", passed=True, chain=w3.eth.chain_id)
+    emit(
+        "RISK_VALIDATION_COMPLETED",
+        passed=True,
+        chain=w3.eth.chain_id,
+        authorized_by="Institution EIP-712 mandate",
+        operator_role="Relayer only",
+        counterparty_keys=COUNTERPARTY_KEYS,
+    )
     tx_hash = adapter.submit(call, account, 800000, cap, persist)
     emit("TRANSACTION_SUBMITTED", tx_hash=tx_hash, adapter=type(adapter).__name__)
     w3.eth.wait_for_transaction_receipt(tx_hash)
@@ -276,6 +331,10 @@ def reconcile(w3, journal, local):
         quoteCurrency=journal.get("quoteCurrency", "HKD"),
         settlementInstrument="Test tokens only",
         route=journal["route"],
+        institution=journal.get("institution"),
+        authorizedBy="Institution key · EIP-712 mandate (limit price, quantity, expiry, counterparties) checked on-chain",
+        counterpartyKeys=COUNTERPARTY_KEYS,
+        operatorRole="Relayer only: deploys once, mints test tokens, pays gas",
         balancesReconciled=True,
         walletDeltas=journal["flows"],
         assetLotSize=format(lot_size(journal.get("asset", "USD")), "f"),
@@ -314,7 +373,31 @@ def create_demo_relay(w3, folder, local, side="Sell"):
         path.mkdir(exist_ok=True)
         return path
 
-    def submit(taker, plan, keys, summary):
+    def authorized(taker, keys, approval):
+        """The browser-held institution key must have signed this order's mandate."""
+        signature = approval.get("signature")
+        if not signature:
+            raise ValueError("INSTITUTION_AUTHORIZATION_REQUIRED")
+        mandate = build_mandate(
+            taker,
+            approval["institution"],
+            deployment.asset.address,
+            deployment.cash.address,
+            {p: k.address for p, k in keys.items()},
+        )
+        try:
+            signer = Account.recover_message(
+                mandate_message(w3.eth.chain_id, deployment.settlement.address, mandate),
+                signature=signature,
+            )
+        except Exception:
+            raise ValueError("INSTITUTION_AUTHORIZATION_REQUIRED") from None
+        if signer != mandate["institution"]:
+            raise ValueError("INSTITUTION_AUTHORIZATION_REQUIRED")
+        return mandate
+
+    def submit(taker, plan, keys, summary, approval):
+        mandate = authorized(taker, keys, approval)
         return execute(
             w3,
             journal_folder(taker.side),
@@ -322,9 +405,11 @@ def create_demo_relay(w3, folder, local, side="Sell"):
             account,
             taker,
             plan,
-            {"A": account, **keys},
+            keys,
             summary["legs"],
             deployment,
+            mandate,
+            bytes.fromhex(approval["signature"].removeprefix("0x")),
         )
 
     def reconcile_pending(side):
@@ -334,7 +419,19 @@ def create_demo_relay(w3, folder, local, side="Sell"):
         return None
 
     sides = ("Sell", "Buy") if local else (side,)
-    return DemoRelay(network, submit, reconcile_pending, sides)
+    return DemoRelay(
+        network,
+        submit,
+        reconcile_pending,
+        sides,
+        settlement=dict(
+            chainId=w3.eth.chain_id,
+            contract=deployment.settlement.address,
+            asset=deployment.asset.address,
+            cashToken=deployment.cash.address,
+        ),
+        validate=authorized,
+    )
 
 
 if __name__ == "__main__":

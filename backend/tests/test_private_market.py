@@ -576,10 +576,10 @@ def test_failed_delivery_start_leaves_the_book_untouched():
     class Refusing:
         network = "Mock"
 
-        def check(self, taker):
+        def check(self, taker, keys=None, approval=None):
             raise ValueError("ONE_SHOT_SCOPE")
 
-        def start(self, taker, plan, keys, summary):
+        def start(self, taker, plan, keys, summary, approval=None):
             raise ValueError("ONE_SHOT_SCOPE")
 
     env = encrypted(market, owner, order)
@@ -602,7 +602,7 @@ def test_relay_releases_the_side_only_when_nothing_settled():
     market, owner, order, now = fixture()
     delivery = relay.authorize(relay.code, "t1")
     taker = type("T", (), dict(side="Sell", qty=10000, asset="USD", quoteCurrency="HKD"))
-    delivery.start(taker, None, {}, {"side": "Sell", "details": {}})
+    delivery.start(taker, None, {}, {"side": "Sell", "details": {}}, {"signature": "0x"})
     relay.jobs["t1"][1].exception()
     assert relay.result("Bearer t1")["status"] == "Failed"
     assert "Sell" in relay.available_sides
