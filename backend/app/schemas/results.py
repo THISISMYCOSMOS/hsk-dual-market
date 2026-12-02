@@ -28,6 +28,12 @@ class CostBreakdown(Model):
     margin: Raw
 
 
+class CostSummary(Model):
+    transactionMicroUSDT: Raw
+    setupApprovalMicroUSDT: Raw
+    settlementApprovalReused: bool
+
+
 class UserSavings(Model):
     orderId: str
     token: Literal["USDT"]
@@ -38,6 +44,7 @@ class UserSavings(Model):
     signedFeeCap: Raw | None = None
     minimumSaving: Raw | None = None
     costs: CostBreakdown
+    costSummary: CostSummary | None = None
 
 
 class Fill(Model):
