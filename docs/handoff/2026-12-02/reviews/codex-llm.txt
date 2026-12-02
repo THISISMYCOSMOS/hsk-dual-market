@@ -1,0 +1,103 @@
+### Q1. main의 현재 LLM 설정
+
+**main은 OpenAI와 로컬 Ollama를 선택하며, Gemini 설정은 구현돼 있지 않습니다.**
+
+| 항목 | 현재 동작 | 근거 |
+|---|---|---|
+| 모델 | `LLM_MODEL`을 우선하고, 없으면 `HSK_LOCAL_PLANNER_MODEL`을 사용합니다. | `backend/app/agent/orchestrator.py:45–48` |
+| 제공자 | `LLM_PROVIDER`로 선택합니다. 생략하면 기존 로컬 모델 변수가 있을 때 `ollama`, 나머지는 `openai`입니다. | 같은 파일 `49` |
+| OpenAI | 모델과 `OPENAI_API_KEY`가 필요합니다. 주소는 `https://api.openai.com/v1/chat/completions`로 고정돼 있습니다. | 같은 파일 `26–28,52–54` |
+| Ollama | `LLM_PROVIDER=ollama`와 모델 이름을 사용합니다. 주소는 `http://127.0.0.1:11434/v1/chat/completions`로 고정돼 있습니다. | 같은 파일 `26,50–51` |
+| 주소 변경 | 현재 코드에는 endpoint 환경 변수를 읽는 경로가 없습니다. | 같은 파일 `21–54` |
+| 미설정 | 검토 결과는 `NEEDS_DATA`, `llmCalls=0`, `plannerError=MODEL_NOT_CONFIGURED`입니다. | 같은 파일 `79,87–88,139–143`; 읽기 전용 재현 출력도 일치했습니다. |
+| 제한 | `LLM_TIMEOUT`, `AGENT_MAX_RUNTIME`, `AGENT_MAX_TOOL_CALLS`, `AGENT_MAX_EXECUTION_STEPS`를 사용합니다. | 같은 파일 `90–99`; `.env.example:46–49` |
+
+UI/API 연결은 다음과 같습니다.
+
+| UI 경로 | API | 실제 처리 |
+|---|---|---|
+| `#Agent%20Activity`, 주문 ID 입력 | `/engine/agent/review` | `configured()`로 모델을 선택합니다. 모델이 설정돼 있으면 접근 토큰을 검사합니다. |
+| 같은 화면, 주문 ID 없음 | `/engine/agent/ask` | 기본 `planner=None`이므로 규칙 파서를 사용합니다. LLM 환경 변수만 설정해도 이 경로가 모델에 연결되지는 않습니다. |
+| `#Order%20Entry`의 `Extract terms` | `/engine/agent/intent` | 정규식 파서이며 항상 `llmCalls=0`입니다. |
+| 기관 Account의 `Review with AI`, `Review goal with AI` | `/institution-api/agent/review`, `/institution-api/agent/goal` | 기관 프로세스에서 같은 `configured()`와 검토 루프를 사용합니다. |
+
+근거: `frontend/src/main.tsx:10–17,200–220`, `frontend/src/backend.tsx:316–318`, `frontend/src/AgentQuery.tsx:32–38`, `frontend/src/LocalOrder.tsx:221–244`, `backend/app/api/main.py:45,98–107,144–154,403–405`, `backend/app/agent/tools.py:46–73`, `backend/app/agent/intent.py:12–32`, `frontend/src/InstitutionalTrading.tsx:138,330,558–566,718–722`, `backend/app/institutional/service.py:116–138`。
+
+agent 폴더의 기계 검사는 **7파일·19정의에서 참조 후보 6개**를 출력했습니다. 모두 폴더 밖 API에서 연결된 것으로 확인했습니다.
+
+| 후보 | 실제 연결 근거 | 판정 |
+|---|---|---|
+| `verify` | `api/main.py:20,120` | 실제 경로입니다. |
+| `Review` | `api/main.py:19,99` | 요청 모델입니다. |
+| `configured` | `api/main.py:100`, `institutional/service.py:130,138` | 실제 경로입니다. |
+| `Ask` | `api/main.py:23,145` | 요청 모델입니다. |
+| `route_tools` | `api/main.py:154` | 실제 경로입니다. |
+| `Worker` | `api/main.py:22,56` | 실제 경로입니다. |
+
+### Q2. LLM과 체인 선택의 관계
+
+**테스트넷 133 자체가 LLM 변경을 요구하지는 않습니다. 그러나 main의 웹 전체가 테스트넷에서 그대로 동작한다고도 말할 수 없습니다.**
+
+LLM 설정 함수는 체인 변수를 읽지 않습니다. 네트워크는 별도로 `HSK_NETWORK`, `HSK_ACTION_MODE`가 결정합니다. 근거: `orchestrator.py:45–54`, `backend/app/network.py:14–33`。
+
+현재 테스트넷 제약은 다음과 같습니다.
+
+- 일반 API를 TESTNET으로 시작하면 별도 market 구성이 없을 때 `CHAIN_SPECIFIC_MARKET_REQUIRED`로 거절합니다. 합성 설정으로 실행한 확인에서도 같은 결과가 나왔습니다. `network.py:26–27`, `api/main.py:45–47`。
+- 개인 거래 라우터는 TESTNET에서 등록되지 않습니다. 시뮬레이션과 계획 승인도 현재 Mock/Fork 경로에 한정돼 있습니다. `api/main.py:94–95,359–399`, `agent/plans.py:31–33`。
+- 기존 브라우저 견적은 chain 177과 메인넷 계약 주소를 사용하고, 로컬 주문 서명은 31337을 검사합니다. `frontend/src/network.ts:11–23,97–98`, `frontend/src/engine.ts:34–38,142–150`。
+- 별도의 기관 테스트넷 CLI와 chain 133 정산 어댑터는 존재합니다. 이것이 웹 주문부터 테스트넷 정산까지 연결됐다는 증거는 아닙니다. `Makefile:37–41`, `scripts/demo/institution.py:38–49`, `backend/app/institutional/settlement.py:9–23`。
+
+**실제 테스트넷 배포·유동성·웹 주문 정산 성공은 UNVERIFIED입니다.**
+
+### Q3. 시연 구성별 동작 여부
+
+| 구성 | 현재 main의 LLM 연결 |
+|---|---|
+| **(a) 같은 머신에서 backend와 Ollama 실행** | 같은 네트워크 공간의 `127.0.0.1:11434`에 호환 서버와 모델이 있으면 검토 API 연결이 가능합니다. 필요한 모델 기능의 실제 성공은 **UNVERIFIED**입니다. `orchestrator.py:26–37,45–54` |
+| **(b) 저장소의 Compose 그대로 실행** | LLM 변수를 서비스에 전달하지 않고 Ollama 서비스도 정의하지 않아 모델 검토가 활성화되지 않습니다. `docker-compose.yml:1–52`, `compose.readonly.yml:1–29`, `compose.institution.yml:1–32` |
+| **(c) 심사위원이 접속하는 원격 서버** | 서버에서 backend와 Ollama를 함께 실행하면 구조상 가능합니다. 심사위원 PC에 Ollama는 필요하지 않습니다. 다만 기본 웹 포트는 loopback에 바인딩되므로 외부 HTTPS 프록시가 필요합니다. `orchestrator.py:26`, `frontend/src/engine.ts:14`, `compose.readonly.yml:27`, `docs/dual-market/DEPLOYMENT.md:5–7` |
+
+Compose에서는 추가로 다음을 구분해야 합니다.
+
+- `docker-compose.yml`은 **MOCK**, `compose.readonly.yml`은 **MAINNET/READ_ONLY**입니다. 테스트넷 시연 설정이 아닙니다. 각각 `23`, `8–9`。
+- LLM 변수는 호출을 수행하는 `backend`와 `private-api`에 각각 전달해야 합니다. 현재 각 서비스의 `environment`에는 없습니다. `docker-compose.yml:21–25`, `compose.readonly.yml:7–11`, `compose.institution.yml:8–11`。
+- 컨테이너의 고정 주소 `127.0.0.1:11434`는 backend 컨테이너 자신입니다. 호스트나 별도 Ollama 컨테이너를 쓰려면 주소 설정 변경 또는 명시적인 네트워크 구성이 필요합니다. 근거: 위 서비스 분리와 `orchestrator.py:26`。
+- `compose.gateway.yml`은 현재 작업 트리에 없습니다. `Test-Path compose.gateway.yml` 출력은 `False`이며 `git ls-files compose.gateway.yml`도 빈 출력입니다.
+
+**실제 Compose 기동과 원격 접속은 UNVERIFIED입니다.**
+
+### Q4. 필요한 최소 변경과 제공자 전환 확인
+
+**기존 검토 API에 같은 머신의 Ollama를 쓰는 데는 코드 변경이 필요 없습니다. Gemini·다른 주소의 Ollama·일반적인 llama-server 연결에는 configurable endpoint와 필요한 인증 설정이 필요합니다.** 현재 두 주소와 제공자 분기가 고정돼 있기 때문입니다. `orchestrator.py:21–54`。
+
+기획 중인 대화형 주문 입력은 환경 변수 추가만으로 완성되지 않습니다.
+
+- 현재 자연어 입력은 규칙 파서입니다. `intent.py:12–32`。
+- 기존 모델 검토는 사용자 문장이나 가격·수량을 받지 않고 `scope`, 제한된 `intent`, 도구 상태만 받습니다. 최종 응답도 세 종류의 `decision`뿐입니다. `orchestrator.py:12–18,67–78,125–126`。
+- 따라서 **주문 조건 변경 초안·미체결 이유 설명을 위한 입력과 응답 구조, 서버 검증, 사용자 확인 UI 연결**이 별도로 필요합니다. 이는 현재 경로와 요청 기능을 대조한 구현 판단입니다.
+
+제공자를 바꿀 때 실제로 확인할 요청 조건은 다음과 같습니다.
+
+| 조건 | main이 보내거나 요구하는 형태 |
+|---|---|
+| 도구 호출 | `tools[].function.strict=true`, 무인자 `{}` 함수 |
+| 병렬 호출 옵션 | 항상 `parallel_tool_calls=false` |
+| 구조화 응답 | OpenAI 경로에는 `response_format=json_schema`, `strict=true` |
+| 로컬 경로 차이 | `tools`가 있으면 `response_format`을 생략합니다. 실제 검토 API는 도구를 전달하므로 최종 JSON은 서버에서 검증합니다. |
+| 응답 형식 | `choices[0].message`, 문자열 JSON `function.arguments`, 도구 호출 ID와 후속 `tool` 메시지 |
+| 실패 처리 | HTTP·응답 오류 시 `MODEL_OR_TOOL_UNAVAILABLE`이며 실행 권한은 부여하지 않습니다. |
+
+근거: `orchestrator.py:25–42,63–65,99–126,137–143`。HTTP 대역으로 요청 형태 3개를 확인했습니다. 기존 테스트 역시 HTTP 응답을 대체하므로 실제 제공자 호환성을 증명하지 않습니다. `backend/tests/test_agent_review.py:76–101`。
+
+**Gemini·Ollama·llama-server의 선택 모델과 버전이 이 조건을 지원하는지는 UNVERIFIED입니다.**
+
+이전 `c341bdd523a9a864b495795e336ee52ad71d8662`는 실제로 Gemini 기본 주소, 로컬 `:8080/v1`, `HSK_LLM_PRIMARY_URL`, `HSK_LLM_PRIMARY_MODEL`, `HSK_LLM_API_KEY`, `HSK_LLM_LOCAL_URL`을 구현했습니다. 그러나 그 코드는 현재 main의 구현이 아닙니다. 근거: 지정 object store의 `git show c341bdd:backend/app/agent/llm.py` **19–21,38–43,169–191**, `.env.example:31–35`。
+
+### Q5. “테스트넷에는 Gemini와 Ollama 둘 다 필요하다”는 전제
+
+**틀린 전제입니다.** main의 설정은 한 제공자를 선택하며, 체인 선택과 독립적입니다. 둘 다 추가하는 것은 제공자 선택이나 장애 대응을 위한 제품 결정이지 테스트넷 요구사항이 아닙니다. `orchestrator.py:45–54`, `network.py:14–33`。
+
+동시에 **“LLM 설정만 해결하면 main 전체를 테스트넷에서 시연할 수 있다”도 성립하지 않습니다.** 개인 시장 공급자·라우터·서명·정산 연결은 Q2의 별도 제약을 받습니다.
+
+검토 범위는 지정한 현재 파일들과 관련 UI/API·네트워크·테스트·기관 정산 경로, 이전 브랜치의 LLM 구현입니다. HEAD는 `31f32262b956d59b37b383553fdf9809682e0431`입니다. `.env`와 비밀 파일은 열지 않았고, 파일·커밋·트랜잭션을 변경하지 않았습니다. `git diff --quiet`는 **0**을 반환했습니다. 전체 테스트·실제 모델 호출·서비스 기동·체인 실행은 수행하지 않았습니다.
+
