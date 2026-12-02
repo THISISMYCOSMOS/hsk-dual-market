@@ -22,17 +22,19 @@ class Chat:
     def __init__(self, model, key=None, local=False):
         self.model, self.key, self.local = model, key, local
 
-    def __call__(self, messages, tools, timeout):
+    def __call__(self, messages, tools, timeout, *, schema=None, max_tokens=None):
         endpoint = ("http://127.0.0.1:11434/v1/chat/completions" if self.local else
                     "https://api.openai.com/v1/chat/completions")
         headers = {"Authorization": "Bearer " + self.key} if self.key else {}
         payload = dict(model=self.model, messages=messages, tools=tools, parallel_tool_calls=False)
+        if max_tokens is not None:
+            payload["max_tokens"] = max_tokens
         # Local servers can apply the JSON grammar before emitting a function call.
         # The final decision is always validated by Summary after any tool turns.
         if not self.local or not tools:
             payload["response_format"] = {
                 "type": "json_schema",
-                "json_schema": {"name": "review", "strict": True, "schema": Summary.model_json_schema()},
+                "json_schema": {"name": "review", "strict": True, "schema": schema or Summary.model_json_schema()},
             }
         result = httpx.post(endpoint, headers=headers, timeout=timeout, json=payload)
         result.raise_for_status()

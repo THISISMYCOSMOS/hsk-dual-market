@@ -1,3 +1,4 @@
+import { OrderChat } from "./OrderChat";
 import { useState, useRef, useEffect } from "react";
 import type { Address, PrivateKeyAccount } from "viem";
 import {
@@ -202,6 +203,10 @@ export function LocalOrderForm({
   );
   return (
     <section className="panel">
+      <OrderChat context="retail" current={{...terms}} apply={(changes) => {
+        setTerms((previous) => ({...previous, ...changes} as Terms));
+        setDraft(null); setFork(null); setStatus(""); setError("");
+      }} />
       {!preorder && (
         <>
           <div className="section-head">
