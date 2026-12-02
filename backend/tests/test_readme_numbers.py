@@ -461,11 +461,13 @@ def test_copilot_guardrail_counts_29_refusals_18_phrasings_10_allowed():
 # ---------------------------------------------------------------- recorded test run
 
 def test_recorded_test_run_summary():
-    text = (EV / "test-run-20261203.txt").read_text(encoding="utf-8")
-    has("backend pytest 310 passed, 1 failed")
-    assert "1 failed, 310 passed" in text
+    text = (EV / "test-run-20261203-0435.txt").read_text(encoding="utf-8")
+    has("backend pytest 360 passed, 0 failed")
+    assert "pytest: 360 passed, 0 failed" in text
+    has("Playwright 52 of 53 passed")
+    assert "42 passed, 3 failed" in text and "10 passed" in text  # 42 + 10 rerun = 52 of 53
     has("Solidity 54 passed (7 suites")
-    assert "54 tests passed" in text and "7 test suites" in text
+    assert "7 suites, 54 passed, 0 failed" in text
 
 
 # ---------------------------------------------------------------- model tool-choice rate

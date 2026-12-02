@@ -1,0 +1,14 @@
+# Full test run, 2026-12-03 04:35 KST, commit 68322ca (Windows Playwright host + WSL backend, Chrome)
+HEAD 68322ca
+forge: 7 suites, 54 passed, 0 failed, 0 skipped
+pytest: 360 passed, 0 failed, 2 warnings (187.8s)
+playwright run1 (133 vite lacked env): 42 passed, 3 failed, 0 skipped
+dual-market ok=16 fail=0
+guardrail-gaps ok=6 fail=1
+institutional-trading ok=0 fail=1
+order-chat ok=6 fail=0
+signed-payload ok=2 fail=0
+testnet-receipts ok=2 fail=1
+workspace ok=10 fail=0
+rerun guardrail-gaps+testnet-receipts with correct 133 build: 10 passed
+institutional-trading: ENOENT .runtime/venv/bin/uvicorn (spec hardcodes Linux venv path, Windows host) - env
