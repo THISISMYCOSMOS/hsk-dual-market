@@ -6,7 +6,7 @@ Two traders with opposite orders on WHSK/USDT swap with each other when that bea
 
 ![The Retail testnet settlement receipt panel for tx 0x4513...b999 on chain 133: seller and buyer rows, each fill next to its DEX-only benchmark, and the explorer link](docs/media/01-receipt-133.png)
 
-[Demo video (100 s)](https://github.com/THISISMYCOSMOS/hsk-optimal-market/blob/main/reports/optimarket-demo-133/OptiMarket-Demo-133.mp4) | [Demo-wallet trade on chain 133](https://testnet-explorer.hskchain.net/tx/0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999) | [Institutional order from the app, settled on chain 133](https://testnet-explorer.hskchain.net/tx/0xfecec824c813df00065ceca58ea2bde002dc21ffe5a144caf95de55ed05e38d4)
+[Demo video (100 s), plays in the browser](https://cdn.jsdelivr.net/gh/THISISMYCOSMOS/hsk-optimal-market@c834df68470b6fce618dd4f15a541d82ca9196d9/reports/optimarket-demo-133/OptiMarket-Demo-133.mp4) ([file on GitHub](https://github.com/THISISMYCOSMOS/hsk-optimal-market/blob/main/reports/optimarket-demo-133/OptiMarket-Demo-133.mp4)) | [Demo-wallet trade on chain 133](https://testnet-explorer.hskchain.net/tx/0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999) | [Institutional order from the app, settled on chain 133](https://testnet-explorer.hskchain.net/tx/0xfecec824c813df00065ceca58ea2bde002dc21ffe5a144caf95de55ed05e38d4)
 
 Hackathon prototype on a tiny test pool: the figures prove a mechanism, not a saving. Read [Limitations](#limitations) before you judge them.
 
