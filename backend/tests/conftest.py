@@ -26,6 +26,9 @@ def terms(account, sell=True, size=1000, **change):
         priority="SAVINGS",
         minSaving="1",
         maxCost="100000",
+        # The signed service-fee cap. MOCK now charges the measured settlement cost, which an
+        # order with no cap (0) can never pay.
+        maxServiceFee="100000",
     )
     return Order(**(values | change))
 

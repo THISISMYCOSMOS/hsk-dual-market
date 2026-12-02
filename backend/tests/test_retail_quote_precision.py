@@ -39,7 +39,7 @@ def test_simulated_and_fork_quotes_preserve_the_same_micro_usdt_bound(
 
 
 @pytest.mark.parametrize(
-    "side,net", [("Sell", Decimal("80.870776")), ("Buy", Decimal("81.130613"))]
+    "side,net", [("Sell", Decimal("80.849742")), ("Buy", Decimal("81.151647"))]
 )
 def test_optimized_simulation_returns_estimated_trader_cash(side, net):
     result = retail.price_order(

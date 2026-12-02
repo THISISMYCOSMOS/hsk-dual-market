@@ -66,7 +66,9 @@ async function register(request, who, overrides = {}) {
     allowDex: false,
     allowFallback: false,
     priority: "SAVINGS",
-    maxCost: "20000",
+    // Measured MOCK costs: settlement fee share 19324 + first approval 1880 per wallet.
+    maxCost: "100000",
+    maxServiceFee: "100000",
     minSaving: "1000",
     ...overrides,
   };

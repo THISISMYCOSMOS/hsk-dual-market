@@ -150,7 +150,7 @@ test("16:9 retail order ticket and institutional envelope", async ({
   await expect(page.getByRole("region", { name: "Your conditional orders", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Market", exact: true }).click();
   await page.getByRole("button", { name: "Get quote" }).click();
-  await expect(page.locator(".saving")).toHaveText("+0.38842");
+  await expect(page.locator(".saving")).toHaveText("+0.34635");
   const switcher = page.getByRole("group", { name: "Order side", exact: true });
   await switcher.getByRole("button", { name: "Buy", exact: true }).click();
   await expect(
@@ -160,9 +160,11 @@ test("16:9 retail order ticket and institutional envelope", async ({
   await expect(page.locator(".counter span").first()).toHaveText("Estimated spend");
   await switcher.getByRole("button", { name: "Sell", exact: true }).click();
   await page.getByRole("button", { name: "Get quote" }).click();
-  await expect(page.locator(".saving")).toHaveText("+0.38842");
+  await expect(page.locator(".saving")).toHaveText("+0.34635");
   const costs = page.getByRole("group", { name: "Route costs" });
-  await expect(costs).toContainText("Service / ops 0");
+  // Measured MOCK: half of the 0.038648 settlement cost, and the first approval as its own line.
+  await expect(costs).toContainText("Service / ops 0.019324");
+  await expect(costs).toContainText("Approval 0.00188");
   await expect(costs).toContainText("DEX swap fee included");
   await expect(page.locator("dialog")).not.toBeVisible();
   expect(
@@ -256,7 +258,7 @@ test("requotes keep the previous estimate visible while the next route loads", a
   const saving = page.locator(".saving");
   const trade = page.getByRole("button", { name: "Get quote" });
   for (const [market, expected] of [
-    ["Retail", ["+0.38842", "+0.29114", "+0.48575", "+0.35599", "+0.64805"]],
+    ["Retail", ["+0.34635", "+0.24907", "+0.44368", "+0.31392", "+0.60598"]],
   ]) {
     await page.getByRole("button", { name: market, exact: true }).click();
     if (market === "Institutional") await selectInstitutionalPair(page, "Sell", "USD/HKD");
@@ -319,7 +321,7 @@ test("retail search displays the combined net estimate", async ({
   await expect(page.locator(".saving")).toHaveText("—");
   await page.getByRole("button", { name: "Get quote" }).click();
   await expect(page.getByRole("status")).toHaveText("Route Found");
-  await expect(page.locator(".saving")).toHaveText("+0.38889");
+  await expect(page.locator(".saving")).toHaveText("+0.34682");
 });
 
 test("the institutional trading pair stays selected when changing sides and sets both order units", async ({

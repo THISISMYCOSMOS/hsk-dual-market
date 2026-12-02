@@ -15,6 +15,7 @@ from web3 import Web3
 from web3.exceptions import TransactionNotFound
 from ..trace import emit, optional_trace
 from ..economics.bounds import CostBreakdown
+from ..economics.measured import settlement_gas_units
 from ..optimizer.search import Entry, Search, compare
 from ..orderbook.signatures import recover, typed_data
 from ..quote_engine.market import MarketSnapshot
@@ -73,12 +74,33 @@ def gas_oracle(w3):
             "type": "function",
             "name": name,
             "stateMutability": "view",
-            "inputs": [{"name": "n", "type": "uint256"}],
+            "inputs": [{"name": "n", "type": kind}],
             "outputs": [{"name": "", "type": "uint256"}],
         }
-        for name in ("getL1FeeUpperBound", "getOperatorFee")
+        for name, kind in (
+            ("getL1FeeUpperBound", "uint256"),
+            ("getOperatorFee", "uint256"),
+            ("getL1Fee", "bytes"),
+        )
     ]
     return w3.eth.contract(address=Web3.to_checksum_address(ORACLE), abi=oracle_abi)
+
+
+def settlement_cost_wei(w3, gas_units, calldata, base_fee, budget_wei, block):
+    """Quote-time estimate of the operator's settlement expense, in native wei.
+
+    gas units x the block's base fee, plus the operator fee and the L1 data fee read from the
+    GasPriceOracle at the quote block. The signed budget is a ceiling, never the price: an
+    estimate above it is refused."""
+    oracle = gas_oracle(w3)
+    total = (
+        gas_units * base_fee
+        + oracle.functions.getOperatorFee(gas_units).call(block_identifier=block)
+        + oracle.functions.getL1Fee(bytes(calldata)).call(block_identifier=block)
+    )
+    if total > budget_wei:
+        raise ValueError("GAS_BUDGET_EXCEEDED")
+    return total
 
 
 def approval_cost(w3, contract, p):
@@ -150,76 +172,104 @@ def prepare(w3, contract, auth):
         abi=json.loads((ROOT / "shared/abi/QuoterV2-177.json").read_text()),
     )
 
-    def source():
+    def attempt(units, data):
+        # Priced before the quote window: an estimate above the signed budget is refused as such.
         head = w3.eth.get_block("latest")
-
-        def quote(sell, qty):
-            src, dst = (WHSK, USDT) if sell else (USDT, WHSK)
-            fn = (
-                quoter.functions.quoteExactInputSingle
-                if sell
-                else quoter.functions.quoteExactOutputSingle
-            )
-            return fn(
-                (
-                    Web3.to_checksum_address(src),
-                    Web3.to_checksum_address(dst),
-                    qty,
-                    3000,
-                    0,
-                )
-            ).call(block_identifier=head.number)[0]
-
-        # All settlement-network gas is borne by the expressly funded operator.
-        # The authorized gas budget bounds the operator expense before a receipt exists.
-        converted = {
-            id_: quote(False, cost) if cost else 0 for id_, cost in approval.items()
-        }
-        return MarketSnapshot(
-            w3.to_hex(head.hash),
-            head.number,
-            "OBSERVED_MAINNET",
-            quote,
-            lambda id_, *_args: CostBreakdown(0, 0, 0, 0, 0, converted[id_], 0, 0, 0),
-            paid_direct_cost=quote(False, auth.operatorBudgetWei),
-            minimum_operator_profit=int(os.getenv("HSK_MIN_OPERATOR_PROFIT_MICRO_USDT", "0")),
+        priced = settlement_cost_wei(
+            w3, units, data, head.baseFeePerGas, auth.operatorBudgetWei, head.number
         )
 
-    primary = book[0]
-    market = collect(source, primary, book[1:], now, Search())
-    comparison = compare(primary, book[1:], market, now)
-    if not comparison["selected"]:
-        raise ValueError("NO_BETTER_ROUTE")
-    chosen = comparison["selected"]
-    expiry = min(
-        auth.expires,
-        now + 30,
-        *(int(signed[s["orderId"]][0]["deadline"]) for s in chosen["savings"]),
-    )
-    plan = build(contract, 177, auth.operator, comparison, primary.id, signed, expiry)
-    pinned = [int(row["dexGross"]) for row in chosen["savings"]]
-    guarded = contract.encode_abi("settleQuoted", args=[plan.arguments, pinned])
-    plan = replace(plan, transaction=plan.transaction | {"data": guarded})
-    if (
-        min(expiry, auth.expires) <= time.time()
-        or w3.eth.gas_price > auth.gasPriceCapWei
-    ):
-        raise ValueError("EXPIRED_OR_GAS_CAP")
-    oracle = gas_oracle(w3)
-    size = len(bytes.fromhex(plan.transaction["data"][2:])) + 256
-    overhead = oracle.functions.getL1FeeUpperBound(size).call(
-        block_identifier=market.block_number
-    ) + oracle.functions.getOperatorFee(auth.gasLimit).call(
-        block_identifier=market.block_number
-    )
-    tx, estimate = preflight(
-        w3,
-        contract,
-        plan,
-        gas_limit=auth.gasLimit,
-        fee_cap_wei=auth.gasPriceCapWei,
-        l1_upper_wei=overhead,
-        budget_wei=auth.operatorBudgetWei,
+        def source():
+            def quote(sell, qty):
+                src, dst = (WHSK, USDT) if sell else (USDT, WHSK)
+                fn = (
+                    quoter.functions.quoteExactInputSingle
+                    if sell
+                    else quoter.functions.quoteExactOutputSingle
+                )
+                return fn(
+                    (
+                        Web3.to_checksum_address(src),
+                        Web3.to_checksum_address(dst),
+                        qty,
+                        3000,
+                        0,
+                    )
+                ).call(block_identifier=head.number)[0]
+
+            # All settlement-network gas is borne by the expressly funded operator and recovered only
+            # through the fee. The price is the quote-time estimate, not the authorized budget.
+            converted = {
+                id_: quote(False, cost) if cost else 0 for id_, cost in approval.items()
+            }
+            return MarketSnapshot(
+                w3.to_hex(head.hash),
+                head.number,
+                "OBSERVED_MAINNET",
+                quote,
+                lambda id_, *_args: CostBreakdown(0, 0, 0, 0, 0, converted[id_], 0, 0, 0),
+                paid_direct_cost=quote(False, priced),
+                minimum_operator_profit=int(os.getenv("HSK_MIN_OPERATOR_PROFIT_MICRO_USDT", "0")),
+            )
+
+        primary = book[0]
+        market = collect(source, primary, book[1:], now, Search())
+        comparison = compare(primary, book[1:], market, now)
+        if not comparison["selected"]:
+            raise ValueError("NO_BETTER_ROUTE")
+        chosen = comparison["selected"]
+        expiry = min(
+            auth.expires,
+            now + 30,
+            *(int(signed[s["orderId"]][0]["deadline"]) for s in chosen["savings"]),
+        )
+        plan = build(contract, 177, auth.operator, comparison, primary.id, signed, expiry)
+        pinned = [int(row["dexGross"]) for row in chosen["savings"]]
+        guarded = contract.encode_abi("settleQuoted", args=[plan.arguments, pinned])
+        plan = replace(plan, transaction=plan.transaction | {"data": guarded})
+        if (
+            min(expiry, auth.expires) <= time.time()
+            or w3.eth.gas_price > auth.gasPriceCapWei
+        ):
+            raise ValueError("EXPIRED_OR_GAS_CAP")
+        oracle = gas_oracle(w3)
+        size = len(bytes.fromhex(plan.transaction["data"][2:])) + 256
+        overhead = oracle.functions.getL1FeeUpperBound(size).call(
+            block_identifier=market.block_number
+        ) + oracle.functions.getOperatorFee(auth.gasLimit).call(
+            block_identifier=market.block_number
+        )
+        tx, estimate = preflight(
+            w3,
+            contract,
+            plan,
+            gas_limit=auth.gasLimit,
+            fee_cap_wei=auth.gasPriceCapWei,
+            l1_upper_wei=overhead,
+            budget_wei=auth.operatorBudgetWei,
+        )
+        return plan, tx, estimate, comparison, market, priced
+    # The plan, and so its gas, exists only after the route is priced: start from the measured
+    # settlement gas, then price again from eth_estimateGas of the real call until they agree.
+    units, data = settlement_gas_units(), b""
+    for _ in range(4):
+        plan, tx, estimate, comparison, market, priced = attempt(units, data)
+        calldata = bytes.fromhex(plan.transaction["data"][2:])
+        base_fee = w3.eth.get_block(market.block_number).baseFeePerGas
+        actual = settlement_cost_wei(
+            w3, estimate, calldata, base_fee, auth.operatorBudgetWei, market.block_number
+        )
+        if actual <= priced <= actual + actual // 100:
+            break
+        units, data = estimate, calldata
+    else:
+        raise ValueError("GAS_BUDGET_EXCEEDED")
+    comparison["operatorCost"] = dict(
+        gasEstimate=estimate,
+        estimateWei=str(actual),
+        pricedWei=str(priced),
+        budgetWei=str(auth.operatorBudgetWei),
+        baseFeeWei=str(base_fee),
     )
     emit("RISK_VALIDATION_COMPLETED", passed=True, estimate=estimate)
     return plan, tx, estimate, comparison

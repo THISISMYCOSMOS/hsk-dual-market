@@ -240,6 +240,7 @@ def test_live_fees_need_signed_caps_and_confirmed_expense(actors):
         ]
         return compare(entries[0], entries[1:], m, now)["selected"]
 
+    m.paid_direct_cost = 0  # MOCK now measures the settlement cost; zero expense means zero fee
     assert all(s["costs"]["service"] == "0" for s in selected("100")["savings"])
     m.paid_direct_cost = 149
     m.minimum_operator_profit = 4

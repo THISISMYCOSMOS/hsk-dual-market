@@ -59,8 +59,9 @@ def test_grid_and_budget(actors):
     grid = (1, UNIT, 10 * UNIT, 100 * UNIT)
     m = synthetic_snapshot()
     r = compare(a, b, m, 0, Search(sizes=grid))
-    assert int(r["smallestEconomicFillTested"]) in grid[1:]
-    assert int(r["smallestEconomicFillTested"]) > 1
+    # Measured MOCK costs (settlement fee + first approval) make every grid fill below the full
+    # 1000 WHSK uneconomic; before them 1 WHSK and up already paid.
+    assert int(r["smallestEconomicFillTested"]) == 1000 * UNIT
     limited = compare(a, b, m, 0, Search(max_combinations=1, sizes=grid))
     assert limited["truncated"] and limited["selected"] == r["selected"]
     assert not r["globalOptimum"]
@@ -152,4 +153,4 @@ def test_signed_minimum_forces_unequal_but_profitable_direct_fill(actors):
     result = compare(taker, makers, synthetic_snapshot(), int(time.time()))
     chosen = result["selected"]
     assert chosen["kind"] == "DIRECT_MATCH"
-    assert [int(s["conservativeSaving"]) for s in chosen["savings"]] == [148052, 500000]
+    assert [int(s["conservativeSaving"]) for s in chosen["savings"]] == [105984, 500000]  # measured MOCK costs: fee 38648 + approvals 2x1880 + 2x50

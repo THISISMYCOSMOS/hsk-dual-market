@@ -1,22 +1,68 @@
 {
   "evidence": "MAINNET_FORK",
-  "chainId": 177,
   "upstreamBlock": 30592078,
+  "upstreamBlockHash": "0x8e9ec7357cca666d04911b91bb3f5cf0292a7b4e5150a4e6febe30daa1280bda",
+  "evidenceGasPriceWei": "500000000000",
+  "orders": [
+    {
+      "maker": "0x096332848B5d00bDff150ecFa7f6796DD99c5F61",
+      "tokenIn": "0xB210D2120d57b758EE163cFfb43e73728c471Cf1",
+      "tokenOut": "0xF1B50eD67A9e2CC94Ad3c477779E2d4cBfFf9029",
+      "kind": "EXACT_IN",
+      "fixedAmount": "1000000000000000000000",
+      "limitAmount": "80000000",
+      "nonce": "1",
+      "expiry": "1796033435",
+      "timing": "IMMEDIATE",
+      "allowPartial": false,
+      "allowDex": true,
+      "allowFallback": false,
+      "priority": "SAVINGS",
+      "maxCost": "50000",
+      "maxServiceFee": null,
+      "minSaving": "1"
+    },
+    {
+      "maker": "0xF38bb616038D1CECBaf6459b6029E0B8Fb5c9aA0",
+      "tokenIn": "0xF1B50eD67A9e2CC94Ad3c477779E2d4cBfFf9029",
+      "tokenOut": "0xB210D2120d57b758EE163cFfb43e73728c471Cf1",
+      "kind": "EXACT_OUT",
+      "fixedAmount": "600000000000000000000",
+      "limitAmount": "49000000",
+      "nonce": "1",
+      "expiry": "1796033435",
+      "timing": "LIMIT",
+      "allowPartial": false,
+      "allowDex": false,
+      "allowFallback": false,
+      "priority": "SAVINGS",
+      "maxCost": "50000",
+      "maxServiceFee": null,
+      "minSaving": "1"
+    }
+  ],
+  "snapshotBlock": "30592081",
+  "snapshotHash": "0x7be684314898fd286ceea50ba26f9e507d10ff28e8603d0f7d5014f8a581a7fc",
+  "snapshotTime": 1795531294,
+  "eligibleRoutes": 1,
+  "operatorDebitWei": "476622500000000000",
+  "effectiveGasPriceWei": "500000000000",
+  "chainId": 177,
   "transport": "local Anvil IPC",
-  "forkTx": "0xc5dbd9936cc03c9093c8d99cb5ccf40ff70d3ef9bedd6919cc2de2c244abae4e",
-  "gasUsed": 953197,
-  "estimate": 1084298,
+  "forkTx": "0x6679bb427d0e543b35ab702fbc2f8865945d227a1d591f8ba8fcdb43cecbc00e",
+  "gasUsed": 953245,
+  "estimate": 1084346,
   "receiptStatus": 1,
   "fills": {
-    "0xe83119377e3685ffc520d95ba9a4df959d9d568ab03de197f5c8f6c3bb5c8fe4": {
+    "0xe84e7cb36aa60646f9d9a870a5eada4c9371f8efdebdbc29cf59480a64a34d5f": {
       "spent": "1000000000000000000000",
-      "received": "80713128",
+      "received": "80713129",
       "feeUSDT": "0",
       "cumulativeWHSK": "1000000000000000000000",
       "benchmarkUSDT": "80558131"
     },
-    "0x87fc7b6f53de3c566806e8dc4b9874fb56e3fc4ad10d800c2523ffa0dd63eb8b": {
-      "spent": "48486163",
+    "0x1148d034d5a1c98862a81b2395cbdc835c84c2500300171451fc8ec8c43a14b2": {
+      "spent": "48486164",
       "received": "600000000000000000000",
       "feeUSDT": "0",
       "cumulativeWHSK": "600000000000000000000",
@@ -32,50 +78,122 @@
     "reason": null,
     "fills": [
       {
-        "orderId": "0x87fc7b6f53de3c566806e8dc4b9874fb56e3fc4ad10d800c2523ffa0dd63eb8b",
+        "orderId": "0x1148d034d5a1c98862a81b2395cbdc835c84c2500300171451fc8ec8c43a14b2",
         "fixed": "600000000000000000000",
-        "cash": "48486163"
+        "cash": "48486164"
       }
     ],
     "savings": [
       {
-        "orderId": "0xe83119377e3685ffc520d95ba9a4df959d9d568ab03de197f5c8f6c3bb5c8fe4",
+        "orderId": "0xe84e7cb36aa60646f9d9a870a5eada4c9371f8efdebdbc29cf59480a64a34d5f",
         "token": "USDT",
-        "gross": "80713128",
+        "gross": "80713129",
         "dexGross": "80558131",
-        "conservativeSaving": "154997",
+        "conservativeSaving": "153118",
         "costs": {
           "dex_lower": "0",
           "l1": "0",
           "l2": "0",
           "settlement": "0",
           "verification": "0",
-          "approval": "0",
+          "approval": "1880",
           "service": "0",
           "other": "0",
           "margin": "0"
         }
       },
       {
-        "orderId": "0x87fc7b6f53de3c566806e8dc4b9874fb56e3fc4ad10d800c2523ffa0dd63eb8b",
+        "orderId": "0x1148d034d5a1c98862a81b2395cbdc835c84c2500300171451fc8ec8c43a14b2",
         "token": "USDT",
-        "gross": "48486163",
+        "gross": "48486164",
         "dexGross": "48641160",
-        "conservativeSaving": "154997",
+        "conservativeSaving": "153119",
         "costs": {
           "dex_lower": "0",
           "l1": "0",
           "l2": "0",
           "settlement": "0",
           "verification": "0",
-          "approval": "0",
+          "approval": "1877",
           "service": "0",
           "other": "0",
           "margin": "0"
         }
       }
     ],
-    "totalConservativeSavingUSDT": "309994"
+    "totalConservativeSavingUSDT": "306237"
   },
-  "realizedSavings": null
+  "costLedger": [
+    {
+      "payer": "seller",
+      "wallet": "0x096332848B5d00bDff150ecFa7f6796DD99c5F61",
+      "orderId": "0xe84e7cb36aa60646f9d9a870a5eada4c9371f8efdebdbc29cf59480a64a34d5f",
+      "kind": "FIRST_APPROVAL",
+      "token": "WHSK",
+      "tx": "0x7a2996f115a22569504db4f2392c6bd1eef76a9315a705e364a6bc6d22a5f719",
+      "gasUsed": 46273,
+      "gasPriceWei": "500000000000",
+      "l2Wei": "23136500000000000",
+      "l1Wei": "41912567782897",
+      "totalWei": "23178412567782897",
+      "microUSDT": "1880"
+    },
+    {
+      "payer": "buyer",
+      "wallet": "0xF38bb616038D1CECBaf6459b6029E0B8Fb5c9aA0",
+      "orderId": "0x1148d034d5a1c98862a81b2395cbdc835c84c2500300171451fc8ec8c43a14b2",
+      "kind": "FIRST_APPROVAL",
+      "token": "USDT",
+      "tx": "0xfe1c08b7a35d60243190f99d2cf40c95abfa80422dc2d8e5c2626770bf2abef1",
+      "gasUsed": 46219,
+      "gasPriceWei": "500000000000",
+      "l2Wei": "23109500000000000",
+      "l1Wei": "40694821582537",
+      "totalWei": "23150194821582537",
+      "microUSDT": "1877"
+    },
+    {
+      "payer": "operator",
+      "wallet": "0xA03D4250A8c1697b8d6B771d1964e079E2967116",
+      "kind": "SETTLEMENT",
+      "tx": "0x6679bb427d0e543b35ab702fbc2f8865945d227a1d591f8ba8fcdb43cecbc00e",
+      "gasUsed": 953245,
+      "gasPriceWei": "500000000000",
+      "l2Wei": "476622500000000000",
+      "l1Wei": "156867809096859",
+      "totalWei": "476779367809096859",
+      "microUSDT": "38648"
+    }
+  ],
+  "costBasis": {
+    "gasPrice": "baseFeePerGas of the evidence block; every fork transaction mined at it",
+    "l1": "L2 GasPriceOracle.getL1Fee(raw signed tx) at the receipt block (upper bound)",
+    "conversion": "QuoterV2 quoteExactOutputSingle USDT->WHSK at the quote snapshot",
+    "payers": "approval: each wallet once; settlement: operator once; DEX gas avoided: 0"
+  },
+  "table": {
+    "seller": {
+      "dexUSDT": "80558131",
+      "routedUSDT": "80713129",
+      "grossImprovementUSDT": "154998",
+      "approvalUSDT": "1880",
+      "serviceFeeUSDT": "0",
+      "netSavingUSDT": "153118"
+    },
+    "buyer": {
+      "dexUSDT": "48641160",
+      "routedUSDT": "48486164",
+      "grossImprovementUSDT": "154996",
+      "approvalUSDT": "1877",
+      "serviceFeeUSDT": "0",
+      "netSavingUSDT": "153119"
+    },
+    "operatorSettlementUSDT": "38648",
+    "usersNetUSDT": "306237",
+    "combinedNetAfterOperatorUSDT": "267589"
+  },
+  "realizedSavings": {
+    "seller": "153118",
+    "buyer": "153119"
+  }
 }

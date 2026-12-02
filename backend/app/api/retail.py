@@ -6,7 +6,6 @@ from math import ceil, floor
 from typing import Annotated
 from pydantic import AfterValidator
 from pathlib import Path
-from dataclasses import replace
 from typing import Literal
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import Field
@@ -14,6 +13,7 @@ from ..schemas.orders import Model, Order, WHSK, USDT
 from ..trace import emit, optional_trace
 from ..optimizer.search import Entry, compare
 from ..quote_engine.market import synthetic_snapshot
+from ..economics.measured import first_approval_micro_usdt
 
 ROOT = Path(__file__).resolve().parents[3]
 WAD = 10**18
@@ -48,6 +48,8 @@ class Preview(Model):
     scenario: Literal["mixed", "direct", "costly", "empty", "showcase"] = "mixed"
     sample: int = Field(default=0, ge=0, le=4)
     allowDex: bool = True
+    # MOCK tracks no allowances: False charges the wallet's first approval, True states a reused one.
+    allowanceApproved: bool = False
 
 
 def retail_route_costs(selected):
@@ -165,12 +167,7 @@ def price_order(req: Preview):
                 savingsBasis=record["source"],
             ),
         )
-    market = synthetic_snapshot()
-    if req.scenario == "costly":
-        old = market.costs
-        market.costs = lambda owner, route, legs: replace(
-            old(owner, route, legs), approval=10 * US if route != "DEX_ONLY" else 0
-        )
+    market = synthetic_snapshot(first_approval=not req.allowanceApproved)
     now = int(time.time())
 
     def entry(sell, n, owner, primary, limit):
@@ -190,6 +187,8 @@ def price_order(req: Preview):
             allowFallback=False,
             priority="SAVINGS",
             maxCost=str(US),
+            # The simulated trader accepts a service fee up to the cost cap; a real order signs its own.
+            maxServiceFee=str(US),
             minSaving="0",
         )
         return Entry(owner, order, fixed, int(primary))
@@ -204,7 +203,14 @@ def price_order(req: Preview):
             details={"execution": "Below settlement precision"},
         )
     initiator = entry(selling, qty, "a", True, limit)
-    depth = qty if req.scenario == "direct" else Decimal(600)
+    # Costly: a 1 WHSK counterorder saves less than the measured first approval costs.
+    depth = (
+        qty
+        if req.scenario == "direct"
+        else Decimal(1)
+        if req.scenario == "costly"
+        else Decimal(600)
+    )
     if req.scenario == "showcase":
         # Size the synthetic counterorder only. The regular optimizer selects the route.
         share = (60, 45, 75, 55, 100)[req.sample]
@@ -215,12 +221,21 @@ def price_order(req: Preview):
         opposite.append(entry(not selling, depth, "b", False, opposite_limit))
     comparison = compare(initiator, opposite, market, now)
     result = comparison["selected"]
-    details = dict(execution="Simulation", feeCharged=0, gasSponsorshipHSK=0)
+    details = dict(execution="Simulation", feeCharged=0, gasSponsorshipHSK=0,
+                   costSource="Measured: HSK mainnet fork block 30592078")
     if req.scenario == "showcase":
         details.update(demoBook=req.sample + 1, counterorderWHSK=str(depth))
+    if req.scenario == "costly":
+        details.update(
+            counterorderWHSK=str(depth),
+            approvalUSDT=Decimal(first_approval_micro_usdt()) / US,
+            costSource="Measured first approval, HSK mainnet fork block 30592078",
+        )
     if not result:
         return original_dex_result(base | dict(mode="Retail Simulation",details=details), comparison)
     base["routeCosts"] = retail_route_costs(result)
+    if base["routeCosts"] is not None:
+        details["feeCharged"] = base["routeCosts"]["service"]
     base["traderCosts"] = retail_route_costs({"savings": result["savings"][:1]})
     if base["traderCosts"] is not None:
         details["referenceNet"] = retail_quote_net(
