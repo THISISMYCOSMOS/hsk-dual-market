@@ -1,0 +1,183 @@
+{
+  "evidence": "HSK_TESTNET",
+  "chainId": 133,
+  "rpc": "https://testnet.hsk.xyz",
+  "contract": "0xC475AeFe40ce3555135B14F1ff8f2a72D281a695",
+  "deployer": "0x82E842F3e91C8d8A29A31fCdd452Dd52733f1Ea4",
+  "creationTx": "0x1610a093c5dcdc1cd1cb80681785b857f513a6e64fb604be8f2ff449ae3ec5a1",
+  "creationBlock": 36518257,
+  "latestBlockChecked": 36525553,
+  "sourceGitCommit": "03cff6de013b04a7c729c16ef75c1ddcff89eba7",
+  "sourceDirtyInContracts": false,
+  "forgeVersion": [
+    "forge Version: 1.5.1-v1.5.1"
+  ],
+  "solcVersion": "0.8.26+commit.8a97fa7a",
+  "compilerSettings": {
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "paris",
+    "viaIR": true,
+    "metadata": {
+      "bytecodeHash": "ipfs"
+    }
+  },
+  "chainRuntime": {
+    "lengthBytes": 11249,
+    "keccak256": "0x31dd2b4c047051b24f134cd6d89abe42b3f8674ba967b9945ee34e0d093e6a31"
+  },
+  "chainRuntimeLatest": {
+    "lengthBytes": 11249,
+    "keccak256": "0x31dd2b4c047051b24f134cd6d89abe42b3f8674ba967b9945ee34e0d093e6a31",
+    "equalsCreationBlock": true
+  },
+  "simulatedRuntimeFromCreationInput": {
+    "block": 36518256,
+    "lengthBytes": 11249,
+    "keccak256": "0x31dd2b4c047051b24f134cd6d89abe42b3f8674ba967b9945ee34e0d093e6a31"
+  },
+  "creationInput": {
+    "lengthBytes": 13056,
+    "keccak256": "0xa70bc6fec7a21617a057b409440e689c69a88d259781f5d3b2411865ec0a6cd9",
+    "constructorArgsHex": "0x000000000000000000000000ca8aaceec5db1e91b9ed3a344ba026c4a2b3ebf600000000000000000000000023f4b4fe3f83c4d9bb835beaad949d35d8a876400000000000000000000000007d20253128d0d64260371a38ec6951eb38c042f1000000000000000000000000a6914e66690c6794244b5f66a09eaebf6625423700000000000000000000000073820d9ee5bf1bfcd429580320fc7a374e8fa1cc00000000000000000000000082e842f3e91c8d8a29a31fcdd452dd52733f1ea400000000000000000000000082e842f3e91c8d8a29a31fcdd452dd52733f1ea400000000000000000000000082e842f3e91c8d8a29a31fcdd452dd52733f1ea4"
+  },
+  "forgeInitcode": {
+    "lengthBytes": 12800,
+    "keccak256": "0x1ffdc2a7ac54bd0f011ff1a8b3195939b03f4a574aab49483f6b9d98bba0ebea"
+  },
+  "forgeDeployedBytecode": {
+    "lengthBytes": 11249,
+    "keccak256": "0x9bac511479b6df73244ee22428ca360584b3af4ecad271ff3dad851820ea135d",
+    "withImmutablesFromChainKeccak256": "0x31dd2b4c047051b24f134cd6d89abe42b3f8674ba967b9945ee34e0d093e6a31",
+    "immutableReferences": {
+      "1899": [
+        {
+          "start": 325,
+          "length": 32
+        },
+        {
+          "start": 4296,
+          "length": 32
+        },
+        {
+          "start": 6414,
+          "length": 32
+        }
+      ],
+      "1901": [
+        {
+          "start": 1973,
+          "length": 32
+        },
+        {
+          "start": 6360,
+          "length": 32
+        },
+        {
+          "start": 6452,
+          "length": 32
+        },
+        {
+          "start": 6830,
+          "length": 32
+        }
+      ],
+      "1903": [
+        {
+          "start": 2144,
+          "length": 32
+        },
+        {
+          "start": 8145,
+          "length": 32
+        }
+      ],
+      "1906": [
+        {
+          "start": 1034,
+          "length": 32
+        },
+        {
+          "start": 7735,
+          "length": 32
+        }
+      ],
+      "1909": [
+        {
+          "start": 1377,
+          "length": 32
+        },
+        {
+          "start": 9452,
+          "length": 32
+        },
+        {
+          "start": 9718,
+          "length": 32
+        }
+      ],
+      "3168": [
+        {
+          "start": 1103,
+          "length": 32
+        },
+        {
+          "start": 2223,
+          "length": 32
+        }
+      ],
+      "3170": [
+        {
+          "start": 499,
+          "length": 32
+        },
+        {
+          "start": 1835,
+          "length": 32
+        },
+        {
+          "start": 3309,
+          "length": 32
+        }
+      ],
+      "3172": [
+        {
+          "start": 1904,
+          "length": 32
+        },
+        {
+          "start": 5392,
+          "length": 32
+        },
+        {
+          "start": 6864,
+          "length": 32
+        }
+      ]
+    },
+    "immutableValuesFromChain": {
+      "1899": "0x000000000000000000000000ca8aaceec5db1e91b9ed3a344ba026c4a2b3ebf6",
+      "1901": "0x00000000000000000000000023f4b4fe3f83c4d9bb835beaad949d35d8a87640",
+      "1903": "0x0000000000000000000000007d20253128d0d64260371a38ec6951eb38c042f1",
+      "1906": "0x000000000000000000000000a6914e66690c6794244b5f66a09eaebf66254237",
+      "1909": "0x00000000000000000000000073820d9ee5bf1bfcd429580320fc7a374e8fa1cc",
+      "3168": "0x00000000000000000000000082e842f3e91c8d8a29a31fcdd452dd52733f1ea4",
+      "3170": "0x00000000000000000000000082e842f3e91c8d8a29a31fcdd452dd52733f1ea4",
+      "3172": "0x00000000000000000000000082e842f3e91c8d8a29a31fcdd452dd52733f1ea4"
+    }
+  },
+  "a_chainRuntimeEqualsSimulatedFromCreationInput": true,
+  "b_creationInputPrefixEqualsForgeInitcode": true,
+  "c_chainRuntimeEqualsForgeDeployedWithImmutables": true,
+  "deploymentJsonSettlementRuntimeKeccak": "0x31dd2b4c047051b24f134cd6d89abe42b3f8674ba967b9945ee34e0d093e6a31",
+  "deploymentJsonKeccakMatchesChain": true,
+  "firstDiffOffsets": {
+    "a": null,
+    "b": null,
+    "c": null
+  },
+  "method": "forge build --root contracts --offline (foundry.toml: solc 0.8.26, paris, optimizer 200 runs, via_ir). Deployed code fetched with eth_getCode at creation block and latest. Creation reproduced by eth_call {from: deployer, data: creation tx input} at creation block-1, which returns runtime code including immutables. (a) chain runtime == simulated runtime; (b) creation input prefix == artifact bytecode.object; (c) chain runtime == artifact deployedBytecode.object with immutableReferences ranges substituted from chain code (metadata hash included in comparison).",
+  "allMatch": true
+}

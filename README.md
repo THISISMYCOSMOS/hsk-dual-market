@@ -1,433 +1,289 @@
-# HSK Dual-Market
+# HSK Dual-Market (OptiMarket)
 
-**One Agent, Two Markets — AI 기반 거래 체결 및 정산 최적화**
+Two traders with opposite orders on WHSK/USDT swap with each other when that beats the DEX quote after costs. Users sign the terms, a local AI copilot only drafts them, and the settlement contract enforces them on HashKey testnet (chain 133).
 
-HSK Dual-Market은 HashKey Chain에서 거래자가 승인한 가격·수량·비용 조건을 지키면서, 현재 이용할 수 있는 거래 경로 중 경제적으로 유리한 실행 방법을 탐색하는 서비스이다.
+![The Retail testnet settlement receipt panel for tx 0x4513...b999 on chain 133: seller and buyer rows, each fill next to its DEX-only benchmark, and the explorer link](docs/media/01-receipt-133.png)
 
-개인에게는 기존 HSKSwap 대비 거래비용 절감을, 기관에게는 승인된 상대방과의 주문 매칭 및 거래 정보 보호를 제공하는 것을 목표로 한다. 하나의 공통 AI 모델·도구 호출 구조가 두 시장의 거래 정책에 따라 각 최적화 엔진을 이용한다.
+[Demo video (120 s)](reports/optimarket-demo-133/OptiMarket-Demo-133.mp4) (hosted link: TODO) | [Demo-wallet trade on chain 133](https://testnet-explorer.hskchain.net/tx/0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999) | [First trade on chain 133](https://testnet-explorer.hskchain.net/tx/0x2c784ec8d1b18df4538adf70458a911f617dd51ea154d6456fed520c327cf2e0) | [Institutional settlement on chain 133](https://testnet-explorer.hskchain.net/tx/0xb67ca2699f27cdd75376c04f10427541e5b715f94a9b83074e25531121dca1ac)
 
-> 현재 프로젝트는 개인 거래의 Mainnet Fork 정산, 기관의 모의 원장 및 Local EVM 정산, 로컬 Qwen3 모델의 실제 도구 호출을 검증한 프로토타입이다. 실제 메인넷 배포 완료 또는 실제 기관 금융 플랫폼 연동 완료를 의미하지 않는다.
+Hackathon prototype on a tiny test pool: the figures prove a mechanism, not a saving. Read [Limitations](#limitations) before you judge them.
 
-[제출용 데모 영상 (1분 25초)](reports/hackathon-demo/HSK-Dual-Market-Demo.mp4) · [최종 로직 검증](reports/FINAL_LOGIC_VALIDATION.md) · [테스트 결과](reports/FINAL_TEST_RESULTS.md) · [기술 구현 상세](docs/dual-market/TECHNICAL_IMPLEMENTATION.md)
+**Contents:** [Proof at a glance](#proof-at-a-glance) | [What it does](#what-it-does) | [How it works](#how-it-works) | [Results on 133](#results-on-133) | [Guards and tests](#guards-and-tests) | [FAQ](#faq) | [Limitations](#limitations) | [Run it](#run-it) | [Status](#status) | [Details](#details) | [Submission info](#submission-info)
 
-## 목차
+## The pitch
 
-- [1. 해결하려는 문제](#1-해결하려는-문제)
-- [2. 전체 시스템 구조](#2-전체-시스템-구조)
-- [3. 개인 거래 최적화](#3-개인-거래-최적화)
-- [4. 기관 거래 최적화](#4-기관-거래-최적화)
-- [5. 통합 AI 에이전트](#5-통합-ai-에이전트)
-- [6. 거래 안전성과 정보 보호](#6-거래-안전성과-정보-보호)
-- [7. 실행 방법](#7-실행-방법)
-- [8. 데모 시나리오](#8-데모-시나리오)
-- [9. 검증 및 테스트](#9-검증-및-테스트)
-- [10. 메인넷 배포 및 확장 계획](#10-메인넷-배포-및-확장-계획)
-- [11. 관련 문서](#11-관련-문서)
+Estimate from read-only quotes on mainnet 177 (no trade was made): at 1,000 WHSK the pool's buy and sell quotes differ by 0.514 USDT (80.651032 - 80.137098, 0.64%). One settlement costs about 0.030 USDT of gas (750,980 gas x 5e-7 HSK/gas x 0.0804 USDT/HSK). About 0.48 USDT (94%) would be left to split between the two traders before the service fee. Source: `reports/dual-market/mainnet-177-price-impact-20261203.json`.
 
-## 1. 해결하려는 문제
+Mechanism proven on chain 133: tx 0x4513...b999 (block 36521165, status 1) matched a 0.012 WHSK seller and a 0.012 WHSK buyer directly. After the service fee the seller received **2.4% more** than the DEX-only quote for the same order (928 against 906 micro-tUSDT) and the buyer paid **2.2% less** (999 against 1,021). Each percentage is against that side's own quote at the quote block. The pool is our own seeded test pool and tUSDT is a test token.
 
-### 개인: 동일한 거래 목적을 더 적은 비용으로 달성할 수 있는가?
+Why it matters: opposite orders on one pair each pay the DEX spread and price impact. A match is only worth settling if it beats the DEX for both sides after fees and gas, so the service checks this off chain and the contract checks it again on chain. An AI assistant in a trading screen is a risk, so the Copilot has no tool that registers, signs, sends or fills an order.
 
-일반적인 AMM 기반 DEX에서는 매수자와 매도자가 반대 방향의 주문을 가지고 있더라도 각자 유동성 풀을 이용할 수 있다. 이 경우 양쪽 모두 스왑 수수료와 가격충격, 거래 실행 비용을 부담하게 된다.
+## Proof at a glance
 
-HSK Dual-Market은 새로운 유동성 풀을 만드는 대신 기존 DEX 거래와 주문 간 직접 교환을 비교한다. 반대 주문이 존재하면 직접 교환을 고려하고, 수량이 일치하지 않으면 남은 수량만 DEX에서 체결하는 방법도 평가한다.
-
-직접 체결이라고 항상 저렴한 것은 아니다. 추가 정산 가스비와 승인 비용 등이 절감 가능한 금액을 초과할 수 있기 때문에, 비용 차감 후에도 경제성이 있는 경우에만 개선 경로를 선택하는 것이 핵심이다.
-
-### 기관: 거래 의도를 불필요하게 공개하지 않고 원하는 조건을 충족할 수 있는가?
-
-기관은 가격뿐 아니라 거래 가능 상대방, 수량, 자산 보유 및 정산 조건 등을 고려해야 한다. 대규모 주문의 전체 희망 수량이나 가격 한도를 여러 상대방에게 공개하면 협상에 불리하게 작용할 수 있다.
-
-기관 서비스의 목표는 사전 등록된 거래 조건을 바탕으로 단일 또는 복수 상대방을 조합하고, 필요한 체결 정보만 전달하는 것이다. 기존 기관 거래 인프라를 대체하기보다는 그 앞단에 거래 최적화 계층을 제공한다.
-
-## 2. 전체 시스템 구조
-
-| 구성 | 역할 | 현재 README에 기록된 검증 범위 |
+| Claim | Proof | Where |
 |---|---|---|
-| Retail | HSKSwap 전량 견적과 직접·혼합 체결 비교 | Mainnet Fork 정산 및 지갑 잔액 대조 |
-| Institutional | 서명 주문의 암호화 보관, 승인 상대방 조합, 자금 확보 목표 및 부족액 계산 | 모의 기관 원장, 별도 Local EVM 테스트 토큰 인도 |
-| AI Agent | 공통 모델 도구 루프로 각 서비스의 허용된 계산기 호출 및 계획 검토 | 로컬 Qwen3 API 6회, 실제 Tool Calling, 별도 MCP 및 서명 승인 경로 |
-| Settlement | 승인된 실행 환경에서 거래 정산 | 개인 Fork 및 기관 Local EVM |
+| A retail direct match settled on chain 133 with the demo wallets | tx 0x4513...b999, block 36521165, gas 750,980 | [explorer](https://testnet-explorer.hskchain.net/tx/0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999), `reports/dual-market/retail-testnet-trade-demo.json` |
+| The same flow worked once before with other test wallets | tx 0x2c78...f2e0, block 36520077 | [explorer](https://testnet-explorer.hskchain.net/tx/0x2c784ec8d1b18df4538adf70458a911f617dd51ea154d6456fed520c327cf2e0), `reports/dual-market/retail-testnet-trade.json` |
+| An institutional mandate settled on chain 133 | tx 0xb67c...1ac, block 36431008, event `Settled` | [explorer](https://testnet-explorer.hskchain.net/tx/0xb67ca2699f27cdd75376c04f10427541e5b715f94a9b83074e25531121dca1ac), `reports/dual-market/institution-testnet-evidence.json` |
+| Institutional bytecode matches the source build | `runtimeMatches: true`, 4,126 bytes, `transactionsSent: 0` | `reports/dual-market/institution-testnet-evidence.json` |
+| You can recheck the demo trade without our code | read-only RPC recipe | [Recheck the demo trade](#recheck-the-demo-trade-with-read-only-rpc-calls) |
+| Both recorded 133 trades reconcile | a test checks balances at N-1 to N against the fills, each side against its DEX quote, and the two fees | `backend/tests/test_retail_testnet_evidence.py` |
+| Every on-chain guard has a test that makes it refuse | Solidity 54 passed (7 suites, excluding ForkTest), 14 of them on the deployed `QuotedRetailSettlement` | [Guards and tests](#guards-and-tests) |
+| The Copilot cannot act for the user | Copilot: 29 refusal checks over 18 phrasings plus 10 checks that allowed requests pass | `backend/tests/test_copilot_guardrails.py`, [USER-ACTION-GUARDRAILS.md](docs/dual-market/USER-ACTION-GUARDRAILS.md) |
+| Each testnet bug fix is proven | every fix has a test that failed before the fix and passes after | [Status](#status) |
 
-아래는 서비스의 논리적 구조이다. 실제 모듈별 호출 관계는 [기술 구현 문서](docs/dual-market/TECHNICAL_IMPLEMENTATION.md)를 참고한다.
+## What it does
 
-```mermaid
-flowchart TD
-    R[개인 거래 요청] --> A[공통 AI 모델 및 도구 호출 루프]
-    I[기관 거래 요청] --> A
-    A --> RP[개인 전용 거래 도구]
-    A --> IP[기관 전용 거래 도구]
-    RP --> RO[HSKSwap 견적 및 직접·혼합 경로 비교]
-    IP --> IO[비공개 주문 평가 및 승인 상대 조합]
-    RO --> RV[개인 거래 조건 검증]
-    IO --> IV[기관 거래 조건 검증]
-    RV --> RS[HashKey Chain Fork 정산]
-    IV --> IS[모의 기관 원장 / Local EVM 정산]
-```
+- **Retail.** A WHSK seller and a WHSK buyer are matched directly. Each side is compared with the DEX-only result for the same amount, called the benchmark. A match settles only when both sides beat their benchmark by at least their signed minimum.
+- **Institutional.** An institution signs a mandate (side, quantity, limit price, expiry, allowed counterparties). `InstitutionalSettlement` checks the mandate and each counterparty signature on chain.
+- **Copilot.** A local model (Ollama, `qwen3:1.7b`, plus `qwen2.5:3b` for drafts) answers pool questions with read-only tools and drafts order fields. The user confirms the fields and signs.
 
-공통 모델을 사용한다는 것은 개인과 기관의 원본 주문이나 지갑 권한을 공유한다는 뜻이 아니다. 기관의 민감한 데이터는 별도의 처리 경계 안에서 관리하고, AI는 각 서비스가 허용하는 도구를 통해 거래 계획을 검토하는 것이 설계 원칙이다.
+### Walkthrough
 
-## 3. 개인 거래 최적화
+Each image is a scene of the [demo video](reports/optimarket-demo-133/OptiMarket-Demo-133.mp4) (English subtitles in `reports/optimarket-demo-133/English.srt`, cut list in `Timeline.md`). Steps 1 to 3 run on the local mock engine; steps 4 to 6 are chain 133. Screen labels are in [Screen structure](docs/details/screens.md).
 
-### 3.1 지원 거래 및 주문 방식
+**1. Ask the Copilot about the pool (video 0:05-0:18).** The chat panel answers a pool question with tools that read chain 177. The local model (`hsk-trade-cpu`, Ollama) picked the pool tools itself; about 14 s of model wait is cut. Sources: HashKey Chain Mainnet, Chain ID 177, block 30941311.
 
-- 거래쌍: **WHSK/USDT**
-- **Market**: 현재 시장 상태를 기준으로 거래 경로를 미리 비교한다.
-- **Limit**: 매수 상한가 또는 매도 하한가를 지정하여 조건 주문을 등록한다.
+![The question is typed into the chat panel; the answer arrives and the Sources block opens: HashKey Chain Mainnet, chain ID 177, pool 0x4ff5...05dc, block 30941311](docs/media/copilot-pool.gif)
 
-견적 확인과 실제 거래 체결은 구분한다. 견적 결과가 유리하더라도 실제 실행에는 유효한 주문과 거래 승인이 필요하다.
+**2. Draft an order, confirm the fields (0:18-0:36).** "Sell 1,000 WHSK, minimum 0.08" returns a draft (SELL, 1000, 0.08). After the user confirms, only the form changes. No order is registered and nothing is signed.
 
-### 3.2 세 가지 체결 경로
+![The draft card lists SELL, 1000, 0.08; the user confirms and the order form's minimum sale price becomes 0.08](docs/media/draft-apply.gif)
 
-| 경로 | 처리 방식 | 의미 |
-|---|---|---|
-| DEX_ONLY | 주문 전체를 HSKSwap에서 체결 | 경제성 비교의 기준 경로 |
-| DIRECT_ONLY | 유효한 반대 주문과 직접 교환 | DEX 이용을 줄일 수 있는 경우 평가 |
-| HYBRID | 일부는 직접 교환하고 잔량은 HSKSwap 이용 | 주문 수량이 일치하지 않는 경우 평가 |
+**3. Nothing beats the DEX, so nothing settles (0:36-0:44).** At 10 WHSK (the mock engine adds a synthetic counter-order that would hide this case at 1,000) the card shows 0 USDT net savings and 100% DEX. The order does not settle.
 
-예를 들어 A가 1,000 WHSK를 매도하고 B가 600 WHSK를 매수하려는 경우를 생각해 보자.
+![The Trade result card for SELL 10 WHSK: 0 USDT net savings, original route estimate 0.80454 USDT, 100% DEX](docs/media/04-dex-only.png)
+
+**4. Settle a separate 0.012 WHSK order on chain 133 (0:44-1:02).** `retail_testnet.py --live` ran once with the demo wallets; the video replays its recorded output (setup txs and the report block collapsed) and says so on screen.
+
+![Recorded terminal output: settlementTx 0x4513...b999, receiptStatus 1, block 36521165, route DIRECT_MATCH](docs/media/05-settle-terminal.png)
+
+**5. Read the receipt in the app, then on the explorer (1:02-1:44).** Open `/#Execution%20History` in the 133 build. The receipt (the image at the top) shows tx, block, route, both fills against their benchmark, the service fee and the operator gas. On the explorer, the Token transfers tab shows the seller's 0.012 WHSK and the buyer's 0.000999 tUSDT going into the settlement contract, which pays 0.000928 tUSDT to the seller, the WHSK to the buyer and the two fees to the fee recipient.
+
+![The receipt card; clicking its tx link opens the explorer page for 0x4513...b999 with status Success and block 36521165](docs/media/receipt-to-explorer.gif)
+
+**6. Institutional receipt (1:44-1:52).** The "Testnet settlement receipt" panel shows the institutional settlement on 133: block 36431008, the `Settled` event, the order commitment, and that the deployed code matches the compiled source. It was settled by `scripts/demo/institution.py`; the order was not placed from this page.
+
+![The institutional Testnet settlement receipt: tx 0xb67c...1ac, block 36431008, Success, Settled(bytes32,bytes32), deployed code matches the compiled source](docs/media/08-institution-receipt.png)
+
+## How it works
+
+1. **The AI drafts, the user confirms, the contract enforces.** The Copilot has read tools (`get_pool_state`, `get_pool_activity`, `get_price_impact`, `get_pool_twap`, `get_market_price_gap`, `analyze_pool_risk`, `compare_execution_routes`, `read_order`, `read_wallet`) and one draft tool (`prepare_order`). It has no tool to register, sign, send or fill an order. "Apply to order" only edits the form. The user signs. The contract re-checks the terms on chain.
+2. **A direct match must beat the DEX after costs.** The engine compares DEX-only, direct and hybrid candidates. Each side needs a positive net saving of at least 1 micro-tUSDT and at least the minimum it signed. When no candidate qualifies, nothing settles.
+3. **Quotes are pinned to a block, twice.** The engine reads quotes at one block and the contract re-reads them at inclusion (`QuoteChanged` revert if any moved). The operator's gas is priced from base fee, operator fee and L1 data fee, and the signed budget is only a ceiling.
+4. **Institutions sign a mandate.** `InstitutionalSettlement` enforces signature, expiry, allowed counterparty, limit price, quantity match and one settlement per order. The operator key deploys, seeds test tokens and pays gas; it cannot change these terms.
+5. **Where the local model fits.** The copilot's tools are the hard boundary: it has no tool that signs, sends or registers (tests `test_planner_scope` and `test_disallowed_batch_does_not_run_any_handler`). The refusal text is user-facing messaging, not the safety mechanism. In the demo video the pool question was answered with a model-selected tool (see `reports/optimarket-demo-133/Verification.md`). The model runs locally, so institutional orders never leave the machine. A server-side rule planner runs the same read-only tools when the model returns no valid tool call.
 
 ```mermaid
 flowchart LR
-    A[매도자 A: 1000 WHSK] -->|600 WHSK| B[매수자 B]
-    B -->|합의된 USDT| A
-    A -->|400 WHSK| D[HSKSwap]
-    D -->|잔량 매도 대금| A
+    U[User wallet] -->|signs order: policy + settlement messages| W[Web app<br/>React + viem]
+    W -->|chat, orders| B[Python backend<br/>matching, route comparison,<br/>Copilot tools]
+    B -->|local inference| M[Ollama<br/>qwen3:1.7b, qwen2.5:3b]
+    B -->|read-only pool and quotes| MN[(HashKey mainnet 177<br/>HSKSwap pool, QuoterV2)]
+    B -->|benchmark quote at pinned block| T[(Testnet 133<br/>seeded pool, QuoterV2)]
+    O[Operator script<br/>retail_testnet.py] -->|settleQuoted tx| C[QuotedRetailSettlement<br/>chain 133]
+    I[Operator script<br/>institution.py] -->|settle tx| IS[InstitutionalSettlement<br/>chain 133]
+    C --> E[Explorer]
+    IS --> E
+    W -->|receipts from JSON evidence| E
 ```
 
-이 사례에서 혼합 경로는 600 WHSK를 직접 교환하고 남은 400 WHSK만 풀에서 매도하는 후보다. 실제로 어떤 경로가 선택되는지는 시장 상태와 비용 및 사용자 조건에 따라 달라진다. 이 수량 예시는 알고리즘 설명용이며 최신 실행 결과를 고정한 것이 아니다.
+The web app reads evidence files and links to the explorer; the operator scripts send the settlement transactions and the browser does not. Component paths: [components](docs/details/components.md).
 
-### 3.3 거래 처리 흐름
+**HashKey networks.** Contract addresses and the step-by-step 133 settlement path are in [network details](docs/details/networks.md).
 
-1. 거래자의 주문과 가격 제한 등 승인 조건을 확인한다.
-2. 현재 블록의 HSKSwap 전량 거래 견적을 조회한다.
-3. 유효한 반대 주문과 직접 체결 또는 혼합 체결 후보를 평가한다.
-4. 동일한 경제적 거래 목적을 기준으로 각 경로의 수령액·지출액 및 비용을 비교한다.
-5. 체결 가격과 서비스 수수료를 고려하여 사용자별 순절감액을 확인한다.
-6. 양쪽 모두 이득인 개선 후보를 선택하고 승인된 정산 경로로 연결한다.
-7. 실제 정산 결과를 트랜잭션 및 지갑 잔액으로 확인한다.
+| | Mainnet 177 | Testnet 133 | Local 31337 |
+|---|---|---|---|
+| Job | Read-only market data for the Copilot | Settlement and all on-chain proof | Fork or mock for browser flows and tests |
+| RPC | `https://mainnet.hsk.xyz` | `https://testnet.hsk.xyz` | Anvil (local) |
+| Explorer | https://hsk.blockscout.com | https://testnet-explorer.hskchain.net | none |
+| What we read or deploy | HSKSwap WHSK/USDT 0.30% pool, QuoterV2, Factory, GasPriceOracle | Our `QuotedRetailSettlement`, test-only tUSDT, a seeded WHSK/tUSDT pool, `InstitutionalSettlement` | Fork of 177 (block 30,592,078 for fixtures) |
+| Writes | None | Script transactions from test wallets | Local only |
 
-개선 경로가 경제성을 충족하지 못하면 해당 후보를 선택하지 않는 것이 원칙이다. DEX 전환 여부는 사용자가 허용한 실행 정책에 따라 결정해야 한다.
+We found no verified liquid retail pool on 133, so we deployed a test market there; the 133 benchmark is the 133 QuoterV2 quote on our own pool at a pinned block. A mainnet execution path exists in code, off by default (`HSK_ENABLE_MAINNET_TRADING`) and never used; no settlement contract is deployed on 177. All 133 addresses are in the network details.
 
-### 3.4 직접 체결 가격 최적화 — 설계 원리
+## Results on 133
 
-매도자가 허용하는 최소 가격을 `p_min`, 매수자가 허용하는 최대 가격을 `p_max`, 직접 체결 가격을 `p`라고 하면 다음 조건이 필요하다.
+Retail result in micro-tUSDT (1 tUSDT = 1,000,000), demo-wallet trade, block 36521165:
 
-$$
-p_{min} \\leq p \\leq p_{max}
-$$
+| Side | Amount | Got or paid | DEX-only benchmark | Difference | Against the benchmark | Service fee |
+|---|---|---|---|---|---|---|
+| Seller | sold 0.012 WHSK | received 928 | would receive 906 | +22 | +2.4% | 36 |
+| Buyer | bought 0.012 WHSK | paid 999 | would pay 1,021 | 22 less | -2.2% | 35 |
 
-가격 조건이 겹치더라도 실제 비용을 반영하면 한쪽의 순절감액이 음수가 될 수 있다. 따라서 가격 범위만으로 체결 여부를 결정하지 않는다.
+First trade, block 36520077: seller received 928 against 906 (+2.4%), buyer paid 998 against 1,021 (-2.3%), service fee 35 and 35.
 
-동일한 수량과 비용 구조에서 직접 체결 가격을 높이면 매도자에게 돌아가는 이득은 증가하고 매수자의 이득은 감소한다. 가격은 전체 거래 잉여를 새로 만드는 변수라기보다 양쪽에 잉여를 배분하는 변수이다.
+Where the gap went: the DEX quotes for buying and selling the same 0.012 WHSK were 115 apart (1,021 - 906). The direct match settled both sides at 964. The two users kept 44 of the 115 (22 each) and the service fee took 71. At this size the trade is not economic: operator gas was about 120 micro-tUSDT, more than the 71 collected and the 44 the users gained.
 
-프로젝트의 설계 목표는 양측의 순절감액이 양수인 가격 범위에서 경제적인 가격을 선택하는 것이다. 정확한 가격 탐색 알고리즘과 이득 균형 정책의 구현 여부는 [최종 로직 검증](reports/FINAL_LOGIC_VALIDATION.md)에서 확인한다.
+The transaction table (settlements, setup, the 13 deployment transactions in `transactions[]` of `reports/dual-market/retail-testnet-deployment.json`), the institutional bytecode comparison and the explorer source-verification status are in [on-chain evidence](docs/details/onchain-evidence.md).
 
-### 3.5 순절감액과 서비스 수수료 — 계산 기준
+### Institutional order from the screen to chain 133
 
-동일한 거래 수량을 기준으로 다음과 같이 정의한다.
+TODO(institution-133): filled after the recording.
 
-$$
-S_{sell} = R_{optimized} - R_{DEX}
-$$
+### Recheck the demo trade with read-only RPC calls
 
-$$
-S_{buy} = C_{DEX} - C_{optimized}
-$$
-
-- `R`: 매도자가 부담하는 비용을 차감한 최종 순수령액
-- `C`: 매수자가 부담하는 비용을 포함한 최종 총지출액
-- `S`: 기존 DEX 경로 대비 사용자별 순절감액
-
-개선 경로의 핵심 경제성 조건은 다음과 같다.
-
-$$
-S_{sell} > 0, \\qquad S_{buy} > 0
-$$
-
-전체 순절감액은 두 사용자의 순절감액을 합한 값이다. DEX 견적에 이미 포함된 스왑 수수료와 가격충격을 다시 차감하지 않아야 하며, 가스비·승인비·서비스 수수료는 실제 부담 주체에 맞게 반영해야 한다.
-
-동적 수수료의 설계 목표는 운영자 직접비용 및 설정된 최소 수익을 충족하는 범위에서 사용자의 순절감액을 최대화하는 것이다. 수수료를 높이면 운영자에게 유리하지만 사용자 절감액은 줄어들기 때문에 사용자별 최소 이득과 수수료 상한을 함께 고려해야 한다.
-
-$$
-\\Pi_{operator}=F_{total}-C_{operator}
-$$
-
-여기서 `F_total`은 총서비스 수수료, `C_operator`는 운영자 부담 직접비용이다. 실제 모델 호출 비용이 운영비에 포함된다면 이중 계산 없이 반영해야 한다.
-
-**검증 범위:** 제공된 기존 README는 수수료 차감 후 양측 모두 이득인 후보 선택과 Fork 정산을 명시한다. 동적 수수료 목적함수, 가격 탐색의 최적성, 운영비 세부 반영 여부는 이 README만으로 독립적으로 확인되지 않으므로 구현 문서와 실행 기록을 기준으로 판단한다.
-
-## 4. 기관 거래 최적화
-
-### 4.1 현재 기관 화면의 두 가지 처리 경로
-
-현재 기관 기능은 로컬 공용 주문장과 별도의 암호화 기관 Account를 구분한다. 두 경로가 동일한 보안 수준을 제공한다고 가정해서는 안 된다.
-
-| 기능 | 실제 동작 |
-|---|---|
-| Place order | 수량과 가격 조건을 로컬 공용 주문장에 등록 |
-| Account | 독립 기관 서버의 암호화 접수 및 모의 원장 정산 확인 |
-| Previous markets | WETH/HKD 등 기존 거래쌍 조회 |
-| 읽기 전용 배포 | HashKey 공개 호가를 이용한 견적 계산 |
-
-현재 Place order 지원 거래쌍은 HSK/USD, BTC/USD, BTC/HKD, ETH/USD, ETH/HKD이다. 로컬 공용 주문장 데이터는 `.runtime/institutional-orders.db`에 저장된다.
-
-공개 호가 조회는 읽기 전용 견적 기능이며, 실제 기관 주문 체결 API 연동을 의미하지 않는다.
-
-### 4.2 기관 주문 처리
-
-기관 거래의 기본 흐름은 주문 등록 → 거래 단위 및 조건 확인 → 유효한 반대 주문 탐색 → 매칭 → 정산 또는 잔량 대기이다.
-
-비공개 Account 경로에서는 독립 서버가 서명 주문을 암호화하여 보관하고 승인된 상대방을 조합한다. 설계 목표는 사전 등록된 기관 및 시장조성자 주문을 이용하고 외부 RFQ 발송 없이 가능한 조합을 탐색하는 것이다.
-
-```mermaid
-flowchart TD
-    A[기관 주문 등록] --> B[거래 단위 및 조건 검증]
-    B --> C[유효한 반대 주문 탐색]
-    C --> D{체결 가능 수량 존재?}
-    D -->|없음| P[PENDING: 미체결]
-    D -->|있음| M[거래 상대방 및 수량 결정]
-    M --> S[승인된 환경에서 정산]
-    S --> Q{전체 수량 정산 완료?}
-    Q -->|예| F[FILLED]
-    Q -->|아니오| W[잔량 대기 / 부분 체결]
-    P -. 새로운 주문 등록 시 재평가 목표 .-> C
-    W -. 새로운 주문 등록 시 재평가 목표 .-> C
-```
-
-상태 전이 그림은 기획상의 의미를 포함한다. 실제 상태 이름, 자동 재평가 트리거 및 정산 완료 조건은 실행 로그를 통해 확인해야 한다.
-
-### 4.3 복수 상대방 조합의 의미
-
-다음은 기관 매칭 원리를 설명하기 위한 합성 주문이다.
-
-| 참여자 | 방향 | 수량 | 가격 조건 |
-|---|---|---:|---:|
-| 기관 A | 매도 | 10,000 | 최소 0.98 |
-| 기관 B | 매수 | 6,000 | 최대 1.02 |
-| 기관 C | 매수 | 4,000 | 최대 1.01 |
-| 시장조성자 D | 매수 | 10,000 | 최대 0.99 |
-
-기관 A의 주문을 시장조성자 D 한 곳에 전량 체결하는 방법과 B·C의 주문을 조합하는 방법을 비교할 수 있다.
-
-- D의 매수 상한 기준 총액: 9,900
-- B·C의 매수 상한 기준 총액: 10,160
-- 상한 기준 차이: 260
-
-위 차이는 실제 절감액이 아니다. 매수 상한은 확정 체결 가격이 아니며, 상대방별 정산 비용과 실제 체결 조건을 계산해야 최종 조합을 판단할 수 있다.
-
-복수 상대방 조합의 목적은 단순히 가장 높은 가격을 선택하는 것이 아니라 승인된 거래 조건을 지키면서 전체 거래를 유리하게 처리하는 데 있다.
-
-### 4.4 금융 목적 및 자금 부족액 계산
-
-기관은 개별 매수·매도뿐 아니라 필요한 자금을 확보하는 문제도 가지고 있다.
-
-예를 들어 목표 자금이 10,000이고 현재 사용 가능한 결제 자금이 3,000이라면 부족액은 7,000이다.
-
-$$
-FundingGap=\\max(0, TargetFunds-AvailableFunds)
-$$
-
-기존 README에는 기관의 자금 확보 목표와 부족액 계산이 명시되어 있다. 복수 자산의 매도량, 자산별 보유 하한, 정산 마감까지 포함한 전체 금융 계획 최적화는 설계 목표이며 세부 구현 범위는 기술 문서에서 확인한다.
-
-### 4.5 기관 정보 보호 범위
-
-기관 비공개 처리의 목표는 거래 참여자들이 서로의 원본 주문을 직접 조회하지 않도록 하고, 선택된 상대방에게 필요한 체결 정보만 전달하는 것이다.
-
-| 정보 | 설계상 처리 원칙 |
-|---|---|
-| 원본 주문 및 전체 희망 수량 | 기관 전용 처리 환경에서 관리 |
-| 매수 상한·매도 하한 | 다른 거래 상대방에게 불필요하게 공개하지 않음 |
-| 선택된 상대방의 체결 수량·가격 | 정산에 필요한 범위에서 제공 |
-| 미선택 상대방의 주문 | 다른 참여자에게 공개하지 않음 |
-| 공개 블록체인 정산 정보 | 실제 계약의 calldata 및 이벤트 공개 범위에 따름 |
-
-현재 문서에서 확인되는 구현은 독립 서버의 서명 주문 암호화 보관이다. AES-256-GCM 사용 여부, 기관별 권한 검사, 외부 모델 전달 차단 및 선택적 공개의 정확한 범위는 별도 검증 결과를 확인해야 한다. 특히 로컬 공용 주문장 전체가 암호화 Account와 동일한 보호를 받는다고 단정할 수 없다.
-
-## 5. 통합 AI 에이전트
-
-### 5.1 하나의 모델, 두 시장
-
-HSK Dual-Market은 개인과 기관에 각각 별도의 LLM을 만드는 대신 공통 모델 도구 루프를 이용한다.
-
-| 구성 | 담당 역할 |
-|---|---|
-| 로컬 Qwen3 API | 모델 응답 및 실제 도구 호출 |
-| 공통 도구 루프 | 서비스에 허용된 도구 호출 및 계획 검토 |
-| 개인 계산기 | 시장 견적 및 개인 거래 후보 계산 |
-| 기관 계산기 | 기관 주문 조합 및 자금 목표 관련 계산 |
-| 서명 승인 경로 | 승인된 거래 요청 검증 |
-| MCP | 별도로 검증된 도구 연결 경로 |
-
-기존 README에는 **로컬 Qwen3 API 6회와 실제 Tool Calling 검증**, 별도 MCP 및 서명 승인 경로 검증이 기록되어 있다. 이 기록만으로 모든 거래가 MCP를 경유하거나 모든 UI 요청에서 LLM이 호출된다고 단정하지 않는다.
-
-### 5.2 AI와 최적화 계산의 역할
-
-```mermaid
-sequenceDiagram
-    participant U as 사용자
-    participant A as AI 모델 / 도구 루프
-    participant T as 허용된 거래 도구
-    participant E as 거래 실행 환경
-    U->>A: 거래 목적 또는 주문
-    A->>T: 계산 도구 호출
-    T-->>A: 후보 및 계산 결과
-    A->>A: 계획 검토
-    A->>T: 승인 조건 확인 및 실행 요청
-    T->>E: 승인된 정산
-    E-->>U: 정산 결과
-```
-
-LLM은 필요한 계산 도구를 호출하고 결과를 바탕으로 계획을 검토한다. 가격·수량·비용 등 금융 수치는 계산 엔진에서 산출해야 한다. 실제 모델의 실행 권한, 자동 재계획 범위 및 거래별 호출 경로는 [기술 구현 문서](docs/dual-market/TECHNICAL_IMPLEMENTATION.md)를 참고한다.
-
-### 5.3 OptiMarket AI Copilot
-
-개인 거래의 기존 대화창에서 로컬 Qwen3로 HashKey 메인넷 풀, 거래 활동, 수량별 견적을 조회하고 로컬 거래 엔진의 경로를 비교할 수 있다. 기관 Account 채팅은 인증된 본인 주문과 모의 원장 결과를 확인한다. 응답은 실제 도구 진행 상태, 출처와 함께 스트리밍된다. [실행 및 검증](docs/dual-market/OPTIMARKET-AI-COPILOT.md)
-
-## 6. 거래 안전성과 정보 보호
-
-핵심 설계 원칙은 경제성이 있는 후보를 탐색하되 사용자의 서명된 조건을 임의로 변경하지 않는 것이다.
-
-검증 시에는 가격 및 수량 제한, 주문 유효성, 잔량 및 중복 실행, 비용 상한, 거래 권한, 제출 직전 상태 변경 등을 확인해야 한다. 스마트 컨트랙트가 직접 강제할 수 있는 조건과 오프체인에서 계산하는 순절감액은 구분해야 한다.
-
-사전 시뮬레이션이 성공하더라도 실제 블록에 포함되기 전에 시장 상태가 바뀔 수 있다. 따라서 순절감액 양수 조건은 실패 수수료 또는 거래 손실이 항상 0임을 보장하지 않는다.
-
-기관 보안은 현재 소프트웨어 기반 보호를 목표로 한다. TEE 및 원격 증명은 향후 확장 범위이며, 현재 서버 최고관리자의 접근 가능성이나 공개 정산 정보의 추론 가능성을 완전히 제거했다고 주장하지 않는다.
-
-## 7. 실행 방법
-
-### 7.1 필수 환경
-
-| 도구 | 요구사항 |
-|---|---|
-| Python | 3.12 |
-| Node.js | 22 |
-| npm | 프론트엔드 의존성 설치 |
-| Foundry | Fork 및 계약 검증 |
-| Solidity compiler | solc 0.8.26 |
-
-### 7.2 설치 및 실행
-
-프로젝트 루트에서 실행한다.
+These calls send no transaction. They read balances of the two demo wallets at block 36521164 (`0x22d44cc`) and 36521165 (`0x22d44cd`) and the receipt of the settlement tx. Needs `curl` and `python3`.
 
 ```sh
-make setup
-make dev-fork
+RPC=https://testnet.hsk.xyz
+bal() { curl -s -X POST $RPC -H 'content-type: application/json' --data \
+  "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_call\",\"params\":[{\"to\":\"$1\",\"data\":\"0x70a08231000000000000000000000000${2#0x}\"},\"$3\"]}" \
+  | python3 -c "import sys,json;print(int(json.load(sys.stdin)['result'],16))"; }
+WHSK=0xCA8aAceEC5Db1e91B9Ed3a344bA026c4a2B3ebF6; TUSDT=0x23f4B4Fe3f83c4d9Bb835bEaAD949d35d8a87640
+for who in 0x09EF4cA0ce17924e7d274f1A4F5a5d374C90256D 0xe40097B59436E77C1b1D9F955aBa8dEb0C7E3985; do
+  for blk in 0x22d44cc 0x22d44cd; do echo $who $blk WHSK=$(bal $WHSK $who $blk) tUSDT=$(bal $TUSDT $who $blk); done
+done
 ```
 
-준비 메시지가 표시되면 [로컬 거래 화면](http://127.0.0.1:5189/)에 접속한다.
+Expected output, which matches `blockBalancesBefore` and `blockBalancesAfter` in the evidence file:
 
-### 7.3 개인 거래 이용
+| Wallet | Block | WHSK (wei) | tUSDT (micro) |
+|---|---|---|---|
+| Seller `0x09EF...256D` | 36521164 | 12000000000000000 | 0 |
+| Seller | 36521165 | 0 | 928 |
+| Buyer `0xe400...3985` | 36521164 | 0 | 1000000 |
+| Buyer | 36521165 | 12000000000000000 | 999001 |
 
-1. **Retail** 선택
-2. **Market** 탭에서 주문 방향과 수량 입력
-3. **Preview route**로 현재 블록 견적 및 경로 확인
-4. 조건 주문이 필요하면 **Limit**에서 매수 상한 또는 매도 하한 지정
+The seller gains 928 and the buyer pays 999; the difference of 71 is the service fee (36 + 35). For the receipt, call `eth_getTransactionReceipt` for `0x4513...b999`: `status` is `0x1`, `to` is the settlement contract, `gasUsed` is 750,980. This recipe was run once on 2026-12-03 and returned the values above. A read-only check of the deployment itself (addresses, operator, code hash) is in [on-chain evidence](docs/details/onchain-evidence.md).
 
-로컬 개인 정산은 HashKey Chain Fork에서 실행된다. 자세한 백엔드 실행 위치는 [AGENT-CLI.md](docs/dual-market/AGENT-CLI.md)를 참고한다.
+## Guards and tests
 
-### 7.4 기관 거래 이용
+Where each guard is enforced and which test shows it refusing. Every refusal below is shown by a Solidity test, a Python test or a fork run, not by an on-chain revert (see [Limitations](#limitations)).
 
-1. **Institutional** 선택
-2. 거래쌍과 수량, 가격 조건 입력
-3. **Place order**로 로컬 공용 주문장에 등록
-4. 매칭 및 잔량 대기 상태 확인
-5. 별도의 **Account**에서 암호화 접수와 모의 원장 정산 확인
-6. **Previous markets**에서 기존 거래쌍 조회
+| Guard | Enforced in | Failure | Test |
+|---|---|---|---|
+| Only the operator settles, not when paused or re-entered | `Settlement.settle` | `Forbidden` | `testInvalidMarketRecipientOperatorAndPause` |
+| A plan id settles once | `Settlement.settle` | `InvalidPlan` | `testPartialMultiAndReplay` |
+| Order signature must recover to the owner (the length and high-s branches have no test yet) | `OrderValidation._validate` | `InvalidSignature` | `testSignatureDomains` (wrong chain, wrong contract, tampered field) |
+| Order must be active (valid window, not cancelled, nonce bound) | `OrderValidation._validate` | `InactiveOrder` | `testExpiryAndCancellation`, `testBoundNonceAndFutureOrder` |
+| Fill cannot exceed the remaining signed quantity, and partial fills need permission | `OrderValidation._validate` | `FillLimit` | `testPartialDisabledAndFeeCap` |
+| Service fee at most the signed fee cap for the filled share | `Settlement._settle` | `FeeLimit` | `testPartialDisabledAndFeeCap` |
+| Only the signed executor settles | `OrderValidation._validate` | `InvalidOrder` | `testSignedExecutorAndResidualPermission` |
+| Price limit and minimum improvement over the DEX benchmark. If a side does not beat its benchmark, nothing settles and no funds move. | `Settlement._acceptable`, `_payout` | `NoTrade` result (a `PriceLimit` revert exists in `Settlement.sol`, but no test asserts it) | `testHardPriceLimit`, `testRetainsPreExistingBalancesAndHonorsImprovementFloor`, `testNoTradeAndFallbackPolicy` |
+| A failed DEX leg reverts the whole transaction | `DexAdapter._swap` | revert | `testAtomicRouterFailure` |
+| Quote moved between comparison and inclusion, or a wrong pinned DEX limit | `QuotedRetailSettlement.settleQuoted` | `QuoteChanged` | `testQuoteChangedOnPrimaryLegReverts`, `testQuoteChangedOnCounterpartyLegReverts`, `testQuoteChangedOnHybridPlanReverts`, `testWrongDexCashLimitOnHybridReverts` (balances and fills unchanged) |
+| `settleQuoted` caller, benchmark count and leg limit | `QuotedRetailSettlement.settleQuoted` | `InvalidPlan` | `testNonOperatorCallerReverts`, `testFewerBenchmarksThanLegsReverts`, `testMoreBenchmarksThanLegsReverts`, `testNineLegsReverts` |
+| Institution's limit price (floor for a sale, ceiling for a purchase) | `InstitutionalSettlement.settle` | `LimitPriceBreached` | `testLimitBreachReverts`, `testFillPriceBelowSignedFloorReverts`, `testBuyCeilingIsEnforced` |
+| Filled quantity equals the signed quantity | `InstitutionalSettlement.settle` | `QuantityMismatch` | `testQuantityMismatchReverts`, `testFilledQuantityMustEqualSignedQuantity` |
+| Counterparty must be on the signed list | `InstitutionalSettlement.settle` | `CounterpartyNotPermitted` | `testUnpermittedCounterpartyReverts`, `testUnapprovedCounterpartyReverts` |
+| Forged or operator-made signatures | `InstitutionalSettlement.verify` | `Unauthorized` | `testForgedCounterpartySignatureReverts`, `testOperatorCannotLowerSignedFloor`, `testOperatorKeyCannotAuthorizeInstitution` |
+| Expired mandate | `InstitutionalSettlement.settle` | `Expired` | `testExpiredMandateReverts` |
+| One mandate settles once | `InstitutionalSettlement.settle` | `InvalidBatch` | `testSameIntentCannotSettleTwiceWithOtherFills` |
+| Stale quote block (backend) | `preflight` | `STALE_SNAPSHOT` | `test_default_rejects_any_new_block`, `test_bounded_lag_rejects_an_older_quote`, `test_bounded_lag_rejects_a_reorged_quote_block` |
+| Gas estimate above the signed budget (backend) | `settlement_cost_wei` | `GAS_BUDGET_EXCEEDED` | `test_estimate_above_budget_is_rejected_with_the_budget_code` |
+| Wrong pool, token, router, operator or code hash on 133 (backend) | `admit_market` | `MARKET_MISMATCH`, `MARKET_UNCONFIGURED`, `DEPLOYMENT_OR_OPERATOR_MISMATCH` | `test_testnet_admission_rejects_missing_mismatch_and_wrong_deployment` |
+| The Copilot cannot request execution | `route_tools`, Copilot tool list | `UNAUTHORIZED_TOOL` | `test_disallowed_batch_does_not_run_any_handler`, `test_planner_scope` |
+| The Copilot refuses to send, withdraw, approve, sign or place for the user, trade on mainnet, or read another address's balance | `agent/guardrails.py`, checked before any tool or model call on both chat paths | reply with `unsupported` and the reason, no tool run | `backend/tests/test_copilot_guardrails.py` |
 
-기관의 승인된 Local EVM 토큰 인도는 테스트 토큰으로 실행된다. [기관 서비스 설정](docs/dual-market/INSTITUTIONAL_DEPLOYMENT.md)을 참고한다.
+Commands, from the repository root after `make setup`:
 
-## 8. 데모 시나리오
+```sh
+forge test --root contracts --offline --no-match-contract ForkTest --match-test <name>
+.runtime/venv/bin/python -m pytest backend/tests/test_preflight_lag.py backend/tests/test_live_cost_estimate.py backend/tests/test_testnet_market_admission.py backend/tests/test_agent_review.py backend/tests/test_monitor_tools.py -q
+```
 
-[제출용 데모 영상 (1분 25초)](reports/hackathon-demo/HSK-Dual-Market-Demo.mp4)
+The Solidity tests are in `contracts/test` (`Settlement.t.sol`, `QuotedRetailSettlement.t.sol`, `InstitutionalSettlement.t.sol`, `MandateEnforcement.t.sol`). On 2026-12-03 (Python 3.13, forge 1.5.1) the 23 Solidity tests in the table and the five pytest files (28 passed) pass; not run from a fresh clone.
 
-다음은 프로젝트의 핵심 로직을 확인하기 위한 시연 구성이다. 각 사례의 실제 입력값과 성공 여부는 영상 및 검증 기록을 기준으로 확인한다.
+## FAQ
 
-| 사례 | 시연 내용 | 확인할 핵심 로직 |
+**Where do the opposite orders come from when volume is low?**
+From other users' signed orders. A signed limit order rests until its expiry, and each new order is checked against the resting ones. A browser test on the local mock engine covers this; it has not been run on 133. If the user allowed it, the unmatched part of an incoming order can go to the DEX in the same transaction (tested on a fork only; the one hybrid attempt on 133 was refused as uneconomic). We have no market makers or order flow lined up, and both 133 trades used wallets we control.
+
+**Who is this for, and at what size does it help?**
+WHSK/USDT traders whose orders are large enough that the DEX fee and price impact cost more than one settlement. Read-only quotes on the mainnet 177 pool (sell quotes at block 30942140, buy quotes at block 30942145, `reports/dual-market/mainnet-177-price-impact-20261203.json`) show what a full swap costs against the pool's mid price:
+
+| Order size | DEX cost per side, incl. 0.30% fee | Buy-sell quote gap |
 |---|---|---|
-| Retail 1 | 전량 직접 체결 | 반대 주문 및 DEX 비용 비교 |
-| Retail 2 | 직접 체결 + DEX | 직접 체결량과 잔량 처리, 총비용 비교 |
-| Retail 3 | 가격 최적화 거래 | 사용자 가격 범위, 체결 가격 및 수수료, 순절감액 |
-| Institutional 1 | FILLED | 조건에 맞는 주문 매칭 및 정산 |
-| Institutional 2 | PENDING | 조건 미충족 주문의 대기 |
-| Institutional 3 | PENDING → FILLED | 동일 주문의 새로운 상대 주문 등록 후 재평가 및 체결 |
+| 1,000 WHSK (about 80 USDT) | 0.32% | 0.64% |
+| 10,000 WHSK (about 800 USDT) | 0.49% | 0.98% |
+| 100,000 WHSK (about 8,000 USDT) | 2.17% sell, 2.27% buy | 4.44% |
 
-기관의 PENDING → FILLED 시연에서는 동일 주문 ID의 상태 변화를 확인해야 한다. 별도 신규 주문이나 수동 체결로 결과를 대신하지 않는 것이 검증 목표이다.
+This is an upper bound on what a full direct match could avoid, before the service fee and settlement gas, and it assumes an opposite order of the same size exists. One settlement used 750,980 gas on 133, about nine times one swap, about 0.03 USDT at the gas price in the same quote file. So the quoted gap covers it at 100 WHSK (0.049 USDT) but not at 10 WHSK (0.005 USDT). Estimate: 133 gas units, L2 gas only, before the service fee.
 
-## 9. 검증 및 테스트
+**How does the service earn money?**
+Today it is set to recover cost, not to earn. The engine splits the operator's estimated gas cost plus a profit target (default 0, `HSK_MIN_OPERATOR_PROFIT_MICRO_USDT`) among the participants, within the fee cap each user signed. That is our server's policy; the contract only enforces each user's fee cap. The estimate is also too low (see [Limitations](#limitations)). A revenue model is not decided.
 
-### 9.1 실행 명령
+**What do I have to trust the operator with?**
+Less than with a custodial venue, but not nothing.
+- Funds stay in the user's wallet until settlement. The user approves the settlement contract for the order amount.
+- Only the operator can settle. It chooses which orders are matched, the price and the fee, inside each user's signed limit price and fee cap and above each side's DEX benchmark plus the signed minimum improvement.
+- The DEX benchmark is the pool quote at inclusion. Someone who moves the pool first can make a match look better than the DEX; the signed limit price is the protection that does not depend on the pool.
+- The operator decides when to run matching and could stop; users can cancel an order or invalidate a nonce on chain (`cancelOrder`, `invalidateNonce`). The operator sees order terms before settlement, so the retail book is not private.
+- On the retail contract an admin key can pause settlement; it cannot move user funds. On testnet the operator and deployer are one team key.
 
-| 명령 | 검증 대상 |
-|---|---|
-| `make test` | 프론트 빌드, 브라우저, Solidity 및 백엔드 회귀 테스트 |
-| `make test-authorized-fork` | 승인형 개인 혼합 체결의 Local Fork 실행 |
-| `make deploy-check` | 최신 상태 Fork에서 배포 스크립트와 바이트코드 확인 |
-| `make test-institution-ui` | 두 브라우저 세션에서 HSK/USD 대기, 부분 체결, 잔량 취소 |
-| `make test-deployment` | 임시 Docker 프로젝트에서 두 웹 서비스 빌드·기동 및 HTTP 응답 확인 |
-| `.runtime/venv/bin/python -m scripts.demo.llm_check` | 승인된 모델 설정이 있을 때 합성 주문을 이용한 실제 모델·도구 왕복 호출 |
-| `make backtest` | 보관된 과거 데이터 재생 |
+**How is this different from a DEX aggregator?**
+An aggregator splits one order across pools. This matches two users' opposite orders with each other and uses the pool only for the incoming order's remainder, if the user allowed it. The contract re-reads a DEX quote for each side at inclusion and reverts (`QuoteChanged`) if any differs from the plan's; if either side does not beat its quote by its signed minimum, nothing settles (`NoTrade`). Matching opposite orders is a known idea; we do not claim it is new.
 
-### 9.2 기존 기록에 명시된 검증 결과와 범위
+**Why an AI copilot, and why a local model?**
+It answers pool questions in plain language with block-pinned numbers and turns a sentence into order fields the user reviews. Its tools are the boundary: none signs, sends or registers anything (see [How it works](#how-it-works)). It runs locally because institutional orders must not be sent to an external model provider.
 
-| 항목 | 기존 README의 기록 |
-|---|---|
-| 개인 정산 | 실제 HSK 상태를 복제한 로컬 Fork 및 지갑 잔액 대조 |
-| 기관 정산 | 모의 기관 원장 및 별도 Local EVM 테스트 토큰 인도 |
-| AI | 로컬 Qwen3 API 6회, 실제 Tool Calling, 별도 MCP·서명 승인 경로 검증 |
+**How would an institution be onboarded and checked?**
+Not built. The mandate lists the counterparties an institution allows, and the contract enforces that list, but who may be on it (KYC/AML, licensing) is outside this prototype. Counterparties B to E are test keys, settlement connects to existing infrastructure only through a mock adapter, and the TEE is simulated.
 
-위 내용은 기존 프로젝트 문서의 기록을 정리한 것이다. 정확한 테스트 건수, 최신 체결 가격, 순절감액, 가스 사용량 및 운영자 손익은 아래 검증 보고서의 기준 커밋과 실행 환경을 확인하여 인용한다.
+**Why "Dual-Market"? Do retail and institutional orders meet?**
+No, by design. The two markets share the copilot and the fee and price-bound rules (`backend/app/economics/`); each has its own matching code (`optimizer/search.py` for retail, `institutional/routing.py` for institutional). Orders, sessions, data access and execution rights are kept separate. Retail orders settle through `QuotedRetailSettlement`, institutional mandates through `InstitutionalSettlement`.
 
-- [최종 로직 검증](reports/FINAL_LOGIC_VALIDATION.md)
-- [테스트 결과](reports/FINAL_TEST_RESULTS.md)
-- [최종 빌드 보고서](reports/FINAL_BUILD_REPORT.md)
-- [기술 구현](docs/dual-market/TECHNICAL_IMPLEMENTATION.md)
+## Limitations
 
-과거 백테스팅의 거래 조건과 수익 수치는 보관 자료에 해당하며 현재 시장에서 동일한 결과가 발생한다는 보장은 없다.
+- **Scripted settlement.** `scripts/demo/retail_testnet.py` and `scripts/demo/institution.py` send the 133 transactions. The web app shows the receipts. No order was settled on 133 end to end from the browser.
+- **Tiny test market, our own benchmark.** tUSDT is a test token. We seeded the pool with 0.04 WHSK (`seedWhskWei`; the script comment records about 0.039 WHSK and 0.0031 tUSDT in it). On 133 the DEX-only benchmark is the 133 QuoterV2 quote on that pool; mainnet 177 quotes feed the Copilot's questions only. The percentages show the mechanism, not a saving that carries to a real market.
+- **`realizedSavings` is `null`.** The 928 against 906 and 999 against 1,021 figures compare two quotes taken at the same block, not what a user would have got on a live DEX.
+- **The operator fee estimate is too low and not fixed.** The service fee (36 + 35 micro-tUSDT) splits an estimate based on a 1 gwei base fee. The demo transaction paid about 2 gwei (operator debit 1,503,512,932,881,415 wei for 750,980 gas), about 120 micro-tUSDT at the test price of 0.08 tUSDT per WHSK, above the 71 collected. The first trade shows the same gap (about 118 against 70).
+- **Quote-to-settlement lag.** From the development PC the quote-to-preflight time was about 9 s (6 blocks of 2 s), so the 133 path allows a 10-block tolerance. It is opt-in in the backend (default 0) and `retail_testnet.py` turns it on by default. Chain 177 is unchanged. `settleQuoted` still reverts on `QuoteChanged` if a benchmark moved.
+- **Source not verified on the explorer.** `QuotedRetailSettlement`, `InstitutionalSettlement` and the pool returned `is_verified: false` on 2026-12-03. Institutional bytecode is compared byte for byte instead. Retail has no such comparison, only a pinned code hash in `admit_market`. TODO: run the comparison or verify the source (details in [on-chain evidence](docs/details/onchain-evidence.md)).
+- **No refusal transaction was sent on 133.** Refusals are shown by tests only.
+- **The model rarely picks the tools.** With the local `qwen3:1.7b` the model chose a tool in 1 of 6 turns (source: `reports/dual-market/testnet-retail-validation-20261203.md`); the rule planner chose the rest. Drafts were correct (SELL 1,000 at 0.08) and no order was registered while drafting. No CPU-only timing is recorded.
+- **The institutional side is a prototype.** The order book is a simulated ledger. Counterparties B to E use server-generated test keys. The "Simulated TEE" gives no hardware isolation and no remote attestation. Orders on the institutional page are not settled on chain from the browser.
+- **No mainnet deployment and no real institution integration.** See `docs/dual-market/MAINNET_READINESS.md` (overall verdict: PARTIAL). Not audited. Do not use with real funds.
 
-## 10. 메인넷 배포 및 확장 계획
+## Run it
 
-### 10.1 배포 환경의 차이
+Needs Python 3.12, Node.js 22, Foundry and solc 0.8.26. Commands assume macOS, Linux or WSL.
 
-| 환경 | 의미 | 프로젝트 적용 |
-|---|---|---|
-| Mainnet Fork | 실제 메인넷 상태를 복제한 로컬 체인 | 개인 거래 정산 및 배포 검증 |
-| Local EVM | 독립적인 로컬 테스트 체인 | 기관 테스트 토큰 인도 |
-| Mock | 합성 주문 및 모의 원장 | 실제 기관 데이터·플랫폼을 이용할 수 없는 부분 |
-| Mainnet | 실제 HashKey Chain 네트워크 | 배포 준비 목표, 실제 배포 완료 여부는 별도 확인 |
+```sh
+git clone https://github.com/THISISMYCOSMOS/hsk-dual-market.git && cd hsk-dual-market
+make setup                                  # venv, npm ci, frontend build
+LLM_PROVIDER=ollama make dev-fork           # backend + web app on a local mainnet fork (needs the local model, see below)
+# open http://127.0.0.1:5189/               # local trade screen
+cd frontend && VITE_HSK_SETTLEMENT_CHAIN=133 npx vite --port 4318   # 133 receipts: open http://127.0.0.1:4318/#Execution%20History
+.runtime/venv/bin/python -m scripts.demo.retail_testnet   # rehearsal on a local fork of 133, no broadcast; needs anvil, about 30 s
+make test                                   # frontend build, browser tests, Python role tests
+```
 
-프로젝트는 Fork에서 배포 스크립트와 바이트코드를 확인하는 `make deploy-check`를 제공한다. 실제 메인넷 실행 전에는 네트워크 설정, 계약 주소, 배포 지갑, 사용자 승인 및 배포 후 검증 절차를 확인해야 한다.
+Quotes for the Copilot are read from `https://mainnet.hsk.xyz`; the testnet RPC is `https://testnet.hsk.xyz`. Never commit keys. The two testnet receipt cards read static files from `frontend/public/evidence/` and need no backend. `make setup`, `make dev-fork` and `vite` were not run from a fresh clone.
 
-- [배포 절차](docs/dual-market/DEPLOYMENT.md)
-- [메인넷 준비 상태](docs/dual-market/MAINNET_READINESS.md)
-- [환경변수 예시](.env.example)
+Run modes, from safest to live:
 
-### 10.2 현재 한계와 확장 방향
+1. Local fork rehearsal: `retail_testnet.py` without flags. Broadcasts nothing.
+2. Live on 133: `retail_testnet.py --live [--seller demo/trader --buyer demo/trader-2] [--out file.json]` sends real transactions from test wallets. Run it only with test wallets you control, and only with your own approval. `make institution-testnet` does the same for the institutional contract.
+3. App receipts: the 133 build of the web app reads the saved evidence files and sends nothing.
 
-| 현재 한계 | 향후 확장 |
-|---|---|
-| 기관 데이터 및 정산의 모의 환경 의존 | 실제 승인된 기관 거래 플랫폼 및 정산 API 연동 |
-| 소프트웨어 기반 기관 주문 보호 | TEE, 원격 증명, 전용 키 관리 |
-| 공개 체인의 거래 정보 노출 가능성 | 정산 데이터 최소화 및 추가 기밀성 기술 검토 |
-| 제한된 거래 사례의 경제성 검증 | 주문 규모와 시장 상태별 반복 검증 |
-| 메인넷 배포 준비와 실제 운영의 차이 | 실제 배포 증거 확보, 계약 보안 검토 및 운영 검증 |
+The Copilot needs Ollama with `qwen3:1.7b` and `qwen2.5:3b` on loopback. Setup, environment variables and the check command are in [local LLM setup](docs/details/local-llm.md).
 
-## 11. 관련 문서
+## Status
 
-| 문서 | 내용 |
-|---|---|
-| [전체 구조](docs/dual-market/FINAL_ARCHITECTURE.md) | 시스템 아키텍처 |
-| [기술 구현](docs/dual-market/TECHNICAL_IMPLEMENTATION.md) | 실제 구현 상세 |
-| [백엔드 실행](docs/dual-market/AGENT-CLI.md) | 백엔드 코드 위치 및 실행 |
-| [기관 서비스 설정](docs/dual-market/INSTITUTIONAL_DEPLOYMENT.md) | 기관 처리 환경 |
-| [배포 절차](docs/dual-market/DEPLOYMENT.md) | 배포 가이드 |
-| [메인넷 준비 상태](docs/dual-market/MAINNET_READINESS.md) | 배포 검증 상태 |
-| [최초 저장소 감사](reports/repository_audit.md) | 기존 구현 분석 |
-| [파일별 분류](reports/file_inventory.csv) | 저장소 정리 근거 |
-| [정리 내역](reports/deleted_files.md) | 삭제 및 변경 기록 |
+Verified 2026-12-03 on branch `claude/testnet-retail-deploy`:
 
----
+- Retail: two settlements on chain 133, both `DIRECT_MATCH`, status 1, settlement runtime code matches the source build. Institutional: one deployment and one settlement on chain 133, status 1, runtime code matches the source build.
+- Tests: backend pytest 310 passed, 1 failed (`test_real_stdio_mcp` timed out at 8 s while importing the MCP package; unrelated code), Playwright 37 of 38, Solidity 54 passed (7 suites, excluding ForkTest), Copilot: 29 refusal checks over 18 phrasings plus 10 checks that allowed requests pass.
+- `make test-fork` (2 of the 10 fork tests), `make test-authorized-fork`, `make institution-local` and the local rehearsal exit 0. Frontend build count: TODO on the submission commit.
+- Each testnet fix (token pair, plan validity, 133 snapshot lag, the "DEX 빼고" follow-up, wallet proof for the demo account) has a test that failed before the fix and passed after. The wallet balance display on chain 133 was checked in the browser only.
 
-**HSK Dual-Market — Optimize the execution, respect the constraints.**
+## Details
 
-개인과 기관의 거래 목적은 다르지만, 승인된 조건 안에서 더 나은 거래 방법을 탐색한다는 공통 원칙을 가진다. 개인에게는 DEX 대비 비용 절감을, 기관에게는 거래 상대방 조합과 주문 정보 보호를 제공하는 방향으로 하나의 AI 기반 거래 실행 인프라를 구축한다.
+- [Data structures](docs/details/data-structures.md): signed order, EIP-712 messages, execution plan, route candidates, evidence JSON files
+- [Screen structure](docs/details/screens.md)
+- [Local LLM setup](docs/details/local-llm.md)
+- [Network details and the 133 settlement path](docs/details/networks.md)
+- [On-chain evidence in full](docs/details/onchain-evidence.md)
+- [Where each README claim comes from](docs/details/source-map.md)
+- [Earlier Korean overview (the previous README)](docs/README-ko.md)
+
+## Submission info
+
+- Team: TODO (names, roles, contact)
+- License: TODO (no `LICENSE` file in the repo yet; the Solidity sources carry `SPDX-License-Identifier: MIT`)
+- Event and track: TODO
+- Recorded from commit: TODO
+- Repository: https://github.com/THISISMYCOSMOS/hsk-dual-market
