@@ -5,6 +5,9 @@ import {
   type PrivateKeyAccount,
 } from "viem";
 import { network, units, type Side } from "./network";
+const serverCodes = {
+  INVALID_LIMIT_PRICE: "The limit price does not work with this quantity. Enter a higher price or a larger quantity.",
+};
 export async function api<T>(
   path: string,
   body?: unknown,
@@ -23,10 +26,13 @@ export async function api<T>(
     body: body === undefined ? undefined : JSON.stringify(body),
     signal,
   });
-  if (!r.ok)
-    throw Error(
-      "Execution API " + r.status + " · " + (await r.text()).slice(0, 220),
-    );
+  if (!r.ok) {
+    const text = await r.text();
+    const detail: unknown = r.status === 422 ? (() => { try { return JSON.parse(text)?.detail; } catch { return null; } })() : null;
+    if (typeof detail === "string" && Object.hasOwn(serverCodes, detail))
+      throw Error(serverCodes[detail as keyof typeof serverCodes]);
+    throw Error("Execution API " + r.status + " · " + text.slice(0, 220));
+  }
   if (!r.headers.get("content-type")?.includes("application/json"))
     throw Error("Execution API unavailable.");
   return r.json();

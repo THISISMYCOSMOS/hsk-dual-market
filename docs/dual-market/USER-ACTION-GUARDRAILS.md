@@ -10,8 +10,8 @@ Rule for every row: refuse in plain words with the reason, run no tool and send 
 |---|---|---|---|
 | Copilot balance or goal question before the wallet is proven | A question plus a "Verify wallet" button; no balance facts | `api/main.py` `scoped_order_chat` (`needsWalletProof`), `chat_access` | `test_copilot_context_fixes.py` (unproven/own wallet), `test_retail_copilot.py:109`, `tests/e2e/order-chat.spec.cjs` |
 | Order status for an order the browser does not own | "주문 소유 지갑을 확인한 뒤…" plus `needsWalletProof` | `api/main.py` `execute` (`read_order` branch) | `test_retail_copilot.py` (denied read) |
-| Wallet on the wrong chain | "Switch to HashKey Chain" / "Switch to HashKey Testnet" button; local engine throws "Switch to local chain 31337" | `frontend/src/main.tsx`, `frontend/src/engine.ts` | No test |
-| Not enough WHSK or USDT for the order (fork) | "The connected wallet has insufficient WHSK/USDT on this fork" | `frontend/src/forkOrder.ts` | No test |
+| Wallet on the wrong chain | "Switch to HashKey Chain" / "Switch to HashKey Testnet" button; local engine throws "Switch to local chain 31337" | `frontend/src/main.tsx`, `frontend/src/engine.ts` | `tests/e2e/guardrail-gaps.spec.cjs` (switch buttons on the default and 133 builds, local 31337 refusal) |
+| Not enough WHSK or USDT for the order (fork) | "The connected wallet has insufficient WHSK/USDT on this fork" | `frontend/src/forkOrder.ts` | `tests/e2e/guardrail-gaps.spec.cjs` (Sell and Buy with an empty wallet) |
 | Not enough balance or allowance at matching time | Order stays unfilled with `INSUFFICIENT_BALANCE` / `INSUFFICIENT_ALLOWANCE`; the Copilot explains the reason | `execution/mock.py`, `api/main.py` reason pick, `agent/order_chat.py` | `test_book.py` (balance and allowance rows) |
 | Direct match does not beat the DEX after costs | No settlement; reason `INSUFFICIENT_SAVING` / status "No Better Route" | `optimizer/search.py`, `economics/fees.py`, contract `_acceptable` | `testHardPriceLimit`, `testNoTradeAndFallbackPolicy` (contract); no backend test asserts `INSUFFICIENT_SAVING` |
 
