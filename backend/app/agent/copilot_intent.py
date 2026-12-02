@@ -18,7 +18,7 @@ ACTIVITY = r"거래량|거래대금|스왑\s*건수|마지막\s*(?:거래|스왑
 RISK = r"위험|유동성.*충분|유동성.*부족|\brisk\b|\benough liquidity\b"
 ORDER = r"미체결|체결됐|체결된|체결\s*(?:가격|수량|결과|내역)|왜.*안\s*됐|정산|내\s*주문|\b(?:order status|settlement|fill history|filled)\b"
 BODY_CHANGE = r"설정|바꿔|바꾸|변경|주문\s*초안|하고\s*싶|팔고\s*싶|사고\s*싶|\b(?:draft|set|place an order)\b"
-DEX_OFF = r"(?:(?<![A-Za-z0-9])DEX(?![A-Za-z0-9])|덱스).{0,14}(?:제외|없이|사용하지\s*않|사용\s*안|금지)|\b(?:without|exclude|no)\s+DEX\b"
+DEX_OFF = r"(?:(?<![A-Za-z0-9])DEX(?![A-Za-z0-9])|덱스).{0,14}(?:제외|없이|빼고|사용하지\s*않|사용\s*안|금지)|\b(?:without|exclude|no)\s+DEX\b"
 DEX_ON = r"(?:(?<![A-Za-z0-9])DEX(?![A-Za-z0-9])|덱스).{0,14}(?:포함|허용)|\b(?:include|allow)\s+DEX\b"
 FORM_TERMS = {"limitPrice": "price", "maxCost": "fee", "maxServiceFee": "serviceFee",
               "minSaving": "saving", "allowPartial": "allowPartial"}

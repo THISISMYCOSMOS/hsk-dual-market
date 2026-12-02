@@ -349,7 +349,7 @@ export function OrderChat({
     if (verifyingWallet) return;
     const provider = window.ethereum;
     if (!provider || !walletAddress) {
-      setError("Connect the wallet that placed this order and try again.");
+      setError("Connect your wallet and try again.");
       return;
     }
     setVerifyingWallet(true);
@@ -357,13 +357,13 @@ export function OrderChat({
     try {
       const [account] = await provider.request({ method: "eth_accounts" });
       if (account?.toLowerCase() !== walletAddress.toLowerCase()) {
-        throw Error("Select the wallet that placed this order.");
+        throw Error("Select the wallet you want to verify.");
       }
       const body = { walletAddress: account };
       const challenge = await api<{ message: string }>("/agent/wallet/challenge", body);
       const signature = await provider.request({ method: "personal_sign", params: [stringToHex(challenge.message), account] });
       await api<unknown>("/agent/wallet/verify", { ...body, signature });
-      setFeedback("Wallet verified. Send your order question again to read its status.");
+      setFeedback("Wallet verified. Send your question again.");
     } catch {
       setError("Wallet verification did not complete. Check the selected account and try again.");
     } finally {

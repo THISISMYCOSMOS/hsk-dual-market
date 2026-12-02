@@ -2,6 +2,7 @@ const { createRequire } = require("node:module");
 const path = require("node:path");
 const local = createRequire(path.resolve(__dirname, "../../frontend/package.json"));
 const { test, expect } = local("@playwright/test");
+const { generatePrivateKey, privateKeyToAccount } = local("viem/accounts");
 const streamPath = "**/engine/agent/chat/stream";
 const frames = (...events) => ({
   contentType: "application/x-ndjson",
@@ -11,6 +12,21 @@ const frames = (...events) => ({
 async function send(assistant, text) {
   await assistant.getByRole("textbox", { name: /^Ask about your order/ }).fill(text);
   await assistant.getByRole("button", { name: "Send", exact: true }).click();
+}
+
+async function connectTestWallet(page) {
+  const wallet = privateKeyToAccount(generatePrivateKey());
+  await page.exposeFunction("signWalletProof", (raw) => wallet.signMessage({ message: { raw } }));
+  await page.addInitScript((address) => {
+    window.ethereum = {
+      request: async ({ method, params }) => {
+        if (method === "eth_accounts" || method === "eth_requestAccounts") return [address];
+        if (method === "eth_chainId") return "0x7a69";
+        if (method === "personal_sign" && params[1] === address) return window.signWalletProof(params[0]);
+        throw Error("Unexpected wallet method: " + method);
+      },
+    };
+  }, wallet.address);
 }
 
 test("retail order chat requires conflict resolution before changing the signed quantity", async ({ page }) => {
@@ -97,10 +113,19 @@ test("institutional order chat marks a loosened price and uses it in the submitt
 });
 
 test("chat supports follow-ups, new conversations and stopping a pending reply", async ({ page }) => {
+  await connectTestWallet(page);
   await page.goto("/");
+  await page.getByRole("region", { name: "Retail pre-order" }).getByRole("button", { name: "Connect wallet" }).click();
+  await expect(page.getByRole("button", { name: /Disconnect/ })).toBeVisible();
   const assistant = page.getByRole("complementary", { name: "Order assistant" });
   await send(assistant, "목표까지 얼마나 더 필요해?");
   await expect(assistant.getByText("목표 금액을 USDT로 알려 주세요.")).toBeVisible();
+  await send(assistant, "100,001 USDT");
+  const verify = assistant.getByRole("button", { name: "Verify wallet", exact: true });
+  await expect(verify).toBeVisible();
+  await expect(assistant.getByText("Shortfall (USDT)", { exact: true })).toHaveCount(0);
+  await verify.click();
+  await expect(assistant.getByRole("status", { name: "" }).filter({ hasText: "Wallet verified" })).toBeVisible();
   await send(assistant, "100,001 USDT");
   await expect(assistant.getByText("Shortfall (USDT)", { exact: true })).toBeVisible();
   await send(assistant, "그럼 지금은?");

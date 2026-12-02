@@ -21,8 +21,10 @@ with tempfile.TemporaryDirectory(prefix="hsk-role-", dir="/tmp") as tmp:
         archive=Path("docs/agents/agent-d/browser-fork.json")
         (stage/archive).parent.mkdir(parents=True,exist_ok=True)
         shutil.copy2(ROOT/archive,stage/archive)
-        for fixture in map(Path, ("shared/abi/QuoterV2-177.json", "shared/networks/settlement.json",
-                                  "reports/dual-market/retail-authorized-fork.json", "scripts/demo/institution.py")):
+        for fixture in map(Path, ("config/network/mainnet.json", "shared/abi/QuoterV2-177.json",
+                                  "shared/networks/settlement.json",
+                                  "reports/dual-market/retail-authorized-fork.json", "scripts/demo/institution.py",
+                                  "scripts/demo/local_ai_bench.py")):
             (stage/fixture).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT/fixture, stage/fixture)
         subprocess.run([backend_python(),"-m","pytest","-q","--basetemp",str(stage/"pytest"),"backend/tests"],cwd=stage,env={**os.environ,"PYTHONPATH":str(stage)},check=True)

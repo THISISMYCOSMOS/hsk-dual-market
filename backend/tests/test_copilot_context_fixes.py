@@ -62,16 +62,16 @@ def test_wallet_reads_are_bound_to_the_proven_wallet(app):
     maker, stranger = Account.create(), Account.create()
     with TestClient(app) as client:
         _, unproven = send(client, "내 지갑 잔액", walletAddress=stranger.address)
-        assert not unproven["facts"] and unproven["question"]
+        assert not unproven["facts"] and unproven["question"] and unproven["needsWalletProof"]
         _, goal = send(client, "목표 5000 USDT까지 얼마나 부족해", walletAddress=stranger.address)
-        assert "Shortfall (USDT)" not in goal["facts"]
+        assert "Shortfall (USDT)" not in goal["facts"] and goal["needsWalletProof"]
         message = client.post("/agent/wallet/challenge", json={"walletAddress": maker.address}).json()["message"]
         proof = maker.sign_message(encode_defunct(text=message)).signature
         assert client.post("/agent/wallet/verify", json={"walletAddress": maker.address, "signature": "0x" + proof.hex()}).status_code == 200
         _, other = send(client, "내 지갑 잔액", walletAddress=stranger.address)
         assert not other["facts"]
         _, own = send(client, "내 지갑 잔액", walletAddress=maker.address)
-        assert own["facts"]
+        assert own["facts"] and not own.get("needsWalletProof")
         _, own_goal = send(client, "목표 5000 USDT까지 얼마나 부족해", walletAddress=maker.address)
         assert "Shortfall (USDT)" in own_goal["facts"]
 
