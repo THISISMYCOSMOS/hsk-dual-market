@@ -314,7 +314,7 @@ Verified 2026-12-03 on branch `claude/testnet-retail-deploy`:
 
 - Retail: two settlements on chain 133, both `DIRECT_MATCH`, status 1, settlement runtime code matches the source build. Institutional: one deployment and one settlement on chain 133, status 1, runtime code matches the source build.
 - Tests (2026-12-03 04:35 KST, commit 68322ca; summary in `reports/dual-market/test-run-20261203-0435.txt`): backend pytest 360 passed, 0 failed; Playwright 52 of 53 passed (the one left, `institutional-trading`, could not start on the Windows test host because the spec launches a Linux venv path; it is not a code failure); Solidity 54 passed (7 suites, excluding ForkTest), Copilot: 29 refusal checks over 18 phrasings plus 10 checks that allowed requests pass.
-- `make test-fork` (2 of the 10 fork tests), `make test-authorized-fork`, `make institution-local` and the local rehearsal exit 0. Frontend build count: TODO on the submission commit.
+- `make test-fork` (2 of the 10 fork tests), `make test-authorized-fork`, `make institution-local` and the local rehearsal exit 0.
 - Each testnet fix (token pair, plan validity, 133 snapshot lag, the "DEX 빼고" follow-up, wallet proof for the demo account) has a test that failed before the fix and passed after. The wallet balance display on chain 133 was checked in the browser only.
 
 ## Details
@@ -331,5 +331,5 @@ Verified 2026-12-03 on branch `claude/testnet-retail-deploy`:
 - Team: HSK Dual-Market
 - License: MIT ([LICENSE](LICENSE))
 - Event and track: HSK Chain Horizon Hackathon · Seoul (DoraHacks), AI Agent Trading track
-- Recorded from commit: TODO
+- Demo video recorded from commit: c834df6 (video v3.1)
 - Repository: https://github.com/THISISMYCOSMOS/hsk-optimal-market
