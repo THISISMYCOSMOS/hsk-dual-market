@@ -24,7 +24,8 @@ Why it matters: opposite orders on one pair each pay the DEX spread and price im
 |---|---|---|
 | A retail direct match settled on chain 133 with the demo wallets | tx 0x4513...b999, block 36521165, gas 750,980 | [explorer](https://testnet-explorer.hskchain.net/tx/0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999), `reports/dual-market/retail-testnet-trade-demo.json` |
 | The same flow worked once before with other test wallets | tx 0x2c78...f2e0, block 36520077 | [explorer](https://testnet-explorer.hskchain.net/tx/0x2c784ec8d1b18df4538adf70458a911f617dd51ea154d6456fed520c327cf2e0), `reports/dual-market/retail-testnet-trade.json` |
-| An institutional mandate settled on chain 133 | tx 0xb67c...1ac, block 36431008, event `Settled` | [explorer](https://testnet-explorer.hskchain.net/tx/0xb67ca2699f27cdd75376c04f10427541e5b715f94a9b83074e25531121dca1ac), `reports/dual-market/institution-testnet-evidence.json` |
+| An institutional order placed in the app settled on chain 133 | tx 0xfece...38d4, block 36526290: the institution wallet got 78,000 test HKD for 10,000 test USD | [explorer](https://testnet-explorer.hskchain.net/tx/0xfecec824c813df00065ceca58ea2bde002dc21ffe5a144caf95de55ed05e38d4), `reports/dual-market/institution-book-133.json` |
+| An earlier institutional mandate settled on chain 133 | tx 0xb67c...1ac, block 36431008, event `Settled` | [explorer](https://testnet-explorer.hskchain.net/tx/0xb67ca2699f27cdd75376c04f10427541e5b715f94a9b83074e25531121dca1ac), `reports/dual-market/institution-testnet-evidence.json` |
 | Both settlement contracts' deployed code matches the source build | retail 11,249 bytes, institutional 4,126 bytes, read-only RPC, no transaction | `reports/dual-market/retail-bytecode-check.json`, `reports/dual-market/institution-testnet-evidence.json` |
 | You can recheck the demo trade without our code | read-only RPC recipe | [Recheck the demo trade](#recheck-the-demo-trade-with-read-only-rpc-calls) |
 | Both recorded 133 trades reconcile | a test checks balances at N-1 to N against the fills, each side against its DEX quote, and the two fees | `backend/tests/test_retail_testnet_evidence.py` |
@@ -119,7 +120,17 @@ The transaction table (settlements, setup, the 13 deployment transactions in `tr
 
 ### Institutional order from the screen to chain 133
 
-TODO(institution-133): filled after the recording.
+An institution placed a sell order in the app's Institutional tab: 10,000 USD with a 7.79 HKD limit. It matched a resting buy at 7.80 in the app's private limit book (fill 1). `scripts/demo/institution_from_book.py` read that fill from the app's database and settled it on chain 133 in one delivery-versus-payment transaction, under an EIP-712 mandate built from the order: sell, 10,000, limit 7.79, the order's expiry, one allowed counterparty.
+
+| | |
+|---|---|
+| Settlement tx | [0xfecec824...38d4](https://testnet-explorer.hskchain.net/tx/0xfecec824c813df00065ceca58ea2bde002dc21ffe5a144caf95de55ed05e38d4), block 36526290, status 1, gas 135,565 |
+| Contract | `InstitutionalSettlement` [0x52bE...211D](https://testnet-explorer.hskchain.net/address/0x52bE78f52492d6Ce4f0A0E39d32f0BA2396e211D) |
+| Institution wallet `0x0607...1Aa1` | -10,000 test USD, +78,000 test HKD (10,000 x 7.80) |
+| Counterparty wallet `0x2F41...d34E` | +10,000 test USD, -78,000 test HKD |
+| Balance check | the script compares both wallets' balances at blocks N-1 and N with the fill (`balancesReconciled: true`) |
+
+Evidence: `reports/dual-market/institution-book-133.json`. Tests: `backend/tests/test_institution_from_book.py`, which checks that the script picks the latest fill or the one asked for and passes exactly the fill's terms to the settlement. Breaking either check makes a test fail. Limits: the institution and counterparty keys are test keys held by the script, standing in for the two order owners. The demo tokens emit no `Transfer` events, so the explorer's Token transfers tab is empty for this transaction; the balances are read with `balanceOf`.
 
 ### Recheck the demo trade with read-only RPC calls
 
@@ -226,7 +237,7 @@ No, by design. The two markets share the copilot and the fee and price-bound rul
 
 ## Limitations
 
-- **Scripted settlement.** `scripts/demo/retail_testnet.py` and `scripts/demo/institution.py` send the 133 transactions. The web app shows the receipts. No order was settled on 133 end to end from the browser.
+- **Scripted settlement.** `scripts/demo/retail_testnet.py`, `scripts/demo/institution.py` and `scripts/demo/institution_from_book.py` send the 133 transactions. The institutional order in the app was settled by script from the app's own book; the browser itself sends no settlement transaction.
 - **Tiny test market, our own benchmark.** tUSDT is a test token. We seeded the pool with 0.04 WHSK (`seedWhskWei`; the script comment records about 0.039 WHSK and 0.0031 tUSDT in it). On 133 the DEX-only benchmark is the 133 QuoterV2 quote on that pool; mainnet 177 quotes feed the Copilot's questions only. The percentages show the mechanism, not a saving that carries to a real market.
 - **`realizedSavings` is `null`.** The 928 against 906 and 999 against 1,021 figures compare two quotes taken at the same block, not what a user would have got on a live DEX.
 - **The operator fee estimate is too low and not fixed.** The service fee (36 + 35 micro-tUSDT) splits an estimate based on a 1 gwei base fee. The demo transaction paid about 2 gwei (operator debit 1,503,512,932,881,415 wei for 750,980 gas), about 120 micro-tUSDT at the test price of 0.08 tUSDT per WHSK, above the 71 collected. The first trade shows the same gap (about 118 against 70).
@@ -281,8 +292,8 @@ Verified 2026-12-03 on branch `claude/testnet-retail-deploy`:
 
 ## Submission info
 
-- Team: TODO (names, roles, contact)
+- Team: HSK Dual-Market
 - License: TODO (no `LICENSE` file in the repo yet; the Solidity sources carry `SPDX-License-Identifier: MIT`)
-- Event and track: TODO
+- Event and track: HSK Chain Horizon Hackathon · Seoul (DoraHacks), AI Agent Trading track
 - Recorded from commit: TODO
 - Repository: https://github.com/THISISMYCOSMOS/hsk-dual-market

@@ -1,0 +1,68 @@
+{
+  "evidence": "HSK_TESTNET",
+  "chainId": 133,
+  "what": "An institutional limit order placed and matched in the app's institutional limit book, settled on chain 133 under the institution's EIP-712 mandate",
+  "bookFill": {
+    "id": 1,
+    "side": "Sell",
+    "pair": "USD/HKD",
+    "quantityLots": 10000,
+    "fillPriceMicroHKD": 7800000,
+    "takerLimitMicroHKD": 7790000,
+    "expiry": 1796242593,
+    "matchedAt": 1796238994,
+    "takerOrderDigest": "9bac3249647eafac0916de5a64522d332922a3ca50e48334ed564ccec30ed8d3",
+    "makerOrderDigest": "8770c7762b9ae97b196c84a51e5b768700acc1ae798d20f34fac8e4b8bf5d636"
+  },
+  "deployment": {
+    "demoContract": "0xf16b77dE7E01A81A314B6Ac438472bbD0D444aBf",
+    "settlementContract": "0x52bE78f52492d6Ce4f0A0E39d32f0BA2396e211D",
+    "assetToken": "0xa065D72cD7C48e4f8Ad4e65f1EdCA59da7a50F48",
+    "cashToken": "0x1F96Ab284c1a4FD9Cc3B1F261A31416c2dFb48Fa",
+    "deploymentTx": "0xa6bea9a91ea32b1d2ee013d32cace8a205a0708c5e6960c642c0c3fefdac9544",
+    "runtimeCodeHash": "0x3246e536837bd63a496b65c7e59deb93a1f35c899cce86f2409d7966ccc8468e",
+    "operator": "0x82E842F3e91C8d8A29A31fCdd452Dd52733f1Ea4"
+  },
+  "settlement": {
+    "status": "Confirmed",
+    "txHash": "0xfecec824c813df00065ceca58ea2bde002dc21ffe5a144caf95de55ed05e38d4",
+    "block": 36526290,
+    "gasUsed": 135565,
+    "l2FeeWei": "135700565000000",
+    "l1FeeWei": "56452026537",
+    "contract": "0x52bE78f52492d6Ce4f0A0E39d32f0BA2396e211D",
+    "institution": "0x060710F37Dc3EBD0755d43522828098524911Aa1",
+    "balancesReconciled": true,
+    "walletDeltas": {
+      "0x060710F37Dc3EBD0755d43522828098524911Aa1": [
+        -10000,
+        78000000000
+      ],
+      "0x2F413332642DA0247Fbea5FbbF8f7dB1FBC7d34E": [
+        10000,
+        -78000000000
+      ]
+    },
+    "deltaUnits": [
+      "USD",
+      "micro-HKD"
+    ],
+    "route": [
+      {
+        "label": "Limit book match",
+        "peer": "B",
+        "quantity": 10000,
+        "price": 7800000,
+        "bookFill": 1
+      }
+    ],
+    "authorizedBy": "Institution key \u00b7 EIP-712 mandate (limit price, quantity, expiry, counterparties) checked on-chain",
+    "operatorRole": "Relayer only: deploys once, mints test tokens, pays gas"
+  },
+  "keys": "The institution key and the counterparty key are test keys held by scripts/demo/institution_from_book.py, standing in for the two order owners. The operator key deploys, mints test tokens and relays.",
+  "reproduce": "python -m scripts.demo.institution_from_book --db <app sqlite db> (rehearsal: add --local)",
+  "recordedWith": {
+    "appCapture": "scripts/demo/hackathon-133/capture-institution-book.cjs",
+    "receiveCapture": "scripts/demo/hackathon-133/capture-institution-receive.cjs"
+  }
+}
