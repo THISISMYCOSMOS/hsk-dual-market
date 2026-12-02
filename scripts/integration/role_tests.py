@@ -21,4 +21,7 @@ with tempfile.TemporaryDirectory() as tmp:
         archive=Path("docs/agents/agent-d/browser-fork.json")
         (stage/archive).parent.mkdir(parents=True,exist_ok=True)
         shutil.copy2(ROOT/archive,stage/archive)
+        for fixture in (Path("shared/abi/QuoterV2-177.json"), Path("reports/dual-market/retail-authorized-fork.json")):
+            (stage/fixture).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT/fixture, stage/fixture)
         subprocess.run([backend_python(),"-m","pytest","-q","backend/tests"],cwd=stage,env={**os.environ,"PYTHONPATH":str(stage)},check=True)

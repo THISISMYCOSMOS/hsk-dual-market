@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 from typing import Literal
 from eth_account import Account
+from eth_utils import is_address
 from pydantic import Field
 from web3 import Web3
 from web3.exceptions import TransactionNotFound
@@ -20,11 +21,38 @@ from ..optimizer.search import Entry, Search, compare
 from ..orderbook.signatures import recover, typed_data
 from ..quote_engine.market import MarketSnapshot
 from ..quote_engine.window import collect
-from ..schemas.orders import Address, Hash, Model, Order, Signature, WHSK, USDT
+from ..schemas.orders import Address, Hash, Model, Order, Signature, WHSK, USDT, register_pair
 from .settlement import abi_order, build, chain_message, preflight, project, reconcile
 
 ROOT = Path(__file__).resolve().parents[3]
 ORACLE = "0x420000000000000000000000000000000000000F"
+
+
+def networks():
+    return json.loads((ROOT / "shared/networks/settlement.json").read_text())
+
+
+def admit_market(w3, contract, chain_id, operator, code_hash):
+    """Admit a testnet pair only after the configured market and deployment match."""
+    if chain_id != 133 or w3.eth.chain_id != chain_id:
+        raise ValueError("CHAIN_ID_MISMATCH")
+    config = networks()["133"]
+    tokens = config.get("retailTokens") or {}
+    expected = dict(whsk=tokens.get("WHSK"), usdt=tokens.get("USDT") or os.getenv("HSK_TESTNET_USDT"),
+                    pool=config.get("pool") or os.getenv("HSK_TESTNET_POOL"),
+                    router=config.get("router"), quoter=config.get("quoter"))
+    if not all(isinstance(v, str) and is_address(v) and int(v, 16) for v in expected.values()):
+        raise ValueError("MARKET_UNCONFIGURED")
+    f = contract.functions
+    actual = {name: getattr(f, name)().call() for name in expected}
+    if any(actual[k].lower() != value.lower() for k, value in expected.items()):
+        raise ValueError("MARKET_MISMATCH")
+    if (not is_address(operator) or f.operator().call().lower() != operator.lower()
+            or not w3.eth.get_code(contract.address)
+            or w3.to_hex(w3.keccak(w3.eth.get_code(contract.address))).lower() != code_hash.lower()):
+        raise ValueError("DEPLOYMENT_OR_OPERATOR_MISMATCH")
+    register_pair(actual["whsk"], actual["usdt"])
+    return actual["whsk"], actual["usdt"]
 
 
 class Participant(Model):
@@ -344,6 +372,42 @@ def check_team_pilot(auth):
         raise ValueError("TEAM_PILOT_LIMIT")
 
 
+def persist_submission(record, signed, plan, to_hex):
+    """Persist the exact signed transaction before the first send."""
+    def encode(value):
+        if isinstance(value, bytes):
+            return to_hex(value)
+        raise TypeError("unexpected plan type")
+
+    with record.open("x") as f:
+        json.dump(dict(txHash=to_hex(signed.hash), rawTransaction=to_hex(signed.raw_transaction),
+                       plan=dict(args=plan.arguments, tx=plan.transaction, id=plan.plan_id.hex(),
+                                 quantities=plan.quantities, block=plan.block_hash)), f, default=encode)
+        f.flush()
+        os.fsync(f.fileno())
+    directory = os.open(record.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+
+
+def submission_status(w3, data):
+    try:
+        return "Receipt", w3.eth.get_transaction_receipt(data["txHash"])
+    except TransactionNotFound:
+        try:
+            w3.eth.get_transaction(data["txHash"])
+        except TransactionNotFound:
+            return "UnsubmittedOrDropped", None
+        return "Submitting", None
+
+
+def submit_recorded(w3, record, signed, plan):
+    persist_submission(record, signed, plan, w3.to_hex)
+    return w3.eth.send_raw_transaction(signed.raw_transaction)
+
+
 def run():
     parser = argparse.ArgumentParser()
     parser.add_argument("authorization", type=Path)
@@ -390,10 +454,9 @@ def run():
     record = folder / (order_hash.hex() + ".json")
     if record.exists():
         data = json.loads(record.read_text())
-        try:
-            rec = w3.eth.get_transaction_receipt(data["txHash"])
-        except TransactionNotFound:
-            print(json.dumps({"status": "Submitting", "txHash": data["txHash"]}))
+        status, rec = submission_status(w3, data)
+        if rec is None:
+            print(json.dumps({"status": status, "txHash": data["txHash"]}))
             return
         # Reconstruct the exact previously reviewed plan for receipt verification.
         from .settlement import Prepared
@@ -438,34 +501,12 @@ def run():
     tx_nonce = w3.eth.get_transaction_count(signer.address, "pending")
     signed = signer.sign_transaction(dict(tx, nonce=tx_nonce, chainId=177))
 
-    def encode(value):
-        if isinstance(value, bytes):
-            return w3.to_hex(value)
-        raise TypeError("unexpected plan type")
-
     if (
         w3.to_hex(w3.eth.get_block("latest").hash) != plan.block_hash
         or w3.eth.chain_id != 177
     ):
         raise ValueError("STALE_SNAPSHOT")
-    with record.open("x") as f:
-        json.dump(
-            dict(
-                txHash=w3.to_hex(signed.hash),
-                plan=dict(
-                    args=plan.arguments,
-                    tx=plan.transaction,
-                    id=plan.plan_id.hex(),
-                    quantities=plan.quantities,
-                    block=plan.block_hash,
-                ),
-            ),
-            f,
-            default=encode,
-        )
-        f.flush()
-        os.fsync(f.fileno())
-    tx_hash = w3.eth.send_raw_transaction(signed.raw_transaction)
+    tx_hash = submit_recorded(w3, record, signed, plan)
     emit("TRANSACTION_SUBMITTED", tx_hash=w3.to_hex(tx_hash))
     try:
         rec = w3.eth.wait_for_transaction_receipt(signed.hash, timeout=90)
