@@ -120,6 +120,20 @@ def preview(req: Preview):
         return result
 
 
+def replay_directions(evidence):
+    """Per-side direction of the archived fill against its own DEX benchmark.
+
+    The seller (first participant) must have received at least the benchmark USDT, the buyer
+    (second) paid at most it. A table with a side reversed is no evidence of savings."""
+    seller, buyer = evidence["participants"][:2]
+    gains = (
+        int(seller["received"]) - int(seller["benchmarkUSDT"]),
+        int(buyer["benchmarkUSDT"]) - int(buyer["spent"]),
+    )
+    if min(gains) < 0:
+        raise ValueError("REPLAY_EVIDENCE_MISMATCH")
+
+
 def price_order(req: Preview):
     qty = Decimal(req.amount)
     selling = req.side == "Sell"
@@ -152,6 +166,7 @@ def price_order(req: Preview):
         dex = int(evidence["dexWHSK"]) // WAD
         if evidence["anchor"] != record["blockHash"] or direct + dex != qty:
             raise ValueError("REPLAY_EVIDENCE_MISMATCH")
+        replay_directions(evidence)
         return base | dict(
             status="Archived result",
             mode="Historical Replay",
