@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import os
 from functools import lru_cache
 from typing import Callable
@@ -32,6 +32,17 @@ class MarketSnapshot:
             return value
 
         self.quote = checked
+
+
+def reuse_settlement_approvals(snapshot, order_ids):
+    """Only confirmed mock fills establish this simulated approval state."""
+    cost = snapshot.costs
+    def adjusted(order_id, route, legs):
+        value = cost(order_id, route, legs)
+        if value is not None and order_id in order_ids and route != "DEX_ONLY":
+            return replace(value, approval=0)
+        return value
+    return replace(snapshot, costs=adjusted)
 
 
 def synthetic_snapshot(first_approval=True):

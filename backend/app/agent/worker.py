@@ -6,6 +6,7 @@ from sqlalchemy import select
 from web3.exceptions import ContractLogicError, Web3Exception
 from sqlalchemy.exc import OperationalError
 from ..quote_engine.window import collect, QuoteUnavailable
+from ..quote_engine.market import reuse_settlement_approvals
 from ..models import tables as db
 from ..optimizer.search import Search, compare, select_candidate
 from ..execution.mock import MockLimits, check, settle
@@ -42,7 +43,14 @@ class Worker:
                 execute = False
         sizes = tuple(entry.remaining // 2**k for k in range(1, 9)) if entry.order.allowPartial else ()
         search = Search(sizes=sizes)
-        market = collect(market if callable(market) else lambda snapshot=market: snapshot, entry, others, now, search)
+        source = market if callable(market) else lambda snapshot=market: snapshot
+        if self.mode == "MOCK":
+            reused = set(conn.scalars(select(db.fills.c.order_id).join(
+                db.executions, db.executions.c.id == db.fills.c.execution_id
+            ).where(db.executions.c.status == "MOCK_CONFIRMED")))
+            original = source
+            source = lambda: reuse_settlement_approvals(original(), reused)
+        market = collect(source, entry, others, now, search)
         result = compare(entry, others, market, int(time.time()), search)
         state("OPTIMIZATION")
         qid = conn.execute(
