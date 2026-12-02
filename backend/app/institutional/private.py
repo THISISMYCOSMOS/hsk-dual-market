@@ -80,6 +80,8 @@ def seal(payload, public_key):
 
 
 class PrivateOrderBook:
+    intent_model = Intent
+
     def __init__(self, signers):
         self.key = PrivateKey.generate()
         self.restore_v2 = False
@@ -110,9 +112,9 @@ class PrivateOrderBook:
                 raw = json.dumps({k: v for k, v in fields.items() if v is not None}, separators=(",", ":"), sort_keys=True).encode()
                 digest = keccak(b"HSK Private FX Intent v2\0" + raw)
                 del fields["rfq"]
-                order = Intent.model_validate(fields)
+                order = self.intent_model.model_validate(fields)
             else:
-                order = Intent.model_validate(fields)
+                order = self.intent_model.model_validate(fields)
                 digest = commitment(order)
             signer = Account.recover_message(
                 encode_defunct(primitive=digest), signature=payload["signature"]

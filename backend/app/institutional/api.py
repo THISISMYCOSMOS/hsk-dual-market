@@ -13,7 +13,7 @@ from .demo import DemoMarket
 
 class Session(Model):
     signer: Address
-    scenario: Literal["direct", "mixed", "costly", "showcase"] = (
+    scenario: Literal["direct", "mixed", "costly", "showcase", "proposal"] = (
         "direct"
     )
     sample: int = Field(default=0, ge=0, le=4)
@@ -45,6 +45,8 @@ def private_api(preorders, shared_book, relay=None):
 
     @router.post("/sessions")
     def session(body: Session):
+        if body.scenario == "proposal" and body.purpose != "preview":
+            raise HTTPException(409, "PROPOSAL_PREVIEW_ONLY")
         if body.requireAttestation:
             raise HTTPException(409, "REMOTE_ATTESTATION_UNAVAILABLE")
         now = int(time.time())

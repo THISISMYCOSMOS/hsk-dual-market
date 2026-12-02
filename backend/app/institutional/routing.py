@@ -109,7 +109,7 @@ class MockInstitutionalAdapter:
         self.accepted.add(taker.id)
 
 
-def discover(book, taker, costs, now):
+def discover(book, taker, costs, now, *, record=None):
     offers = [o for o in book.offers(now) if eligible(taker, o, now)]
     emit(
         "MARKET_DATA_RECEIVED",
@@ -118,6 +118,8 @@ def discover(book, taker, costs, now):
         source="Synthetic demo",
     )
     choices = plans(taker, offers, book.remaining, costs, now)
+    if record is not None:
+        record.extend(choices)
     emit("ROUTE_CANDIDATES_GENERATED", count=len(choices))
     emit(
         "COST_ANALYSIS_COMPLETED",
