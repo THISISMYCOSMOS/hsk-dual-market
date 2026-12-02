@@ -1,6 +1,7 @@
 """Qwen3 selects authorized read tools and orders vetted market observations."""
 
 import asyncio
+from decimal import Decimal, InvalidOperation
 import json
 import re
 import time
@@ -148,6 +149,46 @@ def readable_insights(text, allowed):
     return insights
 
 
+def reader_amount(value, precision):
+    """Round a verified amount for prose while retaining small nonzero prices."""
+    amount, _, unit = value.partition(" ")
+    try:
+        decimal = Decimal(amount)
+    except InvalidOperation:
+        return value
+    if not decimal.is_finite():
+        return value
+    places = min(18, max(precision, 2 - decimal.adjusted())) if decimal else precision
+    rounded = f"{decimal:,.{places}f}".rstrip("0").rstrip(".")
+    return (rounded + " " + unit).strip() if Decimal(rounded.replace(",", "")) or not decimal else value
+
+
+def reader_market_summary(name, facts):
+    if name == "get_pool_state":
+        price, fee = facts.get("Spot price"), facts.get("Pool fee")
+        if price and fee:
+            return f"WHSK is trading at about **{reader_amount(price, 4)}** in this pool. The pool charges **{fee}** per swap."
+    elif name == "get_pool_activity":
+        window = facts.get("Analysis window")
+        buys = facts.get("WHSK buys")
+        sells = facts.get("WHSK sells")
+        if window and buys is not None and sells is not None:
+            return f"Over the last **{window}**, this pool recorded **{buys} WHSK buy trades** and **{sells} sell trades**."
+    elif name == "get_price_impact":
+        side = facts.get("Direction")
+        if side not in {"SELL", "BUY"}:
+            return None
+        suffix = " · estimated receive" if side == "SELL" else " · estimated pay"
+        description = "Selling" if side == "SELL" else "Buying"
+        outcome = "would return" if side == "SELL" else "would cost"
+        quotes = [(label.removesuffix(suffix), amount) for label, amount in facts.items() if label.endswith(suffix)]
+        if quotes:
+            lines = [f"{description} **{quantity}** {outcome} about **{reader_amount(amount, 2)}**."
+                     for quantity, amount in quotes]
+            return " ".join(lines) + " The estimate includes the pool fee. Network fees are separate."
+    return None
+
+
 def observation_text(result, ko):
     """Financial amounts come from tool results. Model output can select the wording."""
     name, state = result["tool"], result["state"]
@@ -155,6 +196,10 @@ def observation_text(result, ko):
         return f"{name} 조회 상태는 {state}입니다. 출처와 조회 범위를 확인해 주세요." if ko else (
             f"{TOOL_DESCRIPTIONS[name]} Status {state}. See the reported coverage and source."
         )
+    if not ko:
+        summary = reader_market_summary(name, result.get("facts", {}))
+        if summary:
+            return summary
     messages = {
         "get_pool_state": ("현물 비율·수수료·활성 유동성을 같은 메인넷 블록에서 확인했습니다.",
                            "Spot ratio, swap fee and active liquidity were observed at the same mainnet block."),

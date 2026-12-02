@@ -11,29 +11,35 @@ const chatFolder = "chat";
 const chat = read(join(chatFolder, "chat-evidence.json"));
 const mcp = read("mcp-proof.json");
 const trace = readFileSync(join(capture, "retail/engine-trace.jsonl"), "utf8").trim().split("\n").map(JSON.parse);
-const { localOrder, case4, case5, case6 } = institution;
+const orders = institution.localOrders;
 
 assert.equal(retail.cases.length, 3);
 assert.deepEqual(retail.failures, []);
 assert.equal(retail.chainId, 31337);
-assert.equal(localOrder.before.status, "OPEN");
-assert.equal(localOrder.after.status, "FILLED");
-assert.equal(localOrder.before.remainingQuantity, localOrder.quantity);
-assert.equal(localOrder.after.filledQuantity, localOrder.quantity);
-assert.equal(localOrder.after.remainingQuantity, "0");
-assert.equal(localOrder.after.fills.length, 1);
-assert.equal(localOrder.browserEncryptedPosts, 2);
-assert.equal(localOrder.visibleFilledStatus, "Matched");
-assert.equal(case4.status, "FILLED");
-assert(case4.sellerNetMicroUSDT > case4.alternativeNetMicroUSDT);
-assert.equal(case5.status, "PENDING");
-assert.equal(case6.status, "FILLED");
-assert.equal(case5.orderFingerprint, case6.orderFingerprint);
-assert.match(case5.orderFingerprint, /^[0-9a-f]{10}$/);
-assert(case5.eligibleLots < case5.remainingLots);
-assert.equal(case5.eligibleLots + case6.addedLots, case6.fillLots);
-assert.equal(case5.remainingLots, case6.fillLots);
-assert.equal(case6.remainingLots, 0);
+assert.equal(orders.length, 3);
+assert.deepEqual(orders.map((order) => order.case), ["immediate", "pending", "pending-to-filled"]);
+assert.equal(new Set(orders.map((order) => order.orderFingerprint)).size, 3);
+assert(orders.every((order) => order.market === orders[0].market));
+const [immediate, pending, transitioning] = orders;
+assert.equal(immediate.before.status, "FILLED");
+assert.equal(immediate.visibleInitialStatus, "Matched");
+assert.equal(pending.before.status, "OPEN");
+assert.equal(pending.after.status, "OPEN");
+assert.equal(pending.afterOtherFill.status, "OPEN");
+assert.equal(transitioning.before.status, "OPEN");
+for (const order of [pending, transitioning]) {
+  assert.equal(order.before.remainingQuantity, order.quantity);
+  assert.equal(order.before.filledQuantity, "0");
+  assert.equal(order.visibleInitialStatus, "Pending");
+}
+assert.equal(pending.afterOtherFill.remainingQuantity, pending.quantity);
+for (const order of [immediate, transitioning]) {
+  assert.equal(order.after.status, "FILLED");
+  assert.equal(order.after.filledQuantity, order.quantity);
+  assert.equal(order.after.remainingQuantity, "0");
+  assert.equal(order.after.fills.length, 1);
+  assert.equal(order.visibleFilledStatus, "Matched");
+}
 assert.equal(institution.manualSettlements, 0);
 assert.equal(institution.externalRequests, 0);
 assert.equal(institution.unauthorizedRead, "404");
@@ -49,10 +55,8 @@ assert.equal(chat.orderForm.after.minimumPrice, "0.08");
 
 const fmt = (value) => Number(value).toLocaleString("en-US", { maximumFractionDigits: 6 });
 const usdt = (value) => fmt(value) + " USDT";
-const micro = (value) => usdt(Number(value) / 1e6);
 const retailTag = "RETAIL · ANVIL FORK 31337";
-const instTag = "INSTITUTIONAL · SYNTHETIC ORDERS · MOCK LEDGER";
-const mainnet = "HASHKEY CHAIN MAINNET 177 · READ ONLY · WAIT EDITED";
+const mainnet = "HASHKEY CHAIN MAINNET 177 · LIVE MARKET DATA · WAIT EDITED";
 
 function shot(group, file, duration, caption, extra = {}) {
   const path = join(group, file);
@@ -84,30 +88,38 @@ liveResult(chat.overview, "get_pool_activity");
 const quote = liveResult(chat.quote, "get_price_impact");
 const estimatedReceive = Object.entries(quote.facts).find(([label]) => /estimated receive/i.test(label))?.[1];
 assert(estimatedReceive);
+const quoteAmount = Number(estimatedReceive.split(" ")[0].replaceAll(",", ""));
+assert(Number.isFinite(quoteAmount));
+for (const turn of [chat.overview, chat.quote, chat.draft]) {
+  assert(typeof turn.answer === "string" && turn.answer.trim() && !/[가-힣]/.test(turn.answer),
+    "Every Copilot answer in the film must be in English");
+}
 
 const draft = chat.draft.markers;
-const draftOffset = -0.8;
-const draftDuration = 9.5;
+const draftOffset = -0.45;
+const draftStart = draft.chooseStart + draftOffset;
+const draftDuration = Math.ceil((draft.applied - draftStart + 0.15) * 10) / 10;
+const appliedDuration = Number((11 - draftDuration).toFixed(1));
 assert(draft.chooseStart < draft.chooseQuantity && draft.chooseQuantity < draft.choosePrice &&
   draft.choosePrice < draft.confirmClick && draft.confirmClick < draft.applied &&
-  draft.chooseStart + draftOffset + draftDuration >= draft.applied + 0.8, "Show each draft choice and confirmation");
+  appliedDuration >= 2, "Show each draft choice, confirmation and review");
 
-const poolCaption = "I check the spot price, recent swaps and source block.";
 const scenes = [{
   id: "intro", title: "OptiMarket", tag: "HASHKEY CHAIN HACKATHON DEMO",
-  shots: [shot("intro", "intro.mp4", 5, "OptiMarket brings retail and institutional orders into one workspace.")],
+  shots: [shot("intro", "intro.mp4", 4, "OptiMarket brings retail and institutional orders into one workspace.")],
 }, {
-  id: "copilot", title: "Ask, analyze and prepare an order", tag: mainnet,
+  id: "copilot", title: "Ask about the market in plain English", tag: mainnet,
   shots: [
-    chatMotion(chat.overview, "typing", 0, 5, "I ask the Copilot about the WHSK pool."),
-    chatMotion(chat.overview, "tool", -0.2, 1.5, "Qwen3 looks up live HashKey Chain data."),
-    chatStill(chat.overview, "pool", 2.5, poolCaption),
-    chatMotion(chat.overview, "sources", -1.1, 2, poolCaption),
-    chatMotion(chat.quote, "typing", 0, 4, "What would I get for selling 1,000 WHSK?"),
-    chatStill(chat.quote, "quote", 4, "HSKSwap estimates " + estimatedReceive + " before network gas."),
+    chatMotion(chat.overview, "send", -1.5, 2.5, "I ask for a simple update on the WHSK market."),
+    chatStill(chat.overview, "answer", 5.5, "The Copilot explains the current price and recent buying and selling."),
+    chatMotion(chat.quote, "send", -1.5, 2.5, "I ask what I could get for selling 1,000 WHSK."),
+    chatStill(chat.quote, "answer", 4.5,
+      "The estimate is about " + quoteAmount.toLocaleString("en-US", { maximumFractionDigits: 2 }) +
+      " USDT. Network fees are separate."),
     chatMotion(chat.draft, "chooseStart", draftOffset, draftDuration,
-      "I review the draft, select the quantity and limit price, and confirm my choices.", { tag: retailTag }),
-    chatStill(chat.draft, "applied", 3.5, "I check the updated order form. It now shows 1,000 WHSK and a 0.08 USDT minimum.", { tag: retailTag }),
+      "I choose which changes to apply and confirm them.", { tag: retailTag }),
+    chatStill(chat.draft, "applied", appliedDuration,
+      "The form is ready for me to review. I decide when to place the order.", { tag: retailTag }),
   ],
 }];
 
@@ -156,51 +168,53 @@ for (const [index, row] of retail.cases.entries()) {
   ] });
 }
 
-const entry = localOrder.timestamps;
-const entryStart = Math.max(0, entry.entryStart - 0.2);
-const entryDuration = Math.ceil((entry.placeClick - entryStart + 0.45) * 10) / 10;
-const localPendingDuration = 2;
-const localMatchedDuration = Number((13 - entryDuration - localPendingDuration).toFixed(1));
-assert(entry.entryStart < entry.sellSelected && entry.sellSelected < entry.quantityEntered &&
-  entry.quantityEntered < entry.priceTyping && entry.priceTyping < entry.priceEntered &&
-  entry.placeClick - entry.priceEntered >= 0.65 && entry.placeClick < entry.accepted &&
-  entry.accepted < entry.peerArrival && entry.peerArrival < entry.filledVisible &&
-  localMatchedDuration >= 1.5, "Show the whole institutional order entry and both order states");
-const localBookTag = "INSTITUTIONAL · LOCAL ORDER BOOK · " + localOrder.market.toUpperCase();
-const localFill = localOrder.after.fills[0];
-const demoOrderTag = "INSTITUTIONAL · PRIVATE MOCK LEDGER · DEMO ORDER " + case5.orderFingerprint.toUpperCase();
+const localBookTag = "INSTITUTIONAL · LOCAL HSK / USD ORDER BOOK";
+const institutionCases = [
+  { title: "Institutional order 1 fills immediately", duration: 11,
+    caption: "A buyer is already offering $" + Number(immediate.after.fills[0].price).toFixed(2) + ". All " + immediate.quantity + " HSK fill immediately." },
+  { title: "Institutional order 2 stays pending", duration: 11,
+    caption: "No seller meets my $" + pending.limitPrice + " limit. The order stays Pending." },
+  { title: "Institutional order 3 fills after waiting", duration: 13 },
+];
+
+for (const [index, order] of orders.entries()) {
+  const outcome = institutionCases[index];
+  const t = order.timestamps;
+  const start = Math.max(0, t.entryStart - 0.2);
+  const inputDuration = Math.ceil((Math.max(t.placeClick + 0.35, t.accepted + 0.25) - start) * 10) / 10;
+  assert(t.entryStart < t.sideSelected && t.sideSelected < t.quantityEntered &&
+    t.quantityEntered < t.priceTyping && t.priceTyping < t.priceEntered &&
+    t.placeClick - t.priceEntered >= 0.55 && t.placeClick < t.accepted,
+    "Show selection, quantity, price and submission for " + order.case);
+  const tag = localBookTag + " · ORDER " + (index + 1);
+  const inputCaption = order.side === "Buy" ?
+    "I choose Buy, type the quantity and maximum price, then click Place order." :
+    "I choose Sell, type the quantity and minimum price, then click Place order.";
+  const shots = [shot("institution", order.video, inputDuration, inputCaption, { start })];
+  if (order.case === "pending-to-filled") {
+    const transitionStart = Number((start + inputDuration).toFixed(3));
+    const transitionDuration = Math.ceil((t.filledVisible - transitionStart + 0.45) * 10) / 10;
+    const filledDuration = Number((outcome.duration - inputDuration - transitionDuration).toFixed(1));
+    assert(t.accepted < transitionStart && transitionStart < t.peerArrival &&
+      t.peerArrival < t.filledVisible && filledDuration >= 2,
+      "Allow time to see the same order change from Pending to Matched");
+    shots.push(
+      shot("institution", order.video, transitionDuration,
+        "The order waits until a buyer meets the $" + order.limitPrice + " minimum.", { start: transitionStart }),
+      shot("institution", order.frames.filled, filledDuration, "The same order fills automatically. Order 2 is still Pending.", { tag: tag + " · FILLED" }),
+    );
+  } else {
+    const resultDuration = Number((outcome.duration - inputDuration).toFixed(1));
+    assert(resultDuration >= 2, "Leave time to read the result for " + order.case);
+    shots.push(shot("institution", order.frames.accepted, resultDuration, outcome.caption,
+      { tag: tag + (order.before.status === "FILLED" ? " · FILLED" : " · PENDING") }));
+  }
+  scenes.push({ id: "institution-" + order.case, title: outcome.title, tag, shots });
+}
+
 scenes.push({
-  id: "institution-entry", title: "Place an institutional limit order", tag: localBookTag,
-  shots: [
-    shot("institution", localOrder.video, entryDuration,
-      "I choose Sell, enter the quantity and minimum price, then click Place order.", { start: entryStart }),
-    shot("institution", localOrder.frames.accepted, localPendingDuration, "My order is now Pending in the local book."),
-    shot("institution", localOrder.frames.filled, localMatchedDuration,
-      "A buy order arrives. All " + localFill.quantity + " HSK match at $" + Number(localFill.price).toFixed(2) + " each."),
-  ],
-}, {
-  id: "institution-immediate", title: "Private institutional matching", tag: instTag,
-  shots: [
-    shot("institution", "case4.png", 3, "Two approved counterparties fill 60,000 + 40,000 WHSK.", {
-      tag: instTag + " · " + micro(case4.gainVsSingleMicroUSDT) + " MORE THAN SINGLE ROUTE",
-    }),
-  ],
-}, {
-  id: "institution-auto", title: "Pending orders re-optimize automatically", tag: instTag,
-  shots: [
-    shot("institution", "case5.png", 4,
-      "All " + fmt(case5.remainingLots) + " WETH lots must fill together. Only " + fmt(case5.eligibleLots) + " qualify.",
-      { tag: demoOrderTag + " · PENDING" }),
-    shot("institution", "case6.mp4", 3,
-      "An approved buyer adds the missing " + fmt(case6.addedLots) + " lots.",
-      { start: Math.max(0, case6.timestamps.authorizedArrival - 0.9), tag: demoOrderTag }),
-    shot("institution", "case6.png", 4,
-      "All " + fmt(case6.fillLots) + " WETH lots fill automatically, with no manual settlement.",
-      { tag: demoOrderTag + " · FILLED" }),
-  ],
-}, {
   id: "closing", title: "OptiMarket", tag: "HASHKEY CHAIN · HSKSWAP · QWEN3 · MCP",
-  shots: [shot("intro", "institution-home.png", 5, "OptiMarket for retail and institutional trading.")],
+  shots: [shot("intro", "institution-home.png", 4, "OptiMarket for retail and institutional trading.")],
 });
 
 const manifest = { brand: "OptiMarket", fullViewport: true, expectedSeconds: 120, filename: "OptiMarket-Demo.mp4", scenes };

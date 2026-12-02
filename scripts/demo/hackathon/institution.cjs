@@ -83,21 +83,29 @@ function installCapturePointer() {
   }, { passive: true });
 }
 
-async function captureLocalOrder(openPage, uiBase, engineBase) {
+async function captureLocalOrders(openPage, uiBase, engineBase) {
   const seller = await openPage();
   const buyer = await openPage();
-  const quantity = "100";
-  const limitPrice = "0.20";
   const path = "/engine/institutional/preorders";
   const post = (response) => new URL(response.url()).pathname === path && response.request().method() === "POST";
   const entry = (page) => page.getByRole("region", { name: "Order entry", exact: true });
-  const orderButton = (page) => entry(page).getByRole("button", { name: "Place order", exact: true });
+  const sideButton = (page, name) => entry(page).getByRole("button", { name, exact: true });
+  const orderButton = (page) => sideButton(page, "Place order");
+  const quantityInput = (page) => entry(page).getByLabel("HSK quantity");
+  const limitInput = (page, side) => entry(page).getByLabel(side === "Buy" ? /Maximum purchase price/ : /Minimum sale price/);
+  const cases = [
+    { id: "immediate", side: "Sell", quantity: "100", limitPrice: "0.20", initialStatus: "FILLED" },
+    { id: "pending", side: "Buy", quantity: "120", limitPrice: "0.10", initialStatus: "OPEN" },
+    { id: "pending-to-filled", side: "Sell", quantity: "160", limitPrice: "0.24", initialStatus: "OPEN" },
+  ];
+  const [immediate, pending, transition] = cases;
+
   async function openDesk(page) {
     await page.goto(uiBase);
     await page.getByRole("button", { name: "Institutional", exact: true }).click();
     await expect(entry(page).getByRole("heading", { name: "HSK / USD" })).toBeVisible();
   }
-  async function accepted(response, side) {
+  async function accepted(response, side, quantity) {
     assert.equal(response.status(), 200, side + " native institutional submit");
     const body = response.request().postDataJSON();
     assert.deepEqual(Object.keys(body), ["ciphertext"]);
@@ -108,6 +116,11 @@ async function captureLocalOrder(openPage, uiBase, engineBase) {
     assert.deepEqual(receipt.result, { side, asset: "HSK", unit: "USD", amount: Number(quantity) });
     return { receipt, authorization };
   }
+  async function readReceipt(authorization) {
+    const response = await fetch(engineBase + "/institutional/preorders", { headers: { Authorization: authorization } });
+    assert.equal(response.status, 200);
+    return response.json();
+  }
   function receiptState(receipt) {
     return {
       status: receipt.status, limitPrice: receipt.limitPrice,
@@ -115,111 +128,174 @@ async function captureLocalOrder(openPage, uiBase, engineBase) {
       fills: receipt.fills,
     };
   }
+  function checkFilled(receipt, initial) {
+    assert.equal(receipt.status, "FILLED");
+    assert.equal(receipt.filledQuantity, String(initial.result.amount));
+    assert.equal(receipt.remainingQuantity, "0");
+    assert.deepEqual(receipt.result, initial.result);
+    assert.equal(receipt.fills.length, 1);
+  }
+  function checkPending(receipt, quantity) {
+    assert.equal(receipt.status, "OPEN");
+    assert.equal(receipt.remainingQuantity, quantity);
+    assert.equal(receipt.filledQuantity, "0");
+    assert.deepEqual(receipt.fills, []);
+  }
+  async function placeCounterparty(quantity, price) {
+    await quantityInput(buyer).fill(quantity);
+    await limitInput(buyer, "Buy").fill(price);
+    const [response] = await Promise.all([buyer.waitForResponse(post), orderButton(buyer).click()]);
+    return accepted(response, "Buy", quantity);
+  }
 
   try {
     await seller.addInitScript(installCapturePointer);
     await openDesk(buyer);
-    await entry(buyer).getByLabel("HSK quantity").fill(quantity);
-    await entry(buyer).getByLabel(/Maximum purchase price/).fill("0.21");
+    const standingBid = await placeCounterparty(immediate.quantity, "0.21");
+    checkPending(standingBid.receipt, immediate.quantity);
     await openDesk(seller);
     await seller.bringToFront();
-    const sell = entry(seller).getByRole("button", { name: "Sell", exact: true });
-    const amount = entry(seller).getByLabel("HSK quantity");
-    const limit = entry(seller).getByLabel(/Minimum sale price/);
+    const assistant = seller.getByRole("complementary", { name: "Order assistant", exact: true });
+    await assistant.getByLabel("Chat options").click();
+    await assistant.getByRole("button", { name: "Collapse chat", exact: true }).click();
+    await expect(assistant.getByRole("button", { name: "Open chat", exact: true })).toBeVisible();
+
     const history = seller.getByRole("region", { name: "Your orders", exact: true });
-    const frames = { accepted: "entry-accepted.png", filled: "entry-filled.png" };
-    const timings = {};
-    let cursor = { x: 1220, y: 90 };
+    const selectAll = process.platform === "darwin" ? "Meta+A" : "Control+A";
+    let cursor = { x: 964, y: 156 };
     async function move(target) {
       const bounds = await target.boundingBox();
       assert(bounds, "Order control must be visible");
       const from = cursor;
       cursor = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
-      for (let index = 1; index <= 14; index++) {
-        const fraction = index / 14;
+      for (let index = 1; index <= 13; index++) {
+        const fraction = index / 13;
         const progress = fraction * fraction * (3 - 2 * fraction);
         await seller.mouse.move(from.x + (cursor.x - from.x) * progress, from.y + (cursor.y - from.y) * progress);
-        await sleep(22);
+        await sleep(21);
       }
     }
-    const click = () => seller.mouse.click(cursor.x, cursor.y, { delay: 65 });
-    const selectAll = process.platform === "darwin" ? "Meta+A" : "Control+A";
-    const videoName = "entry.mp4";
-    const video = await recordViewport(seller, resolve(output, videoName));
-    const mark = (label) => { timings[label] = Number(video.time().toFixed(3)); };
-    try {
-      mark("entryStart");
-      await move(sell);
-      await sleep(290);
+    const click = () => seller.mouse.click(cursor.x, cursor.y, { delay: 60 });
+    async function type(field, value, keyDelay) {
+      await move(field);
       await click();
-      await expect(sell).toHaveAttribute("aria-pressed", "true");
-      mark("sellSelected");
-      await sleep(450);
-
-      await move(amount);
-      await click();
-      await amount.press(selectAll);
-      await amount.press("Backspace");
-      await sleep(440);
-      await amount.pressSequentially(quantity, { delay: 250 });
-      await expect(amount).toHaveValue(quantity);
-      mark("quantityEntered");
-      await sleep(450);
-
-      await move(limit);
-      await click();
-      await limit.press(selectAll);
-      await limit.press("Backspace");
-      await sleep(450);
-      mark("priceTyping");
-      await limit.pressSequentially(limitPrice, { delay: 280 });
-      await expect(limit).toHaveValue(limitPrice);
-      mark("priceEntered");
-      await sleep(780);
-
-      await move(orderButton(seller));
-      await sleep(520);
-      const sellerPost = seller.waitForResponse(post);
-      mark("placeClick");
-      await click();
-      const { receipt: before, authorization } = await accepted(await sellerPost, "Sell");
-      assert.equal(before.status, "OPEN");
-      assert.equal(before.remainingQuantity, quantity);
-      assert.equal(before.filledQuantity, "0");
-      assert.equal(Number(before.limitPrice), Number(limitPrice));
-      await expect(history.getByText("Pending", { exact: true })).toBeVisible();
-      mark("accepted");
-      await seller.screenshot({ path: resolve(output, frames.accepted), caret: "hide" });
-      await sleep(1450);
-
-      const [buyerResponse] = await Promise.all([buyer.waitForResponse(post), orderButton(buyer).click()]);
-      const { receipt: counterparty } = await accepted(buyerResponse, "Buy");
-      assert.equal(counterparty.status, "FILLED");
-      mark("peerArrival");
-      await expect(history.getByText("Matched", { exact: true })).toBeVisible();
-      mark("filledVisible");
-      await history.getByText("Order details", { exact: true }).click();
-      await expect(history.getByText("100 HSK at 0.2 USD · Total 20 USD", { exact: true })).toBeVisible();
-      await seller.screenshot({ path: resolve(output, frames.filled), caret: "hide" });
-      const sameOrder = await fetch(engineBase + "/institutional/preorders", { headers: { Authorization: authorization } });
-      assert.equal(sameOrder.status, 200);
-      const after = await sameOrder.json();
-      assert.equal(after.status, "FILLED");
-      assert.equal(after.filledQuantity, quantity);
-      assert.equal(after.remainingQuantity, "0");
-      assert.deepEqual(after.result, before.result);
-      assert.deepEqual(after.fills, counterparty.fills);
-      await sleep(1500);
-      return {
-        video: videoName, frames, timestamps: timings,
-        market: "HSK / USD", quantity, limitPrice, visibleFilledStatus: "Matched",
-        orderFingerprint: sha(authorization.slice(7)).slice(0, 10),
-        before: receiptState(before), after: receiptState(after),
-        browserEncryptedPosts: 2,
-      };
-    } finally {
-      await video.finish();
+      await field.press(selectAll);
+      await field.press("Backspace");
+      await sleep(315);
+      await field.pressSequentially(value, { delay: keyDelay });
+      await expect(field).toHaveValue(value);
     }
+    function rowFor({ side, quantity }) {
+      return history.getByRole("listitem").filter({ has: seller.getByText(side + " " + quantity + " HSK", { exact: true }) });
+    }
+    async function capture({ id, side, quantity, limitPrice, initialStatus }) {
+      const videoName = "entry-" + id + ".mp4";
+      const frames = { accepted: "entry-" + id + "-accepted.png" };
+      const timestamps = {};
+      const row = rowFor({ side, quantity });
+      const video = await recordViewport(seller, resolve(output, videoName));
+      const mark = (label) => { timestamps[label] = Number(video.time().toFixed(3)); };
+      try {
+        mark("entryStart");
+        const sideChoice = sideButton(seller, side);
+        await move(sideChoice);
+        await sleep(260);
+        await click();
+        await expect(sideChoice).toHaveAttribute("aria-pressed", "true");
+        mark("sideSelected");
+        if (side === "Sell") timestamps.sellSelected = timestamps.sideSelected;
+        await sleep(330);
+
+        await type(quantityInput(seller), quantity, 205);
+        mark("quantityEntered");
+        await sleep(335);
+
+        const limit = limitInput(seller, side);
+        await move(limit);
+        await click();
+        await limit.press(selectAll);
+        await limit.press("Backspace");
+        await sleep(345);
+        mark("priceTyping");
+        await limit.pressSequentially(limitPrice, { delay: 255 });
+        await expect(limit).toHaveValue(limitPrice);
+        mark("priceEntered");
+        await sleep(545);
+
+        await move(orderButton(seller));
+        await sleep(470);
+        const sellerPost = seller.waitForResponse(post);
+        mark("placeClick");
+        await click();
+        const { receipt: before, authorization } = await accepted(await sellerPost, side, quantity);
+        assert.equal(Number(before.limitPrice), Number(limitPrice));
+        assert.equal(before.status, initialStatus);
+        if (id === immediate.id) checkFilled(before, before);
+        else checkPending(before, quantity);
+        const initialLabel = initialStatus === "FILLED" ? "Matched" : "Pending";
+        await expect(row.getByText(initialLabel, { exact: true })).toBeVisible();
+        mark("accepted");
+        if (id === immediate.id) {
+          const filledBid = await readReceipt(standingBid.authorization);
+          checkFilled(filledBid, standingBid.receipt);
+          assert.deepEqual(before.fills, filledBid.fills);
+          assert.equal(before.fills[0].price, "0.21");
+          await row.getByText("Order details", { exact: true }).click();
+          await expect(row.getByText("100 HSK at 0.21 USD · Total 21 USD", { exact: true })).toBeVisible();
+        }
+        await seller.screenshot({ path: resolve(output, frames.accepted), caret: "hide" });
+        await sleep(id === transition.id ? 1300 : 680);
+
+        let after = await readReceipt(authorization);
+        if (id === transition.id) {
+          const fillBid = await placeCounterparty(quantity, "0.25");
+          mark("peerArrival");
+          checkFilled(fillBid.receipt, fillBid.receipt);
+          await expect(row.getByText("Matched", { exact: true })).toBeVisible();
+          mark("filledVisible");
+          await row.getByText("Order details", { exact: true }).click();
+          await expect(row.getByText("160 HSK at 0.24 USD · Total 38.4 USD", { exact: true })).toBeVisible();
+          frames.filled = "entry-" + id + "-filled.png";
+          await seller.screenshot({ path: resolve(output, frames.filled), caret: "hide" });
+          mark("filledDetails");
+          after = await readReceipt(authorization);
+          checkFilled(after, before);
+          assert.deepEqual(after.fills, fillBid.receipt.fills);
+          assert.equal(after.fills[0].price, "0.24");
+          await sleep(1120);
+        } else if (id === pending.id) {
+          checkPending(after, quantity);
+        } else {
+          checkFilled(after, before);
+        }
+        return {
+          authorization,
+          proof: {
+            case: id, video: videoName, frames, timestamps, side,
+            market: "HSK / USD", quantity, limitPrice,
+            visibleInitialStatus: initialLabel,
+            visibleFilledStatus: after.status === "FILLED" ? "Matched" : null,
+            orderFingerprint: sha(authorization.slice(7)).slice(0, 10),
+            before: receiptState(before), after: receiptState(after),
+            browserEncryptedPosts: id === pending.id ? 1 : 2,
+          },
+        };
+      } finally {
+        await video.finish();
+      }
+    }
+    const orders = [];
+    for (const orderCase of cases) {
+      orders.push(await capture(orderCase));
+      if (orderCase.id === immediate.id) await rowFor(orderCase).getByText("Order details", { exact: true }).click();
+    }
+    const waiting = orders.find(({ proof }) => proof.case === pending.id);
+    const waitingAfterOtherFill = await readReceipt(waiting.authorization);
+    checkPending(waitingAfterOtherFill, pending.quantity);
+    await expect(rowFor(pending).getByText("Pending", { exact: true })).toBeVisible();
+    waiting.proof.afterOtherFill = receiptState(waitingAfterOtherFill);
+    assert.equal(new Set(orders.map(({ proof }) => proof.orderFingerprint)).size, cases.length);
+    return orders.map(({ proof }) => proof);
   } finally {
     await Promise.all([seller.context().close(), buyer.context().close()]);
   }
@@ -322,7 +398,7 @@ async function run() {
       });
       return context.newPage();
     }
-    const localOrder = await captureLocalOrder(openPage, uiBase, engineBase);
+    const localOrders = await captureLocalOrders(openPage, uiBase, engineBase);
     const page = await openPage();
     page.on("request", (request) => {
       const path = new URL(request.url()).pathname;
@@ -476,7 +552,7 @@ async function run() {
     assert(!operations.some(({ kind }) => /rfq|\/settle$|commitment/i.test(kind)));
     const proof = {
       health: { execution: health[0].network, privateLedger: health[1].settlement },
-      localOrder,
+      localOrders,
       signedRequests: { bodyFields: ["ciphertext"], count: operations.filter(({ method, kind }) => method === "POST" && kind === "/orders/encrypted").length },
       unauthorizedRead: "404", unauthenticatedRead: "401", externalRequests: 0, manualSettlements: 0,
       case4: { status: outcome4.status, asset: "WHSK", route: [{ participant: institution.label, lots: 60000 }, { participant: maker.label, lots: 40000 }], ...receiptMetrics(outcome4.fills[0]), alternativeNetMicroUSDT: audit.alternativeNetMicroUSDT, gainVsSingleMicroUSDT: outcome4.fills[0].cashDelta - audit.alternativeNetMicroUSDT, timestamps: immediateTimestamps },

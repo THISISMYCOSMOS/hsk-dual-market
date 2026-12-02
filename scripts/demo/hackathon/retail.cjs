@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { createRequire } = require('node:module');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { recordViewport } = require('./record.cjs');
+const { installEnglishOrderStatus, recordViewport } = require('./record.cjs');
 
 const frontend = createRequire(path.resolve(__dirname, '../../../frontend/package.json'));
 const { chromium, expect } = frontend('@playwright/test');
@@ -148,6 +148,7 @@ function candidate(row, roles) {
 async function capture(browser, traders, manifest, item) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const { page, sell } = await newTrader(context, traders, manifest);
+  await page.addInitScript(installEnglishOrderStatus);
   await installRecordedCursor(page);
   const pointer = recordedPointer(page);
   const recorder = await recordViewport(page, path.join(out, `${item.id}.mp4`));
@@ -160,6 +161,7 @@ async function capture(browser, traders, manifest, item) {
     const filename = `${item.id}-${label}.png`;
     mark(label);
     markers[label].filename = filename;
+    assert.doesNotMatch(await page.locator('main').innerText(), /[가-힣]/, 'English capture contains Korean copy');
     await page.screenshot({ path: path.join(out, filename), animations: 'disabled' });
     await page.waitForTimeout(450);
   }

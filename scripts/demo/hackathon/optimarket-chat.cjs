@@ -12,9 +12,9 @@ const directory = path.resolve(process.argv[2] || path.join(root, ".runtime/opti
 const origin = new URL(process.env.HSK_CAPTURE_URL || "http://127.0.0.1:5199/");
 const chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const QUESTIONS = [
-  "How is the WHSK/USDT pool doing right now?",
-  "What happens if I sell 1,000 WHSK?",
-  "Set up a sell order for 1,000 WHSK at a minimum price of 0.08 USDT.",
+  "WHSK/USDT pool overview in plain English?",
+  "If I sell 1,000 WHSK, how much would I receive?",
+  "Draft a sell order for 1,000 WHSK at a minimum price of 0.08 USDT.",
 ];
 
 const schema = Object.freeze({
@@ -85,6 +85,7 @@ function summarize(batch) {
   const init = batch.find(({ event }) => event.type === "request_started").event;
   return {
     model: init.model,
+    answer: done.explanation ?? done.question,
     modelTools: done.modelTools || [],
     llmCalls: done.llmCalls,
     tokens: done.tokens,
@@ -167,19 +168,11 @@ async function main() {
       const thread = node.closest(".assistant-thread");
       thread.scrollBy({ top: node.getBoundingClientRect().top - thread.getBoundingClientRect().top - offset });
     }, offset);
-    const frame = async (name, target = assistant) => {
-      const rect = await target.boundingBox();
-      assert(rect && rect.width && rect.height, "Capture target hidden");
-      const clip = Object.fromEntries(Object.entries(rect).map(([key, value]) => [key, Math.trunc(value)]));
-      await page.screenshot({ path: path.join(directory, name + "-chat.png"), clip });
-      return clip;
-    };
     const shots = async (key, marker, target) => {
       if (target) await scroll(target);
       await delay(250);
       await still(key + "-" + marker);
-      const clip = await frame(key + "-" + marker);
-      return { file: key + "-" + marker + ".png", focus: key + "-" + marker + "-chat.png", clip };
+      return { file: key + "-" + marker + ".png" };
     };
     const turn = async (key, question, shoot) => {
       const marks = {};
@@ -208,6 +201,7 @@ async function main() {
         assert(batch.some(({ event }) => event.type === "completed"),
           "The real Copilot stream did not complete.");
         const report = summarize(batch);
+        assert(report.answer && !/[가-힣]/.test(report.answer), "Film replies must be in English.");
         const resultReview = assistant.locator(".assistant-exchange").last();
         await resultReview.locator(".assistant-answer").waitFor();
         await assistant.getByRole("button", { name: "Send", exact: true }).waitFor();
@@ -239,7 +233,20 @@ async function main() {
       .assistant-expanded .assistant-result + .assistant-result { margin-top: 14px; }
       .assistant-expanded .assistant-result h3 { font-size: 1.05rem; margin-bottom: 6px; }
       .assistant-expanded .assistant-answer a { color: #a4e9dc; }
+      .capture-answer .assistant-expanded .assistant-exchange:has(~ .assistant-exchange),
+      .capture-answer .assistant-expanded .assistant-result { display: none; }
+      .capture-answer .assistant-expanded .assistant-answer { font-size: 19px; line-height: 1.55; }
     ` });
+    const captureAnswer = async (shown, resultReview) => {
+      await page.evaluate(() => document.documentElement.classList.add("capture-answer"));
+      try {
+        await resultReview.locator(".assistant-answer").waitFor({ state: "visible" });
+        await shown("answer", resultReview.locator(".assistant-question"));
+        await delay(2600);
+      } finally {
+        await page.evaluate(() => document.documentElement.classList.remove("capture-answer"));
+      }
+    };
     await turn("overview", QUESTIONS[0], async ({ report, shown, resultReview }) => {
       for (const tool of ["get_pool_state", "get_pool_activity"]) {
         assert(report.results?.some((item) => item.tool === tool && item.state === "AVAILABLE"),
@@ -247,10 +254,11 @@ async function main() {
       }
       assert(report.modelTools.includes("get_pool_state"), "The overview requires an actual model-selected pool tool.");
       assert(report.sources.some((source) => source.chainId === 177 && source.block), "Mainnet block missing.");
+      assert.match(report.answer, /WHSK is trading at about/);
+      assert.match(report.answer, /WHSK buy trades/);
+      await captureAnswer(shown, resultReview);
       await shown("pool", resultReview.getByText("Pool overview", { exact: true }));
-      await delay(2300);
       await shown("activity", resultReview.getByText("Recent swaps", { exact: true }));
-      await delay(2300);
       const source = resultReview.getByText("Sources", { exact: true });
       await source.click();
       await shown("sources", source);
@@ -262,8 +270,10 @@ async function main() {
       assert(quote?.state === "AVAILABLE" && report.sources.some((source) => source.chainId === 177),
         "Quoter did not produce a real mainnet quote.");
       assert(report.modelTools.includes("get_price_impact"), "The quote requires an actual model-selected price impact tool.");
+      assert.match(report.answer, /would return about/);
+      assert.match(report.answer, /Network fees are separate/);
+      await captureAnswer(shown, resultReview);
       await shown("quote", resultReview.locator(".assistant-question"));
-      await delay(3300);
       const source = resultReview.getByText("Sources", { exact: true });
       await source.click();
       await shown("sources", source);
@@ -275,6 +285,7 @@ async function main() {
     await turn("draft", QUESTIONS[2], async ({ report, shown, mark }) => {
       assert.deepEqual(report.proposals, { side: "SELL", amount: "1000", price: "0.08" });
       const draft = assistant.locator(".assistant-draft");
+      await shown("answer", assistant.locator(".assistant-exchange").last().locator(".assistant-question"));
       const useProposal = (name) => draft.getByRole("group", { name, exact: true })
         .getByRole("radio", { name: "Use proposal", exact: true });
       const quantityChoice = useProposal("Quantity");
