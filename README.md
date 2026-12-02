@@ -8,7 +8,7 @@ Two traders with opposite orders on WHSK/USDT swap with each other when that bea
 
 Hackathon prototype on a tiny test pool: the figures prove a mechanism, not a saving. Read [Limitations](#limitations) before you judge them.
 
-**Contents:** [Proof at a glance](#proof-at-a-glance) | [What it does](#what-it-does) | [How it works](#how-it-works) | [Results on 133](#results-on-133) | [Guards and tests](#guards-and-tests) | [FAQ](#faq) | [Limitations](#limitations) | [Run it](#run-it) | [Status](#status) | [Details](#details) | [Track fit](#track-fit-ai-agent-trading) | [Submission info](#submission-info)
+**Contents:** [Proof at a glance](#proof-at-a-glance) | [What it does](#what-it-does) | [User flows](#user-flows) | [How it works](#how-it-works) | [Results on 133](#results-on-133) | [Guards and tests](#guards-and-tests) | [FAQ](#faq) | [Limitations](#limitations) | [Run it](#run-it) | [Status](#status) | [Details](#details) | [Track fit](#track-fit-ai-agent-trading) | [Submission info](#submission-info)
 
 ## The pitch
 
@@ -39,31 +39,51 @@ Why it matters: opposite orders on one pair each pay the DEX spread and price im
 - **Institutional.** An institution signs a mandate (side, quantity, limit price, expiry, allowed counterparties). `InstitutionalSettlement` checks the mandate and each counterparty signature on chain.
 - **Copilot.** A local model (Ollama, `qwen3:1.7b`, plus `qwen2.5:3b` for drafts) answers pool questions with read-only tools and drafts order fields. The user confirms the fields and signs.
 
-### Walkthrough
+## User flows
 
-Each image is a scene of the [demo video](reports/optimarket-demo-133/OptiMarket-Demo-133.mp4) (English subtitles in `reports/optimarket-demo-133/English.srt`, cut list in `Timeline.md`). Steps 1 to 3 run on the local mock engine; steps 4 to 6 are chain 133. Screen labels are in [Screen structure](docs/details/screens.md).
+The product has two kinds of users and one kind of checker. Each flow below is one person's path through the screens. Every screen change has a GIF or a still from the [demo video](reports/optimarket-demo-133/OptiMarket-Demo-133.mp4). Screen labels are in [Screen structure](docs/details/screens.md).
 
-**1. Ask the Copilot about the pool (video 0:05-0:18).** The chat panel answers a pool question with tools that read chain 177. The local model (`hsk-trade-cpu`, Ollama) picked the pool tools itself; about 14 s of model wait is cut. Sources: HashKey Chain Mainnet, Chain ID 177, block 30941311.
+| Flow | Who | Their problem | What they do | What they get | Where it runs |
+|---|---|---|---|---|---|
+| [1. Retail trader](#flow-1-retail-trader-ask-draft-settle) | Someone selling or buying WHSK | A DEX swap pays the spread and price impact even when an opposite order exists | Asks the Copilot, confirms a drafted order, signs | A direct match when it beats the DEX for both sides, or the DEX route when nothing beats it | Copilot and routing on the local engine; settlement on chain 133 |
+| [2. Institution](#flow-2-institution-private-limit-order-to-settlement-on-133) | A desk trading a block it does not want to show | A public order book leaks size and price | Places a private limit order; it matches inside the app's book | One delivery-versus-payment settlement under a signed mandate | Order and match in the app; settlement on chain 133 |
+| [3. Judge](#flow-3-judge-check-it-without-our-code) | Anyone checking our claims | Screenshots prove nothing | Opens the explorer, runs two `curl` calls | The same balances and amounts we report | Chain 133, read-only |
+
+### Flow 1: Retail trader, ask, draft, settle
+
+**1. Ask the Copilot about the pool.** The chat panel answers a pool question with tools that read mainnet 177. The local model picked the pool tools itself; about 14 s of model wait is cut. Sources: HashKey Chain Mainnet, chain 177, block 30941311.
 
 ![The question is typed into the chat panel; the answer arrives and the Sources block opens: HashKey Chain Mainnet, chain ID 177, pool 0x4ff5...05dc, block 30941311](docs/media/copilot-pool.gif)
 
-**2. Draft an order, confirm the fields (0:18-0:36).** "Sell 1,000 WHSK, minimum 0.08" returns a draft (SELL, 1000, 0.08). After the user confirms, only the form changes. No order is registered and nothing is signed. In this take the server's rule parser produced the draft; the model returned no tool choice.
+**2. Get a draft, confirm the fields.** "Sell 1,000 WHSK, minimum 0.08" returns a draft (SELL, 1000, 0.08). After the user confirms, only the form changes. No order is registered and nothing is signed. In this take the server's rule parser produced the draft; the model returned no tool choice.
 
 ![The draft card lists SELL, 1000, 0.08; the user confirms and the order form's minimum sale price becomes 0.08](docs/media/draft-apply.gif)
 
-**3. Nothing beats the DEX, so nothing settles (0:36-0:44).** At 10 WHSK (the mock engine adds a synthetic counter-order that would hide this case at 1,000) the card shows 0 USDT net savings and 100% DEX. The order does not settle.
+**3. When nothing beats the DEX, nothing settles.** At 10 WHSK the result card shows 0 USDT net savings and 100% DEX, so the order goes to the DEX route. (The mock engine adds a synthetic counter-order, which would hide this case at 1,000.)
 
 ![The Trade result card for SELL 10 WHSK: 0 USDT net savings, original route estimate 0.80454 USDT, 100% DEX](docs/media/04-dex-only.png)
 
-**4. Settle a separate 0.012 WHSK order on chain 133 (0:44-1:02).** `retail_testnet.py --live` ran once with the demo wallets; the video replays its recorded output (setup txs and the report block collapsed) and says so on screen.
+**4. A direct match settles on chain 133.** A separate 0.012 WHSK sell and buy were settled by `retail_testnet.py --live` with the demo wallets. The video shows its recorded output.
 
 ![Recorded terminal output: settlementTx 0x4513...b999, receiptStatus 1, block 36521165, route DIRECT_MATCH](docs/media/05-settle-terminal.png)
 
-**5. Read the receipt in the app, then on the explorer (1:02-1:44).** Open `/#Execution%20History` in the 133 build. The receipt (the image at the top) shows tx, block, route, both fills against their benchmark, the service fee and the operator gas. On the explorer, the Token transfers tab shows the seller's 0.012 WHSK and the buyer's 0.000999 tUSDT going into the settlement contract, which pays 0.000928 tUSDT to the seller, the WHSK to the buyer and the two fees to the fee recipient.
+**5. Read the receipt in the app, then on the explorer.** The 133 build's Execution History shows the receipt (the image at the top): tx, block, route, each fill next to its DEX benchmark, the service fee and the operator gas. On the explorer, the Token transfers tab shows the seller's 0.012 WHSK and the buyer's 0.000999 tUSDT going into the settlement contract, which pays 0.000928 tUSDT to the seller, the WHSK to the buyer and the two fees to the fee recipient.
 
 ![The receipt card; clicking its tx link opens the explorer page for 0x4513...b999 with status Success and block 36521165](docs/media/receipt-to-explorer.gif)
 
-**6. Institutional receipt (1:44-1:52).** The "Testnet settlement receipt" panel shows the institutional settlement on 133: block 36431008, the `Settled` event, the order commitment, and that the deployed code matches the compiled source. It was settled by `scripts/demo/institution.py`; the order was not placed from this page.
+### Flow 2: Institution, private limit order to settlement on 133
+
+**1. Place a private limit order; it matches in the app.** In the Institutional tab the desk picks USD / HKD and sells 10,000 USD with a 7.79 HKD minimum. A resting buy at 7.80 is already in the book, so the order shows "Matched" and the order assistant reports FILLED.
+
+![The Institutional tab: USD / HKD, Sell 10,000 at a 7.79 minimum, Place order; Your orders shows Sell 10000 USD Matched and the order assistant shows FILLED, remaining quantity 0](docs/media/institution-order.gif)
+
+**2. The match settles on chain 133 and the institution wallet receives the cash.** `scripts/demo/institution_from_book.py` reads that fill from the app's database and settles it in one transaction under an EIP-712 mandate built from the order. Result: tx 0xfece...38d4, block 36526290; the institution wallet goes -10,000 test USD and +78,000 test HKD. Details, keys and limits are under [Results on 133](#institutional-order-from-the-screen-to-chain-133).
+
+### Flow 3: Judge, check it without our code
+
+Open the [demo trade on the explorer](https://testnet-explorer.hskchain.net/tx/0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999). Then run the two `curl` calls in [Recheck the demo trade](#recheck-the-demo-trade-with-read-only-rpc-calls). They read both wallets' balances one block before and at the settlement block, and print the amounts in the table above.
+
+An earlier institutional settlement, made from a script-built order rather than the app, is shown in the app's "Testnet settlement receipt" panel (tx 0xb67c...1ac, block 36431008, deployed code matches the source).
 
 ![The institutional Testnet settlement receipt: tx 0xb67c...1ac, block 36431008, Success, Settled(bytes32,bytes32), deployed code matches the compiled source](docs/media/08-institution-receipt.png)
 
@@ -297,12 +317,12 @@ What the track asks for, and where this project answers it. "Partly" and "No" ar
 | Track asks for | Here | Where |
 |---|---|---|
 | Agent trading on a DEX such as HSKSwap | Partly: the engine routes each order to HSKSwap, a direct match or both, and settles only the better route; it executes signed user orders, not its own strategy | [How it works](#how-it-works), tx 0x4513...b999 |
-| Monitor markets and read on-chain data | Yes: pool state, activity, price impact, TWAP and price gap read from mainnet 177 at a pinned block | Copilot tools, [walkthrough step 1](#walkthrough) |
+| Monitor markets and read on-chain data | Yes: pool state, activity, price impact, TWAP and price gap read from mainnet 177 at a pinned block | Copilot tools, [flow 1, step 1](#flow-1-retail-trader-ask-draft-settle) |
 | Spot spread opportunities | Yes, for one kind: the buy/sell quote gap that two opposite orders can share instead of paying the pool (0.64% at 1,000 WHSK on 177) | [The pitch](#the-pitch) |
 | Execute orders | Yes on testnet 133, by operator script from signed orders; the browser sends no settlement transaction | [Results on 133](#results-on-133) |
 | Strict risk controls | Yes, on chain: `QuoteChanged` re-check, per-side minimum, signed limits, mandate checks; the Copilot has no signing or sending tool | [Guards and tests](#guards-and-tests) |
 | Stop-loss rules | No: orders are limit orders with a signed minimum or maximum price, not stop-loss positions | |
-| Conversational interface for positions and settings | Partly: the Copilot answers market questions, drafts order fields and reads your own orders and proven wallet; it shows no PnL history | [walkthrough step 2](#walkthrough) |
+| Conversational interface for positions and settings | Partly: the Copilot answers market questions, drafts order fields and reads your own orders and proven wallet; it shows no PnL history | [flow 1, step 2](#flow-1-retail-trader-ask-draft-settle) |
 
 ## Submission info
 
