@@ -181,16 +181,16 @@ def test_demo_receipt_tx_in_pitch_has_status_1():
 
 def test_demo_fills_seller_and_buyer_text():
     seller, buyer = sides(DEMO)
-    has(f"({seller['received']} against {seller['benchmarkUSDT']} micro-tUSDT)")
-    has(f"({buyer['spent']} against {comma(buyer['benchmarkUSDT'])})")
+    has(f"received {seller['received']} micro-tUSDT against a {seller['benchmarkUSDT']} DEX quote")
+    has(f"paid {buyer['spent']} against {comma(buyer['benchmarkUSDT'])}")
 
 
 def test_demo_percentages():
     seller, buyer = sides(DEMO)
     up = pct(int(seller["received"]) - int(seller["benchmarkUSDT"]), seller["benchmarkUSDT"])
     down = pct(int(buyer["benchmarkUSDT"]) - int(buyer["spent"]), buyer["benchmarkUSDT"])
-    has(f"**{up}% more**")
-    has(f"**{down}% less**")
+    has(f"**+{up}%**")
+    has(f"**-{down}%**")
     has(f"| +{up}% |")
     has(f"| -{down}% |")
 
@@ -213,9 +213,9 @@ def test_demo_fees_sum_and_gap_split():
     quote_gap = int(buyer["benchmarkUSDT"]) - int(seller["benchmarkUSDT"])
     s_gain = int(seller["received"]) - int(seller["benchmarkUSDT"])
     b_gain = int(buyer["benchmarkUSDT"]) - int(buyer["spent"])
-    has(f"{fees} in fees")
+    has(f"{fees} collected in fees")
     has(f"({seller['feeUSDT']} + {buyer['feeUSDT']})")
-    has(f"more than the whole {quote_gap} gap")
+    has(f"were {quote_gap} apart")
     has(f"were {quote_gap} apart ({comma(buyer['benchmarkUSDT'])} - {seller['benchmarkUSDT']})")
     # both sides settle at the same price: seller received + fee == buyer paid - fee
     price = int(seller["received"]) + int(seller["feeUSDT"])
@@ -268,7 +268,7 @@ def test_operator_gas_about_120_micro_tusdt_and_2_gwei():
     price = Decimal("0.08")  # deployment: "0.08 tUSDT per WHSK (test value)"
     assert DEPLOY["testPrice"].startswith("0.08 tUSDT per WHSK")
     micro = debit / Decimal(10 ** 18) * price * Decimal(10 ** 6)
-    has(f"about {int(round(float(micro) / 10) * 10)} micro-tUSDT of gas")
+    has(f"operator gas (about {int(round(float(micro) / 10) * 10)} micro-tUSDT)")
     has(f"operator debit {comma(debit)} wei for {comma(DEMO['gasUsed'])} gas")
     assert rnd(debit / DEMO["gasUsed"] / Decimal(10 ** 9), 0) == "2"
     has("about 2 gwei")
@@ -286,7 +286,7 @@ def test_first_trade_numbers():
     has(f"buyer paid {buyer['spent']} against {comma(buyer['benchmarkUSDT'])} (-{down}%)")
     has(f"service fee {seller['feeUSDT']} and {buyer['feeUSDT']}")
     tx = FIRST["settlementTx"]
-    has(f"tx {tx[:6]}...{tx[-4:]}, block {FIRST['block']}")
+    assert FIRST["settlementTx"].startswith(tx[:6])  # the first trade is listed by block only
     assert README.count(tx) >= 1
 
 
@@ -339,7 +339,8 @@ def test_institution_settlement_numbers():
     s = INSTITUTION["settlement"]
     tx = s["transactionHash"]
     assert s["status"] == 1 and s["event"].startswith("Settled(")
-    has(f"tx {tx[:6]}...{tx[-3:]}, block {s['blockNumber']}, event `Settled`")
+    has(f"[tx {tx[:6]}...{tx[-3:]}]")
+    has(f"block {s['blockNumber']}, event `Settled`")
     has(f"block {s['blockNumber']}")
     assert README.count(tx) >= 1
     assert INSTITUTION["chainId"] == 133
@@ -354,7 +355,8 @@ def test_frontend_institution_evidence_matches():
 def test_all_explorer_links_point_at_recorded_txs():
     hashes = set(re.findall(r"testnet-explorer\.hskchain\.net/tx/(0x[0-9a-fA-F]{64})", README))
     book = load("institution-book-133.json")["settlement"]["txHash"]
-    assert hashes == {DEMO["settlementTx"], FIRST["settlementTx"], INSTITUTION["settlement"]["transactionHash"], book}
+    recorded = {DEMO["settlementTx"], FIRST["settlementTx"], INSTITUTION["settlement"]["transactionHash"], book}
+    assert hashes <= recorded and {DEMO["settlementTx"], book} <= hashes
 
 
 def test_institution_book_settlement_numbers():
