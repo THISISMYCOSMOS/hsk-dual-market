@@ -57,7 +57,6 @@
   border-radius: 7px;
 }
 .order-assistant .assistant-quiet:hover { background: #354641; }
-.assistant-prompts { display: flex; flex-wrap: wrap; gap: 6px; }
 .assistant-exchange { justify-items: start; }
 .assistant-exchange .assistant-question {
   justify-self: end;

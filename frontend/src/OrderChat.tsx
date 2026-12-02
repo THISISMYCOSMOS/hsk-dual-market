@@ -52,12 +52,6 @@ type Reply = {
   facts?: Record<string, string>;
   continuation?: Continuation | null;
 };
-const prompts = [
-  { label: "Order status", text: "Why is my order waiting?" },
-  { label: "Wallet balance", text: "What is my wallet balance?" },
-  { label: "Funding goal", text: "How much more do I need to reach my funding target?" },
-];
-const poolPrompt = { label: "Pool status", text: "HashKey Chain WHSK/USDT 풀 상태를 설명해 줘." };
 const poolRefreshMs = 15_000;
 const poolTimeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -227,8 +221,8 @@ export function OrderChat({ context, current, orderId, orderToken, walletAddress
   const inconsistent = linked && selected.includes("side") !== selected.includes("price");
   const stale = !!reply && snapshot !== currentSnapshot;
 
-  async function send(message = text) {
-    const question = message.trim();
+  async function send() {
+    const question = text.trim();
     if (active.current || !question) return;
     const controller = new AbortController();
     active.current = controller;
@@ -283,13 +277,15 @@ export function OrderChat({ context, current, orderId, orderToken, walletAddress
     setFeedback("Changes applied to the order form. Review the order before signing.");
   }
 
+  const orderStatus = notice?.status || live?.state;
+
   return <aside className="order-assistant" aria-label={title}>
     <header className="assistant-header">
       <h2>{title}</h2>
       <button type="button" className="assistant-quiet" onClick={newChat}>New chat</button>
     </header>
-    <section className="assistant-live" aria-label="Live order status">
-      <p className="assistant-state" role="status">{notice?.status || live?.state || "Waiting for an order"}</p>
+    {(orderStatus || notice?.detail || refreshing) && <section className="assistant-live" aria-label="Live order status">
+      {orderStatus && <p className="assistant-state" role="status">{orderStatus}</p>}
       {notice?.detail ? <p>{notice.detail}</p> : live && <p lang="ko">{live.explanation}</p>}
       {refreshing && <p>Refreshing order status…</p>}
       <Facts facts={live ? Object.fromEntries(Object.entries(live.facts).filter(([label]) => label !== "Order status")) : undefined} />
@@ -297,7 +293,7 @@ export function OrderChat({ context, current, orderId, orderToken, walletAddress
         <summary>Recent order updates</summary>
         <ol>{updates.slice(0, -1).map((update, index) => <li key={index}>{update.state} · <span lang="ko">{update.explanation}</span></li>)}</ol>
       </details>}
-    </section>
+    </section>}
     {context === "retail" && <PoolMonitor />}
     <div className="assistant-thread" ref={thread} aria-label="Conversation" aria-live="polite">
       {history.map(({ question, answer }, index) => (
@@ -352,14 +348,10 @@ export function OrderChat({ context, current, orderId, orderToken, walletAddress
         {stale && proposed.length > 0 && <p>Order fields changed. Send the message again before applying.</p>}
       </div>
     </div>
-    {history.length === 0 && !busy && <div className="assistant-prompts" aria-label="Suggested questions">
-      {(context === "retail" ? [...prompts, poolPrompt] : prompts).map((prompt) => <button type="button" className="assistant-quiet" key={prompt.label}
-        onClick={() => void send(prompt.text)}>{prompt.label}</button>)}
-    </div>}
     <div className="assistant-compose">
       <label htmlFor={messageId}>{context === "retail" ? "Ask about your order or the pool" : "Ask about your order"}</label>
       <textarea id={messageId} ref={composer} value={text} disabled={busy} maxLength={1000} rows={2}
-        placeholder="Why is my order waiting?"
+        placeholder="Type a message"
         onChange={(event) => { setText(event.target.value); setError(""); }}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && !busy && text.trim()) {

@@ -14,6 +14,8 @@ test("retail order chat requires conflict resolution before changing the signed 
   const amount = ticket.getByLabel("Quantity (WHSK)", { exact: true });
   await expect(amount).toHaveValue("1000");
   const assistant = page.getByRole("complementary", { name: "Order assistant" });
+  await expect(assistant.getByRole("region", { name: "Live order status" })).toHaveCount(0);
+  await expect(assistant.getByRole("button", { name: /^(Order status|Wallet balance|Funding goal|Pool status)$/ })).toHaveCount(0);
   await send(assistant, "위험 성향을 높여");
   await expect(assistant.getByText(/Not applied/)).toBeVisible();
   await expect(amount).toHaveValue("1000");
@@ -57,6 +59,8 @@ test("institutional order chat marks a loosened price and uses it in the submitt
   await price.fill("32000");
   await ticket.getByLabel("ETH quantity", { exact: true }).fill("0.0321");
   const assistant = page.getByRole("complementary", { name: "Order assistant" });
+  await expect(assistant.getByRole("region", { name: "Live order status" })).toHaveCount(0);
+  await expect(assistant.getByRole("button", { name: /^(Order status|Wallet balance|Funding goal|Pool status)$/ })).toHaveCount(0);
   await send(assistant, "지정가를 31000으로");
   await expect(assistant.getByText("Looser limit", { exact: true })).toBeVisible();
   await expect(price).toHaveValue("32000");
@@ -89,7 +93,7 @@ test("institutional order chat marks a loosened price and uses it in the submitt
 test("chat supports follow-ups, new conversations and stopping a pending reply", async ({ page }) => {
   await page.goto("/");
   const assistant = page.getByRole("complementary", { name: "Order assistant" });
-  await assistant.getByRole("button", { name: "Funding goal", exact: true }).click();
+  await send(assistant, "목표까지 얼마나 더 필요해?");
   await expect(assistant.getByText("목표 금액을 USDT로 알려 주세요.")).toBeVisible();
   await send(assistant, "100,001 USDT");
   await expect(assistant.getByText("Shortfall (USDT)", { exact: true })).toBeVisible();
@@ -98,7 +102,7 @@ test("chat supports follow-ups, new conversations and stopping a pending reply",
   await expect(assistant.getByRole("button", { name: "Copy reply", exact: true })).toHaveCount(0);
   await assistant.getByRole("button", { name: "New chat", exact: true }).click();
   await expect(assistant.getByText("Shortfall (USDT)", { exact: true })).toHaveCount(0);
-  await expect(assistant.getByRole("button", { name: "Funding goal", exact: true })).toBeVisible();
+  await expect(assistant.getByRole("textbox")).toHaveValue("");
 
   let release;
   const held = new Promise((resolve) => { release = resolve; });
@@ -153,7 +157,7 @@ test("the retail assistant refreshes HashKey Chain pool data and can explain it"
   await expect(pool.getByText("200", { exact: true })).toBeVisible();
   await expect(pool.getByText("HashKey Chain mainnet · Block 30592080")).toBeVisible();
 
-  await assistant.getByRole("button", { name: "Pool status", exact: true }).click();
+  await send(assistant, "HashKey Chain WHSK/USDT 풀 상태를 설명해 줘.");
   await expect(assistant.getByText("The pool has active liquidity available for swaps.")).toBeVisible();
   await expect(assistant.getByRole("button", { name: "Copy reply", exact: true })).toHaveCount(0);
   await page.clock.fastForward(15_000);
