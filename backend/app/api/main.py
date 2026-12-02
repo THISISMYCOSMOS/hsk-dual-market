@@ -19,6 +19,7 @@ from ..agent.plans import proposal, approve
 from ..agent.orchestrator import Review, configured, review
 from ..agent.mcp_client import verify as mcp_verify
 from ..agent.intent import Intent, parse_user_intent
+from ..agent.order_chat import Request as OrderChatRequest, respond as order_chat_respond
 from ..agent.worker import Worker
 from ..agent.tools import Ask, handlers, route_tools
 from ..execution.mock import check
@@ -421,6 +422,14 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
                 reason=reason,
                 receipt=receipt,
             )
+
+    @app.post("/agent/order-chat")
+    def order_chat(data: OrderChatRequest):
+        result = order_chat_respond(data)
+        if result["llmCalls"]:
+            with store.write() as conn:
+                store.emit(conn, "AI_CALL", {k: result[k] for k in ("llmCalls", "tokens", "latencyMs")})
+        return result
 
     @app.post("/agent/intent")
     def intent(request: Intent):

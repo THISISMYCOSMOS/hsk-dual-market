@@ -1,3 +1,4 @@
+import { OrderChat } from "./OrderChat";
 import { preorderError } from "./preorderText";
 import { useEffect, useRef, useState } from "react";
 import { parseUnits } from "viem";
@@ -692,6 +693,13 @@ export function DualMarket() {
   const institutionalDesk = pair ? (
     <section className="panels exchange-panels simple-order-panels">
       <section className="trade-card" aria-label="Order entry">
+        <OrderChat context="institution" current={{amount, price, hours: expiryHours, side: side.toUpperCase()}} apply={(values) => {
+          clear(false);
+          if (typeof values.amount === "string") setAmount(values.amount);
+          if (typeof values.price === "string") setPrice(values.price);
+          if (typeof values.hours === "string") setExpiryHours(values.hours);
+          if (values.side === "BUY" || values.side === "SELL") setSide(values.side === "BUY" ? "Buy" : "Sell");
+        }} />
         <header className="market-pair">
           <h1>{pair.asset} / {pair.currency}</h1>
           <span>Local orders</span>
