@@ -22,7 +22,7 @@ from ..optimizer.search import Entry, Search, compare
 from ..orderbook.signatures import recover, typed_data
 from ..quote_engine.market import MarketSnapshot, reuse_settlement_approvals
 from ..quote_engine.window import collect
-from ..schemas.orders import Address, Hash, Model, Order, Signature, WHSK, USDT, register_pair
+from ..schemas.orders import Address, Hash, Model, Order, Signature, register_pair
 from .settlement import abi_order, build, chain_message, preflight, project, reconcile, has_settlement_allowance
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -212,6 +212,8 @@ def prepare(w3, contract, auth):
         address=contract.functions.quoter().call(),
         abi=json.loads((ROOT / "shared/abi/QuoterV2-177.json").read_text()),
     )
+    # Quote the deployment's own pair: on 133 the mainnet WHSK/USDT constants have no pool.
+    whsk, usdt = contract.functions.whsk().call(), contract.functions.usdt().call()
 
     def attempt(units, data):
         # Priced before the quote window: an estimate above the signed budget is refused as such.
@@ -222,7 +224,7 @@ def prepare(w3, contract, auth):
 
         def source():
             def quote(sell, qty):
-                src, dst = (WHSK, USDT) if sell else (USDT, WHSK)
+                src, dst = (whsk, usdt) if sell else (usdt, whsk)
                 fn = (
                     quoter.functions.quoteExactInputSingle
                     if sell
@@ -257,14 +259,19 @@ def prepare(w3, contract, auth):
             return reuse_settlement_approvals(snapshot, reused)
 
         primary = book[0]
-        market = collect(source, primary, book[1:], now, Search())
+        # Quotes are pinned to one block either way; a slower RPC (the public 133 endpoint is ~300 ms
+        # per call from here) may widen the window explicitly. The default stays 1.5 s.
+        window = float(os.getenv("HSK_QUOTE_WINDOW_SECONDS", "1.5"))
+        market = collect(source, primary, book[1:], now, Search(), seconds=window)
         comparison = compare(primary, book[1:], market, now)
         if not comparison["selected"]:
             raise ValueError("NO_BETTER_ROUTE")
         chosen = comparison["selected"]
+        # Each priced plan is valid for 30 s from when it is built, not from the start of prepare():
+        # a slow RPC makes the gas re-pricing passes take longer than 30 s in total.
         expiry = min(
             auth.expires,
-            now + 30,
+            int(time.time()) + 30,
             *(int(signed[s["orderId"]][0]["deadline"]) for s in chosen["savings"]),
         )
         plan = build(contract, auth.chainId, auth.operator, comparison, primary.id, signed, expiry)
@@ -291,6 +298,9 @@ def prepare(w3, contract, auth):
             fee_cap_wei=auth.gasPriceCapWei,
             l1_upper_wei=overhead,
             budget_wei=auth.operatorBudgetWei,
+            # 177 always requires the quote block to be the head. On 133 only, an explicit env opt-in
+            # tolerates a few 2 s blocks of RPC latency; settleQuoted still reverts on QuoteChanged.
+            max_lag_blocks=int(os.getenv("HSK_TESTNET_SNAPSHOT_LAG_BLOCKS", "0")) if auth.chainId == 133 else 0,
         )
         return plan, tx, estimate, comparison, market, priced
     # The plan, and so its gas, exists only after the route is priced: start from the measured
@@ -326,7 +336,7 @@ def receipt_report(w3, contract, plan, receipt, participants):
     ]
     tokens = [
         w3.eth.contract(address=Web3.to_checksum_address(address), abi=abi)
-        for address in (WHSK, USDT)
+        for address in (contract.functions.whsk().call(), contract.functions.usdt().call())
     ]
 
     def balances(block):

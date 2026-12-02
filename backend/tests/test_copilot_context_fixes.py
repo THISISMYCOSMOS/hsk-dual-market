@@ -76,6 +76,15 @@ def test_wallet_reads_are_bound_to_the_proven_wallet(app):
         assert "Shortfall (USDT)" in own_goal["facts"]
 
 
+@pytest.mark.parametrize("text", ["DEX 빼고 다시 비교해줘", "덱스 빼서 비교해 줘", "DEX를 제외하고 다시 비교해줘"])
+def test_dex_off_follow_up_turns_dex_off(text):
+    from backend.app.agent.copilot_intent import plan
+    from backend.app.agent.copilot_sessions import ConversationRequest
+    prior = {"topic": "routes", "side": "SELL", "quantities": ["1000"], "allowDex": True}
+    turn = plan(ConversationRequest(context="retail", text=text, current={"side": "SELL"}, pair="WHSK/USDT"), prior)
+    assert turn.tools["compare_execution_routes"]["allowDex"] is False
+
+
 @pytest.mark.parametrize("text, price", [
     ("Sell 1000 WHSK for a minimum of 80 USDT", None),
     ("Set up a sell of 1000 WHSK for a minimum of 80 USDT", None),

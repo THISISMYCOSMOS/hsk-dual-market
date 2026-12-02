@@ -119,10 +119,25 @@ def build(contract, chain_id, operator, comparison, primary, signed, deadline):
     return Prepared(args, tx, plan_id, quantities, comparison["blockHash"])
 
 
-def preflight(w3, contract, plan, *, gas_limit, fee_cap_wei, l1_upper_wei, budget_wei):
-    """Pin economic snapshot and use exactly the same to/from/value/data for all gates."""
+def preflight(w3, contract, plan, *, gas_limit, fee_cap_wei, l1_upper_wei, budget_wei, max_lag_blocks=0):
+    """Pin economic snapshot and use exactly the same to/from/value/data for all gates.
+
+    max_lag_blocks=0 (the default, and always on 177) requires the quote block to still be the head.
+    A positive lag (testnet 133 only, opt-in) accepts a canonical quote block at most that many blocks
+    old; the simulation below then runs on the current head, and settleQuoted itself reverts with
+    QuoteChanged unless every pinned DEX benchmark still holds on chain."""
     head = w3.eth.get_block("latest")
-    if Web3.to_hex(head.hash) != plan.block_hash:
+
+    def fresh(latest):
+        if Web3.to_hex(latest.hash) == plan.block_hash:
+            return True
+        if max_lag_blocks <= 0:
+            return False
+        quoted = w3.eth.get_block(plan.block_hash)
+        canonical = Web3.to_hex(w3.eth.get_block(quoted.number).hash) == plan.block_hash
+        return canonical and 0 <= latest.number - quoted.number <= max_lag_blocks
+
+    if not fresh(head):
         raise ValueError("STALE_SNAPSHOT")
     if l1_upper_wei is None:
         raise ValueError("L1_COST_UNVERIFIED")
@@ -135,7 +150,8 @@ def preflight(w3, contract, plan, *, gas_limit, fee_cap_wei, l1_upper_wei, budge
     estimate = w3.eth.estimate_gas(tx)
     if estimate > gas_limit or gas_limit * fee_cap_wei + l1_upper_wei > budget_wei:
         raise ValueError("GAS_BUDGET_EXCEEDED")
-    if w3.eth.get_block("latest").hash != head.hash:
+    latest = w3.eth.get_block("latest")
+    if latest.hash != head.hash and not (max_lag_blocks > 0 and fresh(latest)):
         raise ValueError("STALE_SNAPSHOT")
     return tx, estimate
 

@@ -63,8 +63,10 @@ def fork(root, anvil, url, block=BLOCK, expected_hash=HASH):
         str(block),
         "--fork-header",
         "User-Agent: HSK-Smart-Execution/1",
-        "--fork-state-by-number",
     ]
+    # Older anvil needs --fork-state-by-number; anvil 1.5.x removed it and rejects the flag.
+    if "--fork-state-by-number" in subprocess.run([anvil, "--help"], capture_output=True, text=True).stdout:
+        command.append("--fork-state-by-number")
     proc = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     try:
         for _ in range(300):

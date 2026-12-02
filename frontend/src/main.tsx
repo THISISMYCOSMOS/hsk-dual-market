@@ -150,9 +150,9 @@ function App() {
                 <button onClick={() => wallet.switchChain(177)}>
                   Switch to HashKey Chain
                 </button>
-              ) : wallet.chain === 177 ? (
+              ) : wallet.chain === 177 || (wallet.chain === 133 && settlementChain === 133) ? (
                 <span>
-                  HSK / WHSK / USDT ·{" "}
+                  {wallet.chain === 133 ? "Testnet HSK / WHSK / tUSDT" : "HSK / WHSK / USDT"} ·{" "}
                   {wallet.holdings.length
                     ? wallet.holdings.join(" / ")
                     : "Balances pending or unavailable"}

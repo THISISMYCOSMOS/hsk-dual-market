@@ -8,6 +8,7 @@ from conftest import terms
 
 from backend.app.execution import authorized
 from backend.app.execution.settlement import Prepared
+from backend.app.schemas.orders import WHSK, USDT
 
 BASE_FEE = 500 * 10**9
 L1_WEI = 3 * 10**15
@@ -40,12 +41,13 @@ def fake_chain(monkeypatch, actors, *, budget):
         expires=int(time.time()) + 600, participants=people)
 
     head = SimpleNamespace(baseFeePerGas=BASE_FEE, number=100, hash=bytes.fromhex("ee" * 32))
-    seen = []
+    seen, quoted = [], []
 
     class Quoter:
         class functions:
             @staticmethod
             def quoteExactOutputSingle(args):
+                quoted.append((args[0].lower(), args[1].lower()))
                 return Call([args[2] // WEI_PER_MICRO])
 
             quoteExactInputSingle = quoteExactOutputSingle
@@ -83,8 +85,13 @@ def fake_chain(monkeypatch, actors, *, budget):
             operator = staticmethod(lambda: Call(auth.operator))
             filledAmount = staticmethod(lambda d: Call(0))
             quoter = staticmethod(lambda: Call("0x" + "9" * 40))
+            # prepare() quotes the deployment's own pair (QuotedRetailSettlement.whsk()/usdt()).
+            whsk = staticmethod(lambda: Call(WHSK))
+            usdt = staticmethod(lambda: Call(USDT))
 
         encode_abi = staticmethod(lambda name, args: "0xdead")
+
+    Contract.quoted = quoted
 
     digests = iter(["0x" + str(i) * 64 for i in (1, 2, 3, 4, 5, 6, 7, 8)])
 
@@ -133,6 +140,34 @@ def test_estimate_above_budget_is_rejected_with_the_budget_code(monkeypatch, act
     w3, contract, auth, seen = fake_chain(monkeypatch, actors, budget=budget)
     with pytest.raises(ValueError, match="GAS_BUDGET_EXCEEDED"):
         authorized.prepare(w3, contract, auth)
+
+
+def test_quotes_use_the_deployment_pair_not_mainnet_constants(monkeypatch, actors):
+    # On testnet 133 the settlement holds its own WHSK/tUSDT; the mainnet constants have no pool there.
+    whsk, usdt = "0x" + "a1" * 20, "0x" + "b2" * 20
+    w3, contract, auth, _ = fake_chain(monkeypatch, actors, budget=10**18)
+    contract.functions.whsk = staticmethod(lambda: Call(whsk))
+    contract.functions.usdt = staticmethod(lambda: Call(usdt))
+    authorized.prepare(w3, contract, auth)
+    assert contract.quoted and set(contract.quoted) == {(usdt, whsk)}
+
+
+def test_177_never_gets_a_snapshot_lag_even_if_the_env_is_set(monkeypatch, actors):
+    monkeypatch.setenv("HSK_TESTNET_SNAPSHOT_LAG_BLOCKS", "10")
+    w3, contract, auth, _ = fake_chain(monkeypatch, actors, budget=10**18)
+    lags = []
+    monkeypatch.setattr(authorized, "preflight", lambda *a, **k: (lags.append(k["max_lag_blocks"]), ({"gas": 1}, ESTIMATE))[1])
+    authorized.prepare(w3, contract, auth)
+    assert auth.chainId == 177 and lags and set(lags) == {0}
+
+
+def test_each_repricing_pass_gets_its_own_plan_window(monkeypatch, actors):
+    # Slow RPC: every clock read is 20 s later, so the second pass is checked >30 s after prepare() began.
+    w3, contract, auth, seen = fake_chain(monkeypatch, actors, budget=10**18)
+    clock = iter(range(int(time.time()), 10**10, 20))
+    monkeypatch.setattr(authorized, "time", SimpleNamespace(time=lambda: next(clock)))
+    plan, tx, estimate, comparison = authorized.prepare(w3, contract, auth)
+    assert len(seen) >= 2 and estimate == ESTIMATE
 
 
 def test_cost_helper_never_returns_more_than_the_budget(monkeypatch, actors):

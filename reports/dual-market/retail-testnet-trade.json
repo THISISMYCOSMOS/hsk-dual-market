@@ -1,0 +1,91 @@
+{
+  "evidence": "TESTNET_133",
+  "chainId": 133,
+  "contract": "0xC475AeFe40ce3555135B14F1ff8f2a72D281a695",
+  "operator": "0x82E842F3e91C8d8A29A31fCdd452Dd52733f1Ea4",
+  "seller": "0x8daf0683fc539357caf9be14D8AB5975c13435F5",
+  "buyer": "0xD6Fd800B858BBf4972E739070c4f1f6D1BCDe33a",
+  "setupTxs": [
+    {
+      "step": "operator tops up buyer gas 0.002 HSK",
+      "tx": "0xd92dcd635eb384b117d209aa491295a6ec705d1cda50c2d1b217678d7a741324",
+      "block": 36519623,
+      "status": 1
+    },
+    {
+      "step": "seller wraps 0.012 HSK to WHSK",
+      "tx": "0xee780550d3f86757196cbb7e0b0165650449bc957f63de04580dac31e0686f2d",
+      "block": 36519626,
+      "status": 1
+    },
+    {
+      "step": "seller approves 0.012 WHSK",
+      "tx": "0x842d811d70472bd7e91d960ec8fc9e555c49ab0af1c61f10b1f8ee8f05bf9e30",
+      "block": 36519629,
+      "status": 1
+    },
+    {
+      "step": "buyer approves 2800 micro-tUSDT",
+      "tx": "0xe62a965f8c43cc6c42612f30be25f49c5d999b716525ed0e2a82c05ca7bd8c93",
+      "block": 36519632,
+      "status": 1
+    }
+  ],
+  "settlementTx": "0x2c784ec8d1b18df4538adf70458a911f617dd51ea154d6456fed520c327cf2e0",
+  "receiptStatus": 1,
+  "block": 36520077,
+  "gasUsed": 733933,
+  "operatorDebitWei": "1469418004870546",
+  "route": "DIRECT_MATCH",
+  "estimate": 850948,
+  "report": {
+    "status": "Confirmed",
+    "txHash": "0x2c784ec8d1b18df4538adf70458a911f617dd51ea154d6456fed520c327cf2e0",
+    "block": 36520077,
+    "receiptStatus": 1,
+    "gasUsed": 733933,
+    "l2GasWei": "1469333866000000",
+    "fills": {
+      "0x86cdd16abfc1626a17e950614c395ace35d7c5c8a7f28fc3e9a7c876cec52fb6": {
+        "spent": "12000000000000000",
+        "received": "928",
+        "feeUSDT": "35",
+        "cumulativeWHSK": "12000000000000000",
+        "benchmarkUSDT": "906"
+      },
+      "0x6536d2d06364adadeec225a30367f8efff41eba2a62de15555f69e13eceecfc6": {
+        "spent": "998",
+        "received": "12000000000000000",
+        "feeUSDT": "35",
+        "cumulativeWHSK": "12000000000000000",
+        "benchmarkUSDT": "1021"
+      }
+    },
+    "realizedSavings": null,
+    "tokenOrder": [
+      "WHSK",
+      "USDT"
+    ],
+    "blockBalancesBefore": [
+      [
+        12000000000000000,
+        1000000
+      ],
+      [
+        0,
+        1000000
+      ]
+    ],
+    "blockBalancesAfter": [
+      [
+        0,
+        1000928
+      ],
+      [
+        12000000000000000,
+        999002
+      ]
+    ]
+  },
+  "note": "Setup txs were sent by a first --live attempt that stopped before settlement (NO_BETTER_ROUTE at 0.012/0.008 sizes); the rerun reused them. Explorer: https://testnet-explorer.hskchain.net/tx/0x2c784ec8d1b18df4538adf70458a911f617dd51ea154d6456fed520c327cf2e0"
+}

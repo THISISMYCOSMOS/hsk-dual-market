@@ -54,7 +54,11 @@ def run(*, unequal=False, latest=False):
         rpc(w3, "anvil_setChainId", [177])
         operator = Account.create()
         rpc(w3, "anvil_setBalance", [operator.address, hex(10**20)])
-        deployer = w3.eth.accounts[0]
+        # anvil 1.5.x signs dev-account txs with the node's 31337 id even after anvil_setChainId(177);
+        # an impersonated deployer is sent unsigned and so follows the switched chain id.
+        deployer = Account.create().address
+        rpc(w3, "anvil_setBalance", [deployer, hex(10**20)])
+        rpc(w3, "anvil_impersonateAccount", [deployer])
         tx = (
             w3.eth.contract(
                 abi=artifact["abi"], bytecode=artifact["bytecode"]["object"]

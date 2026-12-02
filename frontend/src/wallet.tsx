@@ -39,8 +39,9 @@ export function useWallet() {
         const chainId = Number(BigInt(network));
         setAccount(accounts[0]);
         setChain(chainId);
-        if (chainId === 177) {
-          const values = await balances(accounts[0]);
+        // Testnet balances are read only when the build opts in to 133 settlement.
+        if (chainId === 177 || (chainId === 133 && settlementChain === 133)) {
+          const values = await balances(accounts[0], chainId);
           if (id === generation) setHoldings(values);
         }
       } catch (e) {

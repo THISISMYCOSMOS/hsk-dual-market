@@ -189,14 +189,25 @@ export async function quote(side: Side, kind: Kind, input: string) {
   };
 }
 export type Quote = Awaited<ReturnType<typeof quote>>;
-export async function balances(account: Address) {
-  if (!isAddress(account) || (await rpc.getChainId()) !== 177)
+/** Testnet (133) retail market; must match shared/networks/settlement.json["133"].retailTokens. */
+export const testnetMarket = {
+  chain: 133,
+  whsk: "0xca8aaceec5db1e91b9ed3a344ba026c4a2b3ebf6",
+  usdt: "0x23f4b4fe3f83c4d9bb835beaad949d35d8a87640",
+} as const;
+const testnetRpc = createPublicClient({
+  transport: http(testnet.rpcUrls[0], { timeout: 12000, retryCount: 0 }),
+});
+export async function balances(account: Address, chain: 177 | 133 = 177) {
+  const client = chain === 133 ? testnetRpc : rpc;
+  const market = chain === 133 ? testnetMarket : network;
+  if (!isAddress(account) || (await client.getChainId()) !== chain)
     throw Error("Account or chain verification failed.");
-  const blockNumber = await rpc.getBlockNumber();
+  const blockNumber = await client.getBlockNumber();
   const [h, w, u] = await Promise.all([
-    rpc.getBalance({ address: account, blockNumber }),
-    ...[network.whsk, network.usdt].map((address) =>
-      rpc.readContract({
+    client.getBalance({ address: account, blockNumber }),
+    ...[market.whsk, market.usdt].map((address) =>
+      client.readContract({
         address,
         blockNumber,
         abi: erc20,

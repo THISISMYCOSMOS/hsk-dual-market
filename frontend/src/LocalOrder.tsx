@@ -69,6 +69,16 @@ export function LocalOrderForm({
   const [fork, setFork] = useState<ForkReview | null>(null),
     [mode, setMode] = useState("UNVERIFIED");
   const draft = chain === 31337 && reviewed?.maker === account ? reviewed : null;
+  // The chat reads balances only for a wallet this browser has proven. The MOCK demo account has no
+  // wallet extension to sign with, so it proves itself once with its own in-page key.
+  useEffect(() => {
+    if (!demoSigner) return;
+    const body = { walletAddress: demoSigner.address };
+    api<{ message: string }>("/agent/wallet/challenge", body)
+      .then(({ message }) => demoSigner.signMessage({ message }))
+      .then((signature) => api<unknown>("/agent/wallet/verify", { ...body, signature }))
+      .catch(() => {});
+  }, [demoSigner]);
   useEffect(() => {
     let active = true;
     api<{ mode: string }>("/agent/status")
