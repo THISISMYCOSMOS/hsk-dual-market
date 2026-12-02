@@ -1,0 +1,56 @@
+{
+  "url": "http://localhost:4318/#Execution%20History",
+  "markers": {
+    "card": 0.003,
+    "txHover": 1.325,
+    "seller": 6.815,
+    "buyer": 13.677,
+    "note": 20.604,
+    "linkGlide": 28.682,
+    "linkClick": 29.602,
+    "cardEnd": 31.436,
+    "explorer_loaded": 0.002,
+    "explorer_zoomStart": 2.664,
+    "explorer_zoomed": 4.071,
+    "explorer_end": 12.751,
+    "institution_start": 0.002,
+    "institution_card": 1.963,
+    "institution_end": 9.235
+  },
+  "stills": {
+    "card": "card.png",
+    "card-note": "card-note.png",
+    "explorer": "explorer.png",
+    "explorer-zoom": "explorer-zoom.png",
+    "institution": "institution.png"
+  },
+  "header": "Settlement: HashKey Testnet 133",
+  "card": {
+    "chainId": "133",
+    "settlementTx": "0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999",
+    "blockStatusRoute": "36521165 / Success · DIRECT_MATCH",
+    "seller": {
+      "gave": "0.012 WHSK",
+      "got": "0.000928 tUSDT",
+      "dexBenchmark": "would receive 0.000906 tUSDT",
+      "fee": "0.000036 tUSDT"
+    },
+    "buyer": {
+      "gave": "0.000999 tUSDT",
+      "got": "0.012 WHSK",
+      "dexBenchmark": "would pay 0.001021 tUSDT",
+      "fee": "0.000035 tUSDT"
+    },
+    "note": "Settled by the operator script (scripts/demo/retail_testnet.py) from two signed orders, plus 4 setup transactions (wrap, approvals, gas top-up). Test-only tUSDT and a self-seeded pool: the amounts show how the match settles, not the size of a real saving. The benchmark is the DEX quote for the same order at the quote block."
+  },
+  "institution": {
+    "settlementTx": "0xb67ca2699f27cdd75376c04f10427541e5b715f94a9b83074e25531121dca1ac",
+    "blockStatus": "36431008 / Success · Settled(bytes32,bytes32)"
+  },
+  "explorerUrl": "https://testnet-explorer.hskchain.net/tx/0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999",
+  "explorer": {
+    "statusText": "Success",
+    "blockText": "36521165",
+    "hashShown": true
+  }
+}

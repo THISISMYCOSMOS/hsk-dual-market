@@ -1,0 +1,37 @@
+{
+  "source": "live_demo.log",
+  "checkedAgainst": "reports/dual-market/retail-testnet-trade-demo.json",
+  "command": "python -m scripts.demo.retail_testnet --live --seller demo/trader --buyer demo/trader-2",
+  "settlementTx": "0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999",
+  "receiptStatus": 1,
+  "block": 36521165,
+  "route": "DIRECT_MATCH",
+  "shownLines": [
+    "{",
+    "  \"evidence\": \"TESTNET_133\",",
+    "  \"chainId\": 133,",
+    "  \"contract\": \"0xC475AeFe40ce3555135B14F1ff8f2a72D281a695\",",
+    "  \"operator\": \"0x82E842F3e91C8d8A29A31fCdd452Dd52733f1Ea4\",",
+    "  \"seller\": \"0x09EF4cA0ce17924e7d274f1A4F5a5d374C90256D\",",
+    "  \"buyer\": \"0xe40097B59436E77C1b1D9F955aBa8dEb0C7E3985\",",
+    "  \"setupTxs\": … 4 setup txs, 20 lines not shown …,",
+    "  \"settlementTx\": \"0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999\",",
+    "  \"receiptStatus\": 1,",
+    "  \"block\": 36521165,",
+    "  \"gasUsed\": 750980,",
+    "  \"operatorDebitWei\": \"1503512932881415\",",
+    "  \"route\": \"DIRECT_MATCH\",",
+    "  \"estimate\": 868249,",
+    "  \"report\": … 47 lines not shown …",
+    "}"
+  ],
+  "markers": {
+    "start": 0.002,
+    "typing": 0.716,
+    "typed": 3.887,
+    "enter": 4.503,
+    "output": 5.499,
+    "highlight": 8.715,
+    "end": 17.812
+  }
+}

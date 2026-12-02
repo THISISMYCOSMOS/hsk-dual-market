@@ -1,0 +1,188 @@
+{
+  "brand": "OptiMarket",
+  "fullViewport": true,
+  "expectedSeconds": 120,
+  "filename": "OptiMarket-Demo-133.mp4",
+  "scenes": [
+    {
+      "id": "home",
+      "title": "Retail home",
+      "tag": "Local mock engine",
+      "shots": [
+        {
+          "path": "local/home.png",
+          "duration": 5,
+          "caption": "Two opposite orders trade with each other when that beats the DEX quote.",
+          "tag": "Local mock engine"
+        }
+      ]
+    },
+    {
+      "id": "pool",
+      "title": "Copilot pool question",
+      "tag": "Local mock engine",
+      "shots": [
+        {
+          "path": "local/local.mp4",
+          "start": 3.43,
+          "duration": 4.078,
+          "caption": "I ask about the WHSK pool.",
+          "tag": "Local mock engine"
+        },
+        {
+          "path": "local/local.mp4",
+          "start": 21.277,
+          "duration": 0.922,
+          "caption": "I ask about the WHSK pool.",
+          "tag": "Local mock engine"
+        },
+        {
+          "path": "local/local.mp4",
+          "start": 22.146,
+          "duration": 8,
+          "caption": "Read from mainnet 177 at block 30941311. Read-only.",
+          "tag": "Local mock engine"
+        }
+      ]
+    },
+    {
+      "id": "draft",
+      "title": "Copilot draft and confirm",
+      "tag": "Local mock engine",
+      "shots": [
+        {
+          "path": "local/local.mp4",
+          "start": 30.1,
+          "duration": 9,
+          "caption": "I ask for a draft: sell 1,000 WHSK, minimum 0.08.",
+          "tag": "Local mock engine"
+        },
+        {
+          "path": "local/local.mp4",
+          "start": 39.1,
+          "duration": 9,
+          "caption": "I confirm. Only the form changes. No order is registered.",
+          "tag": "Local mock engine"
+        }
+      ]
+    },
+    {
+      "id": "no-route",
+      "title": "Trade result without a better route",
+      "tag": "Local mock engine",
+      "shots": [
+        {
+          "path": "local/local.mp4",
+          "start": 49.309,
+          "duration": 8,
+          "caption": "No route beats the DEX after costs, so nothing settles.",
+          "tag": "Local mock engine"
+        }
+      ]
+    },
+    {
+      "id": "terminal",
+      "title": "Operator script on testnet 133",
+      "tag": "Testnet 133",
+      "shots": [
+        {
+          "path": "terminal/terminal.mp4",
+          "start": 0,
+          "duration": 8.415,
+          "caption": "A separate 0.012 WHSK test order. The operator script settles it on testnet 133.",
+          "tag": "Testnet 133"
+        },
+        {
+          "path": "terminal/terminal.mp4",
+          "start": 8.415,
+          "duration": 9.585,
+          "caption": "Status 1. Tx 0x45134008, block 36521165.",
+          "tag": "Testnet 133"
+        }
+      ]
+    },
+    {
+      "id": "receipt",
+      "title": "Retail testnet receipt in the 133 app",
+      "tag": "Testnet 133",
+      "shots": [
+        {
+          "path": "testnet/card.mp4",
+          "start": 0,
+          "duration": 6,
+          "caption": "The app shows the same tx.",
+          "tag": "Testnet 133"
+        },
+        {
+          "path": "testnet/card.mp4",
+          "start": 6,
+          "duration": 14,
+          "caption": "Seller received 0.000928 tUSDT; the DEX quote was 0.000906 tUSDT. Buyer paid 0.000999 tUSDT; the DEX quote was 0.001021 tUSDT.",
+          "tag": "Testnet 133"
+        }
+      ]
+    },
+    {
+      "id": "note",
+      "title": "Receipt note",
+      "tag": "Testnet 133",
+      "shots": [
+        {
+          "path": "testnet/card.mp4",
+          "start": 20,
+          "duration": 8,
+          "caption": "These compare against a DEX quote. They are not measured savings.",
+          "tag": "Testnet 133"
+        }
+      ]
+    },
+    {
+      "id": "explorer",
+      "title": "HashKey testnet explorer",
+      "tag": "Testnet 133",
+      "shots": [
+        {
+          "path": "testnet/card.mp4",
+          "start": 28.382,
+          "duration": 1.7,
+          "caption": "Same tx on the HashKey testnet explorer. Status Success.",
+          "tag": "Testnet 133"
+        },
+        {
+          "path": "testnet/explorer.mp4",
+          "start": 0,
+          "duration": 12.3,
+          "caption": "Same tx on the HashKey testnet explorer. Status Success.",
+          "tag": "Testnet 133"
+        }
+      ]
+    },
+    {
+      "id": "institution",
+      "title": "Institutional testnet receipt",
+      "tag": "Testnet 133",
+      "shots": [
+        {
+          "path": "testnet/institution.mp4",
+          "start": 0.2,
+          "duration": 8,
+          "caption": "An institutional order was settled on 133 the same way.",
+          "tag": "Testnet 133"
+        }
+      ]
+    },
+    {
+      "id": "closing",
+      "title": "Closing",
+      "tag": "Testnet 133",
+      "shots": [
+        {
+          "path": "terminal/closing.png",
+          "duration": 8,
+          "caption": "Settled by script, shown in the app. tUSDT is a test token. We seeded the pool.",
+          "tag": "Testnet 133"
+        }
+      ]
+    }
+  ]
+}

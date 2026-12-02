@@ -1,0 +1,266 @@
+{
+  "url": "http://127.0.0.1:5188/",
+  "viewport": {
+    "width": 1280,
+    "height": 667
+  },
+  "deviceScaleFactor": 1.5,
+  "markers": {
+    "home": 0.003,
+    "poolPromptStart": 4.03,
+    "poolTyped": 6.359,
+    "poolSend": 7.095,
+    "poolSent": 7.108,
+    "poolResponse": 21.877,
+    "poolAnswer": 22.204,
+    "poolSources": 25.946,
+    "draftPromptStart": 30.7,
+    "draftTyped": 34.996,
+    "draftSend": 35.71,
+    "draftSent": 35.728,
+    "draftResponse": 38.19,
+    "draftCard": 38.507,
+    "conditionsClick": 41.446,
+    "conditionsOpen": 42.094,
+    "confirmClick": 45.469,
+    "applied": 45.808,
+    "formShown": 46.342,
+    "qtyEdit": 50.009,
+    "quoteClick": 50.974,
+    "noRouteResult": 51.71,
+    "end": 56.308
+  },
+  "stills": {
+    "home": "home.png",
+    "pool-answer": "pool-answer.png",
+    "pool-sources": "pool-sources.png",
+    "draft-card": "draft-card.png",
+    "draft-conditions": "draft-conditions.png",
+    "draft-applied": "draft-applied.png",
+    "no-route": "no-route.png"
+  },
+  "engineStatus": {
+    "mode": "MOCK",
+    "network": "MOCK",
+    "chainId": null,
+    "broadcastEnabled": false
+  },
+  "visibleEngineLabel": [
+    "Local order book"
+  ],
+  "formBefore": {
+    "quantity": "1,000",
+    "minimumPrice": ""
+  },
+  "pool": {
+    "question": "How is the WHSK pool doing right now?",
+    "model": "hsk-trade-cpu",
+    "answer": "1 WHSK is worth about **0.0804 USDT** in this pool. The pool charges **0.3%** per trade.\n\nIn the past **24 hours**, this pool had **20 buys** and **9 sells** of WHSK.",
+    "modelTools": [
+      "get_pool_state",
+      "get_pool_activity",
+      "get_price_impact"
+    ],
+    "plannerError": null,
+    "llmCalls": 2,
+    "tokens": 864,
+    "latencyMs": 13499,
+    "sources": [
+      {
+        "network": "HashKey Chain Mainnet",
+        "chainId": 177,
+        "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+        "block": "30941311",
+        "observedAt": 1796229757,
+        "fetchedAt": 1796229759,
+        "status": "CACHED",
+        "explorer": "https://hsk.blockscout.com",
+        "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+        "blockExplorer": "https://hsk.blockscout.com/block/30941311"
+      },
+      {
+        "network": "HashKey Chain Mainnet",
+        "chainId": 177,
+        "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+        "block": "30941311",
+        "observedAt": 1796229757,
+        "fetchedAt": 1796229759,
+        "status": "LIVE",
+        "explorer": "https://hsk.blockscout.com",
+        "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+        "blockExplorer": "https://hsk.blockscout.com/block/30941311",
+        "anchorStatus": "CACHED"
+      },
+      {
+        "network": "HashKey Chain Mainnet",
+        "chainId": 177,
+        "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+        "block": "30941311",
+        "observedAt": 1796229757,
+        "fetchedAt": 1796229759,
+        "status": "LIVE",
+        "explorer": "https://hsk.blockscout.com",
+        "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+        "blockExplorer": "https://hsk.blockscout.com/block/30941311",
+        "anchorStatus": "LIVE"
+      }
+    ],
+    "proposals": {},
+    "events": [
+      {
+        "elapsedMs": 16,
+        "type": "request_started"
+      },
+      {
+        "elapsedMs": 3139,
+        "type": "tool_started",
+        "tool": "get_pool_state",
+        "selectedBy": "model"
+      },
+      {
+        "elapsedMs": 3139,
+        "type": "tool_started",
+        "tool": "get_pool_activity",
+        "selectedBy": "model"
+      },
+      {
+        "elapsedMs": 3139,
+        "type": "tool_started",
+        "tool": "get_price_impact",
+        "selectedBy": "model"
+      },
+      {
+        "elapsedMs": 7362,
+        "type": "tool_completed",
+        "tool": "get_pool_state"
+      },
+      {
+        "elapsedMs": 11441,
+        "type": "tool_completed",
+        "tool": "get_price_impact"
+      },
+      {
+        "elapsedMs": 12110,
+        "type": "tool_completed",
+        "tool": "get_pool_activity"
+      },
+      {
+        "elapsedMs": 12110,
+        "type": "structured_result"
+      },
+      {
+        "elapsedMs": 12111,
+        "type": "source_metadata"
+      },
+      {
+        "elapsedMs": 12111,
+        "type": "source_metadata"
+      },
+      {
+        "elapsedMs": 12111,
+        "type": "source_metadata"
+      },
+      {
+        "elapsedMs": 12111,
+        "type": "text_delta"
+      },
+      {
+        "elapsedMs": 14278,
+        "type": "text_delta"
+      },
+      {
+        "elapsedMs": 14344,
+        "type": "completed"
+      }
+    ],
+    "sourcesText": "Sources Network HashKey Chain Mainnet Status CACHED Chain ID 177 Pool address 0x4ff515761864e7838b0adb8b5b2b8b7a068905dc Block 30941311 Block time Dec 2, 2026, 4:42 PM Fetched at Dec 2, 2026, 4:42 PM Open pool contractOpen block Network HashKey Chain Mainnet Status LIVE Chain ID 177 Pool address 0x4ff515761864e7838b0adb8b5b2b8b7a068905dc Block 30941311 Block time Dec 2, 2026, 4:42 PM Fetched at Dec 2, 2026, 4:42 PM Open pool contractOpen block Network HashKey Chain Mainnet Status LIVE Chain ID 177 Pool address 0x4ff515761864e7838b0adb8b5b2b8b7a068905dc Block 30941311 Block time Dec 2, 2026, 4:42 PM Fetched at Dec 2, 2026, 4:42 PM Open pool contractOpen block Refresh market data"
+  },
+  "draft": {
+    "question": "Draft a sell order for 1,000 WHSK, minimum price 0.08 USDT.",
+    "model": "hsk-trade-cpu",
+    "answer": "I prepared the requested order draft. Review the conditions before applying them to the order form.",
+    "modelTools": [],
+    "plannerError": "MODEL_TOOL_SELECTION_UNAVAILABLE",
+    "llmCalls": 1,
+    "tokens": 242,
+    "latencyMs": 1923,
+    "sources": [],
+    "proposals": {
+      "side": "SELL",
+      "amount": "1000",
+      "price": "0.08"
+    },
+    "events": [
+      {
+        "elapsedMs": 17,
+        "type": "request_started"
+      },
+      {
+        "elapsedMs": 2036,
+        "type": "tool_started",
+        "tool": "prepare_order",
+        "selectedBy": "server"
+      },
+      {
+        "elapsedMs": 2041,
+        "type": "tool_completed",
+        "tool": "prepare_order"
+      },
+      {
+        "elapsedMs": 2041,
+        "type": "text_delta"
+      },
+      {
+        "elapsedMs": 2053,
+        "type": "completed"
+      }
+    ],
+    "finalConditions": "Final order form conditions Quantity 1000 Limit Price 0.08 Side SELL DEX Remainder Enabled"
+  },
+  "formAfterDraft": {
+    "quantity": "1,000",
+    "minimumPrice": "0.08"
+  },
+  "orderRegistrationRequestsDuringDraft": 0,
+  "noRoute": {
+    "request": {
+      "mode": "simulation",
+      "side": "Sell",
+      "amount": "10",
+      "scenario": "showcase",
+      "sample": 0,
+      "limitPrice": "0.08",
+      "allowDex": true
+    },
+    "status": "Original route priced",
+    "total": 0,
+    "execution": "Original DEX quote only",
+    "referenceOnly": true,
+    "counterorderWHSK": "6",
+    "routeCosts": {
+      "service": 0,
+      "settlement": 0,
+      "network": 0.003022,
+      "approval": 0,
+      "buffer": 0,
+      "other": 0,
+      "total": 0.003022,
+      "benchmark": 0.003022
+    },
+    "referenceLegs": [
+      {
+        "label": "DEX",
+        "qty": 10
+      }
+    ],
+    "tradeResultText": "Total estimated net savings 0 USDT Estimated route costs 0.003022 USDT Service / ops 0 Settlement 0 Gas 0.003022 DEX benchmark cost credit · 0.003022 USDT Original route estimate Estimated proceeds · 0.80454 USDT · Quote only 100% DEX 10 WHSK",
+    "pageMentionsNoBetterRoute": false
+  },
+  "posts": [
+    "/engine/agent/wallet/challenge",
+    "/engine/agent/wallet/verify",
+    "/engine/agent/chat/stream",
+    "/engine/agent/chat/stream",
+    "/engine/retail/preview"
+  ]
+}
