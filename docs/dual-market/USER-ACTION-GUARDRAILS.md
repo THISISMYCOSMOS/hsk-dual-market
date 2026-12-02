@@ -49,12 +49,11 @@ Below the Copilot, the same limits hold without relying on wording:
 | Quote to settlement | Quote block must be the head (177) or at most 10 blocks old and canonical on 133; `eth_call` at the head, then `eth_estimateGas` and a second head check | `execution/settlement.py` `preflight` | `test_preflight_lag.py` |
 | Gas within the signed budget | Estimate above budget is refused | `settlement_cost_wei` | `test_estimate_above_budget_is_rejected_with_the_budget_code` |
 | Benchmark unchanged at inclusion | Contract re-reads quotes and reverts `QuoteChanged` | `QuotedRetailSettlement.settleQuoted` | `contracts/test/QuotedRetailSettlement.t.sol` (14 tests) |
-| Settlement result | Receipt status, events checked against the plan, balances at N-1 and N recorded | `authorized.receipt_report`, `scripts/demo/retail_testnet.py` | `test_retail_testnet_evidence.py` (balance change = fills, both sides beat the benchmark, fee = gap); read-only recheck recipe in the README |
+| Settlement result | Receipt status, events checked against the plan, balances at N-1 and N recorded | `authorized.receipt_report`, `scripts/demo/retail_testnet.py` | `test_retail_testnet_evidence.py` (balance change = fills, both sides beat the benchmark, buyer paid minus seller received = the two fees); read-only recheck recipe in the README |
 | Receipt shown in the app | Card reads the evidence file; tx and contract link to the explorer; sides from the filled WHSK | `frontend/src/Reports.tsx` | `tests/e2e/testnet-receipts.spec.cjs` |
 
 ## Known gaps
 
-- No browser test for the wrong-chain button or the fork balance message.
 - No refusal transaction on 133; refusals are shown by tests.
 - Operator gas paid is not compared with the priced cost in any test; the demo trade paid about 2 gwei against a 1 gwei estimate.
 - The refusal patterns are wording-based. They block the phrasings in the tests (Korean and English, including "can you / could you" forms); the hard limit is that the Copilot has no tool that can do these things.

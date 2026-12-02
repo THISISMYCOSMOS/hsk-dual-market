@@ -8,7 +8,7 @@ Two traders with opposite orders on WHSK/USDT swap with each other when that bea
 
 Hackathon prototype on a tiny test pool: the figures prove a mechanism, not a saving. Read [Limitations](#limitations) before you judge them.
 
-**Contents:** [Proof at a glance](#proof-at-a-glance) | [What it does](#what-it-does) | [How it works](#how-it-works) | [Results on 133](#results-on-133) | [Guards and tests](#guards-and-tests) | [FAQ](#faq) | [Limitations](#limitations) | [Run it](#run-it) | [Status](#status) | [Details](#details) | [Submission info](#submission-info)
+**Contents:** [Proof at a glance](#proof-at-a-glance) | [What it does](#what-it-does) | [How it works](#how-it-works) | [Results on 133](#results-on-133) | [Guards and tests](#guards-and-tests) | [FAQ](#faq) | [Limitations](#limitations) | [Run it](#run-it) | [Status](#status) | [Details](#details) | [Track fit](#track-fit-ai-agent-trading) | [Submission info](#submission-info)
 
 ## The pitch
 
@@ -130,7 +130,7 @@ An institution placed a sell order in the app's Institutional tab: 10,000 USD wi
 | Counterparty wallet `0x2F41...d34E` | +10,000 test USD, -78,000 test HKD |
 | Balance check | the script compares both wallets' balances at blocks N-1 and N with the fill (`balancesReconciled: true`) |
 
-Evidence: `reports/dual-market/institution-book-133.json`. Tests: `backend/tests/test_institution_from_book.py`, which checks that the script picks the latest fill or the one asked for and passes exactly the fill's terms to the settlement. Breaking either check makes a test fail. Limits: the institution and counterparty keys are test keys held by the script, standing in for the two order owners. The demo tokens emit no `Transfer` events, so the explorer's Token transfers tab is empty for this transaction; the balances are read with `balanceOf`.
+Evidence: `reports/dual-market/institution-book-133.json`. Tests: `backend/tests/test_institution_from_book.py`, which checks that the script picks the latest fill or the one asked for and passes exactly the fill's terms to the settlement. Breaking either check makes a test fail. Limits: the institution and counterparty keys are test keys held by the script, standing in for the two order owners; the on-chain counterparty is a fresh test key, not the wallet of the app user who placed the resting buy, and the app's order digests are not checked on chain. One script holds the operator, institution and counterparty keys in this run. The demo tokens emit no `Transfer` events, so the explorer's Token transfers tab is empty for this transaction; the balances are read with `balanceOf`.
 
 ### Recheck the demo trade with read-only RPC calls
 
@@ -289,6 +289,20 @@ Verified 2026-12-03 on branch `claude/testnet-retail-deploy`:
 - [Network details and the 133 settlement path](docs/details/networks.md)
 - [On-chain evidence in full](docs/details/onchain-evidence.md)
 - [Earlier Korean overview (the previous README)](docs/README-ko.md)
+
+## Track fit: AI Agent Trading
+
+What the track asks for, and where this project answers it. "Partly" and "No" are stated plainly.
+
+| Track asks for | Here | Where |
+|---|---|---|
+| Agent trading on a DEX such as HSKSwap | Partly: the engine routes each order to HSKSwap, a direct match or both, and settles only the better route; it executes signed user orders, not its own strategy | [How it works](#how-it-works), tx 0x4513...b999 |
+| Monitor markets and read on-chain data | Yes: pool state, activity, price impact, TWAP and price gap read from mainnet 177 at a pinned block | Copilot tools, [walkthrough step 1](#walkthrough) |
+| Spot spread opportunities | Yes, for one kind: the buy/sell quote gap that two opposite orders can share instead of paying the pool (0.64% at 1,000 WHSK on 177) | [The pitch](#the-pitch) |
+| Execute orders | Yes on testnet 133, by operator script from signed orders; the browser sends no settlement transaction | [Results on 133](#results-on-133) |
+| Strict risk controls | Yes, on chain: `QuoteChanged` re-check, per-side minimum, signed limits, mandate checks; the Copilot has no signing or sending tool | [Guards and tests](#guards-and-tests) |
+| Stop-loss rules | No: orders are limit orders with a signed minimum or maximum price, not stop-loss positions | |
+| Conversational interface for positions and settings | Partly: the Copilot answers market questions, drafts order fields and reads your own orders and proven wallet; it shows no PnL history | [walkthrough step 2](#walkthrough) |
 
 ## Submission info
 
