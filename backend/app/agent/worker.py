@@ -29,13 +29,17 @@ class Worker:
         self.wakeup = asyncio.Event()
         self.last_error = None
 
-    def evaluate(self, conn, entry, book, market, now, *, execute):
+    def evaluate(self, conn, entry, book, market, now, *, execute, approved=None):
         def state(name, **items):
             self.store.emit(conn, name, dict(orderId=entry.id, **items))
 
         state("FILTERING")
         state("QUOTE_GENERATION")
         others = [e for e in book if e.sequence <= entry.sequence or entry.order.timing != "IMMEDIATE"]
+        if execute:
+            others = [e for e in others if e.order.allowAutoExecution is not False]
+            if entry.order.allowAutoExecution is False and approved is None:
+                execute = False
         sizes = tuple(entry.remaining // 2**k for k in range(1, 9)) if entry.order.allowPartial else ()
         search = Search(sizes=sizes)
         market = collect(market if callable(market) else lambda snapshot=market: snapshot, entry, others, now, search)
@@ -46,6 +50,8 @@ class Worker:
         ).inserted_primary_key[0]
         state("ECONOMIC_VALIDATION", quoteId=str(qid))
         while (selected := result["selected"]) and (self.mode == "MOCK" or self.fork):
+            if approved and (result["blockHash"] != approved["blockHash"] or selected != approved["candidate"] or int(time.time()) >= approved["expires"]):
+                raise ValueError("APPROVED_PLAN_CHANGED")
             state("SIMULATION")
             receipt = None
             reason = None
@@ -58,6 +64,8 @@ class Worker:
                 receipt, reason = check(
                     self.store, conn, entry.id, selected, market, int(time.time()), self.limits
                 )
+            if approved and (reason or int(time.time()) >= approved["expires"]):
+                raise ValueError("FINAL_SIMULATION_REJECTED")
             if reason:
                 selected.update(eligible=False, reason=reason)
                 state(reason)
@@ -72,6 +80,8 @@ class Worker:
                 state("CONFIRMATION", executionId=str(eid), evidence="SYNTHETIC")
                 state("RECONCILIATION")
             break
+        if approved and not result["selected"]:
+            raise ValueError("APPROVED_PLAN_CHANGED")
         if not result["selected"]:
             reasons = {c["reason"] for c in result["candidates"]}
             state(
@@ -136,7 +146,7 @@ class Worker:
                 for id_ in ids:
                     book = self.store.active(conn, int(time.time()))
                     entry = next((e for e in book if e.id == id_), None)
-                    if entry:
+                    if entry and entry.order.allowAutoExecution is not False:
                         try:
                             if self.mode != "MOCK" or entry.order.timing != "LIMIT":
                                 self.evaluate(conn, entry, book, market, now, execute=True)

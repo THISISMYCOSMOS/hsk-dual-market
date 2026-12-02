@@ -62,7 +62,7 @@ def messages(auth, contract, p):
         recipient=p.order.maker,
         operator=auth.operator,
         valid_after=0,
-        max_service_fee=0,
+        max_service_fee=int(p.order.maxServiceFee or 0),
     )
     return policy, chain_message(contract, 177, body)
 
@@ -126,7 +126,8 @@ def prepare(w3, contract, auth):
     for i, p in enumerate(auth.participants):
         order = p.order
         if (
-            order.maker not in auth.approvedWallets
+            order.allowAutoExecution is False
+            or order.maker not in auth.approvedWallets
             or int(order.fixedAmount) > auth.maxWHSKRaw
             or int(order.expiry) <= now
             or not p.policySignature
@@ -170,7 +171,7 @@ def prepare(w3, contract, auth):
             ).call(block_identifier=head.number)[0]
 
         # All settlement-network gas is borne by the expressly funded operator.
-        # Charge no service fee before actual expense is known. Pool costs are in Quoter output.
+        # The authorized gas budget bounds the operator expense before a receipt exists.
         converted = {
             id_: quote(False, cost) if cost else 0 for id_, cost in approval.items()
         }
@@ -180,6 +181,8 @@ def prepare(w3, contract, auth):
             "OBSERVED_MAINNET",
             quote,
             lambda id_, *_args: CostBreakdown(0, 0, 0, 0, 0, converted[id_], 0, 0, 0),
+            paid_direct_cost=quote(False, auth.operatorBudgetWei),
+            minimum_operator_profit=int(os.getenv("HSK_MIN_OPERATOR_PROFIT_MICRO_USDT", "0")),
         )
 
     primary = book[0]
@@ -218,20 +221,6 @@ def prepare(w3, contract, auth):
         l1_upper_wei=overhead,
         budget_wei=auth.operatorBudgetWei,
     )
-    if chosen["fills"]:
-        # Operator expenditure must also fit inside the combined private benefit.
-        max_native = auth.gasLimit * auth.gasPriceCapWei + overhead
-        replenishment = quoter.functions.quoteExactOutputSingle(
-            (
-                Web3.to_checksum_address(USDT),
-                Web3.to_checksum_address(WHSK),
-                max_native,
-                3000,
-                0,
-            )
-        ).call(block_identifier=market.block_number)[0]
-        if replenishment >= int(chosen["totalConservativeSavingUSDT"]):
-            raise ValueError("OPERATOR_COST_EXCEEDS_BENEFIT")
     emit("RISK_VALIDATION_COMPLETED", passed=True, estimate=estimate)
     return plan, tx, estimate, comparison
 

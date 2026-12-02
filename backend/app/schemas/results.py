@@ -34,6 +34,9 @@ class UserSavings(Model):
     gross: Raw
     dexGross: Raw
     conservativeSaving: str = Field(pattern=r"^-?(0|[1-9][0-9]*)$")
+    preFeeSaving: Raw | None = None
+    signedFeeCap: Raw | None = None
+    minimumSaving: Raw | None = None
     costs: CostBreakdown
 
 
@@ -57,6 +60,10 @@ class ExecutionCandidate(Model):
     totalConservativeSavingUSDT: str | None = None
     gross: Raw | None = None
     routeId: str | None = None
+    feeLower: Raw | None = None
+    feeUpper: Raw | None = None
+    operatorCostBound: Raw | None = None
+    operatorNetAtBound: Raw | None = None
 
 
 class Comparison(MarketSnapshot):

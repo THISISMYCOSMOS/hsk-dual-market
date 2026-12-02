@@ -13,7 +13,7 @@ class QuoteUnavailable(ValueError):
     pass
 
 
-def collect(source, entry, others, now, search, seconds=1.5):
+def collect(source, entry, others, now, search, seconds=1.5, *, trace=True):
     started = monotonic()
     end = started + seconds
     head = _POOL.submit(source)
@@ -50,9 +50,10 @@ def collect(source, entry, others, now, search, seconds=1.5):
         for i, (name, _) in enumerate(snapshot.routes)
         if i in results
     )
-    with optional_trace(snapshot.evidence, entry.id, to_file=snapshot.evidence == "FORK_SIMULATION"):
-        emit("QUOTES_RECEIVED", block=snapshot.block_number, quote_ms=round((monotonic()-started)*1000,3),
-             responses=len(done), available=len(results), requested=len(jobs))
+    if trace:
+        with optional_trace(snapshot.evidence, entry.id, to_file=snapshot.evidence == "FORK_SIMULATION"):
+            emit("QUOTES_RECEIVED", block=snapshot.block_number, quote_ms=round((monotonic()-started)*1000,3),
+                 responses=len(done), available=len(results), requested=len(jobs))
     return replace(
         snapshot, quote=lambda side, qty: results.get((side, qty), 0), routes=routes
     )

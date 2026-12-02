@@ -123,7 +123,7 @@ def validate(local, tx, path, seller, buyer, second, operator):
         "multi_sell_first",
         "multi_buy_first",
         "no_trade",
-        "fallback",
+        "legacy-flag-no-trade",
         "cancel",
         "expired",
     ):
@@ -137,8 +137,8 @@ def validate(local, tx, path, seller, buyer, second, operator):
             size,
             600,
             48480000,
-            case == "fallback",
-            10000000 if case in ("no_trade", "fallback") else 1,
+            case == "legacy-flag-no-trade",
+            10000000 if case in ("no_trade", "legacy-flag-no-trade") else 1,
         )
         legs = [primary] + [
             leg(
@@ -156,7 +156,7 @@ def validate(local, tx, path, seller, buyer, second, operator):
             legs,
             (size - 600) * UNIT,
             32000000 if size > 600 else 0,
-            case == "fallback",
+            case == "legacy-flag-no-trade",
         )
         if case.startswith("multi_"):
 
@@ -238,7 +238,7 @@ def validate(local, tx, path, seller, buyer, second, operator):
                     == "0x" + keccak(text="PlanResult(bytes32,uint8)").hex()
                 ]
                 if len(events) != 1 or int(events[0]["data"], 16) != {
-                    "fallback": 2,
+                    "legacy-flag-no-trade": 0,
                     "no_trade": 0,
                 }.get(case, 1):
                     raise ValueError(f"wrong settlement result: {case}")
@@ -246,13 +246,13 @@ def validate(local, tx, path, seller, buyer, second, operator):
         delta = {
             a: {s: str(final[a][s] - initial[a][s]) for s in initial[a]} for a in actors
         }
-        qty = 0 if case in ("cancel", "expired", "no_trade") else size
+        qty = 0 if case in ("cancel", "expired", "no_trade", "legacy-flag-no-trade") else size
         if int(delta[seller]["WHSK"]) != -qty * UNIT:
             raise ValueError(f"wrong seller delta: {case}")
         for a in (buyer, second):
             bought = (
                 (300 if case.startswith("multi") else 600 if a == buyer else 0)
-                if case not in ("cancel", "expired", "no_trade", "fallback")
+                if case not in ("cancel", "expired", "no_trade", "legacy-flag-no-trade")
                 else 0
             )
             if int(delta[a]["WHSK"]) != bought * UNIT:

@@ -1,10 +1,10 @@
 """Bounded subset search at price/time priority and explicitly tested fill sizes."""
 
 from dataclasses import dataclass, replace
-from ..economics.fees import pair_price
+from ..economics.fees import fee_capacity, price_with_fees
 from itertools import combinations
 from time import monotonic
-from ..economics.bounds import Terms, allocate
+from ..economics.bounds import Terms
 from ..schemas.orders import Order
 
 
@@ -87,22 +87,13 @@ def _compare(taker, others, market, now, search=Search()):
             c["savings"] = [t.result(amount)]
             net = int(c["savings"][0]["conservativeSaving"])
             signed_ok = amount - t.cost.upper >= t.limit if o.selling else amount + t.cost.upper <= t.limit
-            if not (
-                o.allowDex
-                and (
-                    kind != "DEX_ONLY"
-                    or (o.allowFallback and o.timing == "IMMEDIATE" and o.priority == "SPEED")
-                )
-            ):
+            if kind == "DEX_ONLY":
+                c["reason"] = "REFERENCE_ONLY"
+            elif not o.allowDex:
                 c["reason"] = "DEX_PERMISSION"
             elif not signed_ok or t.cost.upper > t.max_cost:
                 c["reason"] = "ORDER_LIMIT"
-            elif (
-                kind == "DEX_ONLY"
-                and (int(o.minSaving) > 0 or net < 0)
-                or kind != "DEX_ONLY"
-                and net < max(1, int(o.minSaving))
-            ):
+            elif net < max(1, int(o.minSaving)):
                 c["reason"] = "INSUFFICIENT_SAVING"
             else:
                 c["eligible"] = True
@@ -137,29 +128,28 @@ def _compare(taker, others, market, now, search=Search()):
         if not t.benchmark or any(not m.benchmark for m in ms) or residual and not rest:
             c["reason"] = "ZERO_QUOTE"
             return
-        payments = allocate(t, ms, rest)
-        if payments is None:
-            c["reason"] = "INSUFFICIENT_SAVING"
+        caps = [int(entry.order.maxServiceFee or 0) * qty // int(entry.order.fixedAmount)
+                for entry, qty in [(taker, size), *fills]]
+        _, upper_fee = fee_capacity(t, ms, rest, caps)
+        c["feeUpper"] = str(max(0, upper_fee))
+        if market.paid_direct_cost is not None:
+            c["feeLower"] = str(market.paid_direct_cost + market.minimum_operator_profit)
+        allocation, reason = price_with_fees(t, ms, rest, caps, market.paid_direct_cost,
+                                             market.minimum_operator_profit)
+        if allocation is None:
+            c["reason"] = reason
             return
-        fee = 0
-        if len(ms) == 1:
-            maker, quantity = fills[0]
-            caps = [
-                int(entry.order.maxServiceFee or 0)
-                * qty
-                // int(entry.order.fixedAmount)
-                for entry, qty in ((taker, size), (maker, quantity))
-            ]
-            payments[0], fee = pair_price(
-                t, ms[0], rest, payments[0], caps, market.paid_direct_cost
-            )
-        c["savings"] = [t.result(sum(payments) + rest)]
-        for (e, q), cash, m in zip(fills, payments, ms):
+        charged, payments = allocation
+        c["savings"] = [charged[0].result(sum(payments) + rest)]
+        for (e, q), cash, m in zip(fills, payments, charged[1:]):
             c["fills"].append(dict(orderId=e.id, fixed=str(q), cash=str(cash)))
             c["savings"].append(m.result(cash))
-        for row in c["savings"]:
-            row["costs"]["service"] = str(fee)
-            row["conservativeSaving"] = str(int(row["conservativeSaving"]) - fee)
+        for row, term, cap in zip(c["savings"], charged, caps):
+            row["preFeeSaving"] = str(int(row["conservativeSaving"]) + term.cost.service)
+            row["signedFeeCap"] = str(cap)
+            row["minimumSaving"] = str(term.min_saving)
+        c["operatorCostBound"] = str(market.paid_direct_cost)
+        c["operatorNetAtBound"] = str(market.minimum_operator_profit)
         c["eligible"] = True
 
     start = monotonic()
@@ -231,12 +221,7 @@ def _compare(taker, others, market, now, search=Search()):
 
 
 def select_candidate(taker, candidates):
-    eligible = [c for c in candidates if c["eligible"]]
-    optimized = [c for c in eligible if c["kind"] != "DEX_ONLY"]
-    # The approved DEX-only fallback is evaluated only if no optimized route
-    # qualifies. IMMEDIATE orders have no residual-keeping candidates.
-    if not optimized:
-        return next((c for c in eligible if c["kind"] == "DEX_ONLY"), None)
+    optimized = [c for c in candidates if c["eligible"] and c["kind"] != "DEX_ONLY"]
 
     def rank(c):
         total = int(c["totalConservativeSavingUSDT"])
@@ -244,7 +229,7 @@ def select_candidate(taker, candidates):
         gap = abs(2 * primary - total)
         return total, -gap, int(c["fixedFilled"]), -len(c["fills"])
 
-    return max(optimized, key=rank)
+    return max(optimized, key=rank, default=None)
 
 
 compare = observed_compare(_compare)

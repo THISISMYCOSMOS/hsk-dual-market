@@ -13,21 +13,24 @@ const tabs = [
   "Agent Activity",
   "Execution History",
   "Analytics & Verification",
-  "Demo Mode",
+  "Order Entry",
 ] as const;
 type Page = (typeof tabs)[number];
 const titles: Record<Page, string> = {
-  Trade: "거래 워크스페이스",
-  Orderbook: "주문장",
-  "Agent Activity": "에이전트 활동",
-  "Execution History": "체결 내역",
-  "Analytics & Verification": "시장 및 검증",
-  "Demo Mode": "로컬 데모",
+  Trade: "Trading workspace",
+  Orderbook: "Order book",
+  "Agent Activity": "Agent activity",
+  "Execution History": "Execution history",
+  "Analytics & Verification": "Market verification",
+  "Order Entry": "Order entry",
 };
 function activePage(): Page {
   return (
-    tabs.find((t) => encodeURIComponent(t) === location.hash.slice(1)) ||
-    "Trade"
+    tabs.find(
+      (t) =>
+        encodeURIComponent(t) === location.hash.slice(1) ||
+        (t === "Order Entry" && location.hash === "#Demo%20Mode"),
+    ) || "Trade"
   );
 }
 function App() {
@@ -43,9 +46,9 @@ function App() {
       .then((v) =>
         setEngineMode(
           v.mode === "FORK"
-            ? "FORK_SIMULATION"
+            ? "HSK fork"
             : v.mode === "MOCK"
-              ? "SYNTHETIC · MOCK"
+              ? "Local order book"
               : "UNVERIFIED",
         ),
       )
@@ -63,12 +66,12 @@ function App() {
     const abort = new AbortController();
     fetch("/evidence/replay.json", { signal: abort.signal })
       .then((r) => {
-        if (!r.ok) throw Error("재현 데이터 없음 · make backtest");
+        if (!r.ok) throw Error("Archived replay unavailable.");
         return r.json();
       })
       .then((d) => {
         if (d.version !== "agent-d-replay/1")
-          throw Error("재현 데이터 버전 불일치");
+          throw Error("Replay version mismatch.");
         setData(d);
       })
       .catch((e) => {
@@ -90,8 +93,8 @@ function App() {
             ? wallet.account.slice(0, 6) +
               "…" +
               wallet.account.slice(-4) +
-              " · 해제"
-            : "지갑 연결"}
+              " · Disconnect"
+            : "Connect wallet"}
         </button>
       </header>
       <div className="shell">
@@ -117,12 +120,11 @@ function App() {
         <main>
           <div className="page-head">
             <div>
-              <small>Verification-based AI Optimal Execution Agent</small>
               <h1>{titles[page]}</h1>
             </div>
             <Tag>
               {page === "Analytics & Verification"
-                ? "관측 및 백테스트"
+                ? "Observations and backtests"
                 : page === "Trade"
                   ? "MAINNET · READ_ONLY"
                   : engineMode}
@@ -138,13 +140,15 @@ function App() {
               <code>{wallet.account}</code>
               <span>Chain {wallet.chain}</span>
               {wallet.chain !== 177 && page === "Trade" ? (
-                <button onClick={wallet.switchChain}>HashKey Chain 전환</button>
+                <button onClick={wallet.switchChain}>
+                  Switch to HashKey Chain
+                </button>
               ) : wallet.chain === 177 ? (
                 <span>
                   HSK / WHSK / USDT ·{" "}
                   {wallet.holdings.length
                     ? wallet.holdings.join(" / ")
-                    : "잔액 조회 중 또는 미확인"}
+                    : "Balances pending or unavailable"}
                 </span>
               ) : null}
             </section>
@@ -157,11 +161,15 @@ function App() {
           ) : page === "Analytics & Verification" ? (
             <>
               <Observations />
-              {data && <Analytics data={data} />}
+              {data && (
+                <>
+                  <Analytics data={data} />
+                  <Simulation data={data} />
+                </>
+              )}
             </>
-          ) : page === "Demo Mode" ? (
+          ) : page === "Order Entry" ? (
             <>
-              {data && <Simulation data={data} />}
               <BackendView
                 section="Local Order"
                 account={wallet.account}
@@ -196,6 +204,17 @@ function EntryPoint() {
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
-  return hash && tabs.some(t => "#" + encodeURIComponent(t) === hash) ? <><a href="#" className="return-market">HSK Dual-Market</a><App /></> : <DualMarket />;
+  return hash &&
+    (hash === "#Demo%20Mode" ||
+      tabs.some((t) => "#" + encodeURIComponent(t) === hash)) ? (
+    <>
+      <a href="#" className="return-market">
+        HSK Dual-Market
+      </a>
+      <App />
+    </>
+  ) : (
+    <DualMarket />
+  );
 }
 createRoot(document.getElementById("root")!).render(<EntryPoint />);

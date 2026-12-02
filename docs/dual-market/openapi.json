@@ -309,6 +309,101 @@
         }
       }
     },
+    "/agent/review": {
+      "post": {
+        "summary": "Agent Review",
+        "operationId": "agent_review_agent_review_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Review"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/plans/{plan_id}/approve": {
+      "post": {
+        "summary": "Approve Proposal",
+        "operationId": "approve_proposal_agent_plans__plan_id__approve_post",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Plan Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Cancel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/agent/ask": {
       "post": {
         "summary": "Ask Tools",
@@ -1088,38 +1183,6 @@
         }
       }
     },
-    "/market/pools": {
-      "get": {
-        "summary": "Pools",
-        "operationId": "pools_market_pools_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/market/gas": {
-      "get": {
-        "summary": "Gas",
-        "operationId": "gas_market_gas_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
     "/metrics": {
       "get": {
         "summary": "Metrics",
@@ -1524,6 +1587,58 @@
               }
             ],
             "title": "Routeid"
+          },
+          "feeLower": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 78,
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feelower"
+          },
+          "feeUpper": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 78,
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feeupper"
+          },
+          "operatorCostBound": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 78,
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operatorcostbound"
+          },
+          "operatorNetAtBound": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 78,
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operatornetatbound"
           }
         },
         "additionalProperties": false,
@@ -1788,6 +1903,17 @@
             "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Maxcost"
           },
+          "allowAutoExecution": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowautoexecution"
+          },
           "maxServiceFee": {
             "anyOf": [
               {
@@ -1831,6 +1957,17 @@
       },
       "OrderView": {
         "properties": {
+          "netSavingMicroUSDT": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Netsavingmicrousdt"
+          },
           "orderId": {
             "type": "string",
             "pattern": "^0x[0-9a-fA-F]{64}$",
@@ -1884,6 +2021,18 @@
             "pattern": "^(0|[1-9][0-9]{0,6})(\\.[0-9]{1,18})?$",
             "title": "Amount"
           },
+          "limitPrice": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{1,10}(\\.\\d{1,6})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limitprice"
+          },
           "scenario": {
             "type": "string",
             "enum": [
@@ -1907,11 +2056,6 @@
             "type": "boolean",
             "title": "Allowdex",
             "default": true
-          },
-          "allowFallback": {
-            "type": "boolean",
-            "title": "Allowfallback",
-            "default": false
           }
         },
         "additionalProperties": false,
@@ -1992,6 +2136,31 @@
         ],
         "title": "Registration"
       },
+      "Review": {
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$",
+            "title": "Orderid"
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "review",
+              "fees",
+              "settlement"
+            ],
+            "title": "Intent",
+            "default": "review"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "orderId"
+        ],
+        "title": "Review"
+      },
       "Session": {
         "properties": {
           "signer": {
@@ -2005,8 +2174,6 @@
               "direct",
               "mixed",
               "costly",
-              "rfq",
-              "no-response",
               "showcase"
             ],
             "title": "Scenario",
@@ -2127,6 +2294,45 @@
             "type": "string",
             "pattern": "^-?(0|[1-9][0-9]*)$",
             "title": "Conservativesaving"
+          },
+          "preFeeSaving": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 78,
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prefeesaving"
+          },
+          "signedFeeCap": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 78,
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signedfeecap"
+          },
+          "minimumSaving": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 78,
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimumsaving"
           },
           "costs": {
             "$ref": "#/components/schemas/CostBreakdown"

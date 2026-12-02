@@ -121,6 +121,60 @@ def test_automatic_worker_public_api(tmp_path, actors):
         assert api.post("/executions", json={"quoteId": "1"}).status_code == 405
 
 
+def test_unsigned_route_preview_uses_current_book_without_recording_order(app, actors):
+    api = TestClient(app)
+    request = dict(side="Sell", amount="1000", limitPrice="0.079", maxCost="0.05", minSaving="0.001", allowDex=True)
+    baseline = api.post("/retail/route-preview", json=request)
+    assert baseline.status_code == 200 and baseline.json()["details"]["referenceOnly"]
+
+    market_maker = actors[1]
+    maker_order = terms(market_maker, sell=False, allowPartial=False)
+    maker_id = api.post("/orders", json=sign(market_maker, maker_order).model_dump()).json()["orderId"]
+    preview = api.post("/retail/route-preview", json=request)
+    assert preview.status_code == 200 and preview.headers["cache-control"] == "no-store"
+    assert preview.json()["status"] == "Route Found"
+    assert preview.json()["legs"] == [{"label": "Direct", "qty": 1000}]
+    assert preview.json()["details"]["referenceNet"]
+    assert maker_id not in preview.text
+    assert [o["orderId"] for o in api.get("/orders").json()] == [maker_id]
+    assert api.get("/orders/" + maker_id).json()["status"] == "OPEN"
+    with app.state.worker.store.engine.connect() as conn:
+        assert conn.scalar(select(func.count()).select_from(db.quotes)) == 0
+    assert api.get("/executions").json() == []
+    assert api.post("/retail/route-preview", json=request | {"limitPrice": "0"}).status_code == 422
+
+
+def test_retail_result_resolves_a_passive_fork_fill(app, actors):
+    store = app.state.worker.store
+    now = int(time.time())
+    orders = [terms(actors[0], True), terms(actors[1], False, timing="IMMEDIATE")]
+    seller, buyer = [store.register(sign(actor, order), now) for actor, order in zip(actors, orders)]
+    whsk = str(1000 * 10**18)
+    cash = "80500000"
+    selected = {
+        "fixedFilled": whsk, "dexFixed": "0",
+        "savings": [{"orderId": seller, "conservativeSaving": "600000"},
+                    {"orderId": buyer, "conservativeSaving": "400000"}],
+    }
+    receipt = {
+        "transactionHash": "0x" + "a" * 64, "gasUnits": "12", "effectiveGasPriceWei": "4",
+        "participants": [{"orderId": seller, "spent": whsk, "received": cash},
+                         {"orderId": buyer, "spent": cash, "received": whsk}],
+    }
+    with store.write() as conn:
+        quote_id = conn.execute(db.quotes.insert().values(order_id=seller, comparison={"selected": selected})).inserted_primary_key[0]
+        plan_id = conn.execute(db.plans.insert().values(quote_id=quote_id, plan={})).inserted_primary_key[0]
+        execution_id = conn.execute(db.executions.insert().values(plan_id=plan_id, status="FORK_CONFIRMED", receipt=receipt)).inserted_primary_key[0]
+        for order_id in (seller, buyer):
+            conn.execute(db.fills.insert().values(execution_id=execution_id, order_id=order_id, fixed=whsk))
+            store.status(conn, order_id, "FILLED", remaining="0")
+    result = TestClient(app).get(f"/retail/orders/{buyer}/result").json()
+    assert result["status"] == "Confirmed"
+    assert result["side"] == "Buy" and result["buyer"] == 0.4
+    assert result["legs"] == [{"label": "Direct", "qty": 1000}]
+    assert result["details"]["net"] == 80.5 and result["details"]["txHash"] == receipt["transactionHash"]
+
+
 def test_conditional_receipts_and_readable_log(app, actors, tmp_path, monkeypatch):
     log = tmp_path / "auto-trade.jsonl"
     monkeypatch.setenv("HSK_ORDER_LOG", str(log))
@@ -138,5 +192,5 @@ def test_conditional_receipts_and_readable_log(app, actors, tmp_path, monkeypatc
         assert receipt["status"] == "FILLED"
         assert int(receipt["netSavingMicroUSDT"]) > 0
         text = log.with_suffix(".readable.log").read_text()
-        assert f"[{digest[:10]}]  개인 모의 전량 체결 · 777 WHSK" in text
-    assert "대기 ·" in text and "내 순절감액" in text
+        assert f"[{digest[:10]}]  Retail simulated full fill · 777 WHSK" in text
+    assert "Open ·" in text and "Trader net savings" in text

@@ -21,6 +21,7 @@ services:
     environment:
       PYTHONDONTWRITEBYTECODE: "1"
       HSK_EXECUTION_MODE: MOCK
+      HSK_PRIVATE_PREORDER_KEY: ${HSK_PRIVATE_PREORDER_KEY:-}
       HSK_ENGINE_DB: postgresql+psycopg://hsk:hsk_local@db/hsk
     command: sh -ec 'pip install -r backend/requirements.txt && alembic -c backend/migrations/alembic.ini upgrade head && uvicorn backend.app.api.main:create_app --factory --host 0.0.0.0 --port 8765'
     healthcheck:

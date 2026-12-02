@@ -69,43 +69,33 @@ def test_web_orders_append_real_engine_events_to_file(tmp_path, monkeypatch):
 
 
 def test_browser_trade_publishes_file_with_completed_result(app, tmp_path, monkeypatch):
-    from concurrent.futures import ThreadPoolExecutor
-    from threading import Event
-    from time import monotonic
     from fastapi.testclient import TestClient
-    from backend.app.api import retail
-
     log = tmp_path / "orders.jsonl"
-    log.touch()
     monkeypatch.setenv("HSK_ORDER_LOG", str(log))
-    calculated = Event()
-    price_order = retail.price_order
-
-    def price(req):
-        result = price_order(req)
-        calculated.set()
-        return result
-
-    monkeypatch.setattr(retail, "price_order", price)
-    with TestClient(app) as client, ThreadPoolExecutor() as pool:
-        started = monotonic()
-        pending = pool.submit(
-            client.post,
-            "/retail/preview",
-            json={"mode": "simulation", "amount": "1000", "scenario": "empty"},
-            headers={"X-HSK-Result-Delay": "1000"},
-        )
-        assert calculated.wait(2)
-        assert not log.read_bytes()
-        result = pending.result().json()
-        assert monotonic() - started >= 1
+    with TestClient(app) as client:
+        result = client.post("/retail/preview", json={
+            "mode": "simulation", "amount": "1000", "scenario": "empty"
+        }).json()
     rows = [json.loads(line) for line in log.read_text().splitlines()]
     assert len({row["trace_id"] for row in rows}) == 1
     assert result["total"] == 0 and result["legs"] == []
-    assert (
-        next(r for r in rows if r["event"] == "ORIGINAL_ROUTE_CALCULATED")[
-            "fallback_eligible"
-        ]
-        is False
-    )
+    assert any(r["event"] == "ORIGINAL_ROUTE_CALCULATED" for r in rows)
     assert rows[-1]["event"] == "RESULT_READY" and rows[-1]["fill_type"] == "NO_FILL"
+
+
+def test_pending_legacy_plan_can_only_recover_previous_hash(tmp_path):
+    from web3 import IPCProvider, Web3
+    from backend.app.execution.journal import Journal
+
+    journal = Journal(tmp_path / "submissions.db")
+    node = SimpleNamespace(provider=IPCProvider(), eth=SimpleNamespace(chain_id=31337), client_version="Anvil")
+    signer = SimpleNamespace(address="local-operator")
+    tx = {"from": signer.address}
+    plan = SimpleNamespace(arguments=(True,), plan_id=bytes(32), transaction=tx)
+    with pytest.raises(ValueError, match="RETIRED_FALLBACK"):
+        journal.submit_local(node, plan, tx, signer)
+    with journal.connect() as conn:
+        conn.execute("INSERT INTO submissions VALUES(?,?,?,?,?,?)", (
+            Web3.to_hex(plan.plan_id), "31337", signer.address, "1", "previous-hash", "PENDING_CONFIRMATION"
+        ))
+    assert journal.submit_local(node, plan, tx, signer) == "previous-hash"

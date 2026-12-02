@@ -87,22 +87,22 @@ test("wallet → reviewed typed data → database → own off-chain cancellation
 }) => {
   const user = localAccount();
   await wallet(page, user);
-  await page.goto("/#Demo%20Mode");
-  await page.getByRole("button", { name: "지갑 연결" }).click();
+  await page.goto("/#Order%20Entry");
+  await page.getByRole("button", { name: "Connect wallet" }).click();
   await page
-    .getByLabel("자연어 주문 초안")
-    .fill("WHSK 77개를 0.089 USDT 이상에 팔고 싶어.");
-  await page.getByRole("button", { name: "조건 추출" }).click();
-  await page.getByRole("button", { name: "인식된 조건 적용" }).click();
-  await expect(page.getByLabel("WHSK 수량", { exact: true })).toHaveValue("77");
-  await page.getByRole("button", { name: "서명 조건 검토" }).click();
-  await page.getByRole("button", { name: "EIP-712 서명 및 등록" }).click();
-  await expect(page.getByRole("status")).toContainText("등록됨");
+    .getByLabel("Draft an order")
+    .fill("Sell 77 WHSK at 0.089 USDT or higher.");
+  await page.getByRole("button", { name: "Extract terms" }).click();
+  await page.getByRole("button", { name: "Apply terms" }).click();
+  await expect(page.getByLabel("Quantity (WHSK)", { exact: true })).toHaveValue("77");
+  await page.getByRole("button", { name: "Review order" }).click();
+  await page.getByRole("button", { name: "Sign & place order" }).click();
+  await expect(page.getByRole("status")).toContainText("Registered");
   await page.getByRole("link", { name: "Orderbook" }).click();
   await expect(
     page.getByRole("cell", { name: "OPEN", exact: true }).first(),
   ).toBeVisible();
-  await page.getByRole("button", { name: "오프체인 취소" }).click();
+  await page.getByRole("button", { name: "Cancel off-chain" }).click();
   await expect(page.getByRole("cell", { name: "CANCELLED" })).toBeVisible();
   const all = await (await request.get("/engine/orders")).json();
   expect(all.find((o) => o.order.maker === user.address).status).toBe(
@@ -112,17 +112,17 @@ test("wallet → reviewed typed data → database → own off-chain cancellation
 });
 test("chain change invalidates signature review", async ({ page }) => {
   await wallet(page, localAccount());
-  await page.goto("/#Demo%20Mode");
-  await page.getByRole("button", { name: "지갑 연결" }).click();
-  await page.getByRole("button", { name: "서명 조건 검토" }).click();
+  await page.goto("/#Order%20Entry");
+  await page.getByRole("button", { name: "Connect wallet" }).click();
+  await page.getByRole("button", { name: "Review order" }).click();
   await expect(
-    page.getByRole("button", { name: "EIP-712 서명 및 등록" }),
+    page.getByRole("button", { name: "Sign & place order" }),
   ).toBeVisible();
   await page.evaluate(() => window.changeChain("0x1"));
   await expect(
-    page.getByRole("button", { name: "EIP-712 서명 및 등록" }),
+    page.getByRole("button", { name: "Sign & place order" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "서명 조건 검토" }).click();
+  await page.getByRole("button", { name: "Review order" }).click();
   await expect(page.getByRole("alert")).toContainText("31337");
 });
 for (const [route, makers] of [
@@ -208,18 +208,19 @@ test("mobile archive review and unavailable market never show a transaction rece
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/#Demo%20Mode");
-  await page.getByLabel("검증 시나리오").selectOption("too_costly");
-  await expect(page.getByText("추가 비용이 절감 가능액을 초과")).toBeVisible();
+  await page.goto("/#Analytics%20%26%20Verification");
+  await page.getByLabel("Verification scenario").selectOption("too_costly");
+  await expect(page.getByText("Additional costs exceed potential savings")).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: /RFQ/i })).toHaveCount(0);
   await page.getByRole("link", { name: "Trade", exact: false }).click();
   await page.route("**/market/quote?**", (r) =>
     r.fulfill({ status: 503, json: { error: "RPC_UNAVAILABLE" } }),
   );
   await page.route("https://mainnet.hsk.xyz/**", (r) => r.abort());
-  await page.getByRole("button", { name: "실시간 DEX 견적 조회" }).click();
-  await expect(page.getByRole("alert")).toContainText("견적 조회 실패");
+  await page.getByRole("button", { name: "Get live DEX quote" }).click();
+  await expect(page.getByRole("alert")).toContainText("Quote unavailable");
   await expect(
-    page.getByRole("button", { name: "최종 조건 확인" }),
+    page.getByRole("button", { name: "Review final terms" }),
   ).toBeDisabled();
   expect(
     await page.evaluate(() => document.body.scrollWidth <= innerWidth),
@@ -233,18 +234,20 @@ test("retail preorder carries the draft into a signed limit order", async ({
   const user = localAccount();
   await wallet(page, user);
   await page.goto("/");
-  await page.getByRole("button", { name: "Quote preview", exact: true }).click();
+  await page.getByRole("button", { name: "Market", exact: true }).click();
   await page.getByRole("button", { name: "Buy", exact: true }).click();
   await page.getByLabel("WHSK quantity").fill("123");
-  await page.getByRole("button", { name: "Conditional order", exact: true }).click();
+  await page.getByRole("button", { name: "Limit", exact: true }).click();
   const dialog = page.getByRole("region", { name: "Retail pre-order" });
-  await expect(dialog.getByLabel("Side")).toHaveValue("BUY");
+  await expect(dialog.getByLabel("Side", { exact: true })).toHaveValue("BUY");
+  await expect(dialog.getByLabel("Pay with", { exact: true })).toHaveCount(0);
+  await expect(dialog.getByLabel("Receive", { exact: true })).toHaveCount(0);
   await expect(dialog.getByLabel("Quantity (WHSK)")).toHaveValue("123");
   await dialog.getByText("Execution settings", { exact: true }).click();
   await expect(dialog.getByLabel("Maximum cost (USDT)")).toBeVisible();
   await expect(dialog).not.toContainText(/[가-힣]/);
   await dialog.getByText("Execution settings", { exact: true }).click();
-  await dialog.getByLabel("Limit price").fill("0.075");
+  await dialog.getByLabel(/^Maximum purchase price/).fill("0.075");
   await dialog.getByRole("button", { name: "Connect wallet" }).click();
   await expect(
     dialog.getByRole("button", { name: /Disconnect/ }),
@@ -257,7 +260,7 @@ test("retail preorder carries the draft into a signed limit order", async ({
   const history = page.getByRole("region", { name: "Your conditional orders" });
   await expect(history).toContainText("Pending");
   await page.reload();
-  await page.getByRole("button", { name: "Conditional order", exact: true }).click();
+  await page.getByRole("button", { name: "Limit", exact: true }).click();
   await expect(history).toContainText("Buy 123 WHSK");
   await expect(history).toContainText("Pending");
   const orders = await (await request.get("/engine/orders")).json();
@@ -282,27 +285,28 @@ test("retail crossing pre-order fills against a signed resting order", async ({
     allowPartial: false,
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "Quote preview", exact: true }).click();
-  await page.getByRole("button", { name: "Conditional order", exact: true }).click();
+  await page.getByRole("button", { name: "Market", exact: true }).click();
+  await page.getByRole("button", { name: "Limit", exact: true }).click();
   const form = page.getByRole("region", { name: "Retail pre-order" });
-  await expect(form).toContainText("Demo account");
+  await expect(form).toContainText("Local account");
   if (process.env.HSK_CAPTURE) {
     await page.setViewportSize({ width: 1440, height: 810 });
     await page.screenshot({
       animations: "disabled",
-      path: resolve(__dirname, "../../docs/dual-market/retail-preorders.png"),
+      path: resolve(__dirname, "../../.runtime/reports/retail-preorders.png"),
     });
   }
   await form.getByRole("button", { name: "Connect wallet" }).click();
   await expect(form.getByRole("alert")).toHaveText(
-    "Open an EVM wallet extension, then connect again.",
+    "Open an EVM wallet extension and reconnect.",
   );
-  await form.getByLabel("Limit price").fill("0");
+  const price = form.getByLabel(/^Minimum sale price/);
+  await price.fill("0");
   await form.getByRole("button", { name: "Review order" }).click();
   await expect(form).toContainText(
-    "Check the quantity, limit price and expiry.",
+    "Invalid quantity, price or expiry.",
   );
-  await form.getByLabel("Limit price").fill("0.079");
+  await price.fill("0.079");
   await form.getByRole("button", { name: "Review order" }).click();
   await form.getByRole("button", { name: "Sign & place order" }).click();
   await expect(
@@ -327,9 +331,9 @@ test("a resting retail seller fills automatically when a second trader places a 
     async function place(tab, side, price) {
       await tab.goto("/");
       const form = tab.getByRole("region", { name: "Retail pre-order" });
-      await form.getByLabel("Side").selectOption(side);
+      await form.getByLabel("Side", { exact: true }).selectOption(side);
       await form.getByLabel("Quantity (WHSK)").fill("777");
-      await form.getByLabel("Limit price").fill(price);
+      await form.getByLabel(side === "BUY" ? /^Maximum purchase price/ : /^Minimum sale price/).fill(price);
       await form.getByText("Execution settings", { exact: true }).click();
       await form.getByLabel("Maximum cost (USDT)").fill("0.20");
       await form.getByRole("button", { name: "Review order" }).click();

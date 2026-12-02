@@ -5,7 +5,7 @@ from pathlib import Path
 from integration.replay import ROOT, PUBLIC, replay, write
 
 if __name__ == "__main__":
-    out=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/"reports/agent-d/integration.json"
+    out=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/".runtime/reports/integration.json"
     report=replay()
     docs=ROOT/"docs/agents/agent-d"
     refs={"mainnetQuote":docs/"observed-quote.json","market30Days":PUBLIC/"market-30d.json",

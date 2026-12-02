@@ -24,6 +24,8 @@ const initial: Terms = {
   priority: "SAVINGS",
   fee: "0.02",
   saving: "0.01",
+  serviceFee: "0",
+  allowAutoExecution: true,
 };
 interface Intent {
   side: Terms["side"] | null;
@@ -48,19 +50,18 @@ export function LocalOrderForm({
   onRegistered?: (id: string) => void;
   preorder?: Pick<Terms, "side" | "amount">;
 }) {
-  const label = (english: string, korean: string) =>
-    preorder ? english : korean;
   const [terms, setTerms] = useState<Terms>(() => ({
       ...initial,
       ...preorder,
     })),
     [text, setText] = useState(""),
     [intent, setIntent] = useState<Intent | null>(null);
-  const [draft, setDraft] = useState<Order | null>(null),
+  const [reviewed, setDraft] = useState<Order | null>(null),
     [status, setStatus] = useState(""),
     [error, setError] = useState("");
   const [fork, setFork] = useState<ForkReview | null>(null),
     [mode, setMode] = useState("UNVERIFIED");
+  const draft = chain === 31337 && reviewed?.maker === account ? reviewed : null;
   useEffect(() => {
     let active = true;
     api<{ mode: string }>("/agent/status")
@@ -75,8 +76,13 @@ export function LocalOrderForm({
   const [working, setWorking] = useState(false),
     lock = useRef(false);
   function update<K extends keyof Terms>(key: K, value: Terms[K]) {
-    setTerms((prev) => ({ ...prev, [key]: value }));
+    setTerms((prev) => ({
+      ...prev,
+      price: key === "side" && prev.side !== value ? "" : prev.price,
+      [key]: value,
+    }));
     setDraft(null);
+    setFork(null);
     setStatus("");
     setError("");
   }
@@ -94,21 +100,15 @@ export function LocalOrderForm({
       setWorking(false);
     }
   }
-  const isPreorder = !!preorder;
   useEffect(() => {
-    if (isPreorder) {
-      setDraft(null);
-      setFork(null);
-      setStatus("");
-    }
-  }, [account, chain, isPreorder]);
+    setDraft(null);
+    setFork(null);
+    setStatus("");
+  }, [account, chain]);
   async function preview() {
     if (!account || chain !== 31337)
       throw Error(
-        label(
-          "Connect a wallet on local chain 31337.",
-          "로컬 체인 31337 지갑을 연결하세요.",
-        ),
+        "Connect a wallet on local chain 31337.",
       );
     const service = await api<{ mode: string; broadcastEnabled: boolean }>(
       "/agent/status",
@@ -118,13 +118,10 @@ export function LocalOrderForm({
       (service.mode === "FORK" && service.broadcastEnabled)
     ))
       throw Error(
-        label(
-          "Connect to a local mock or fork service.",
-          "로컬 MOCK 또는 FORK 백엔드 필요",
-        ),
+        "Connect to a local mock or fork service.",
       );
     if (demoSigner && service.mode !== "MOCK")
-      throw Error("Demo signing requires MOCK mode.");
+      throw Error("The local account is unavailable on this network.");
     const order = composeOrder(terms, account);
     setFork(service.mode === "FORK" ? await forkReview(order) : null);
     setMode(service.mode);
@@ -140,10 +137,7 @@ export function LocalOrderForm({
       BigInt(draft.expiry) <= BigInt(Math.floor(Date.now() / 1000))
     )
       throw Error(
-        label(
-          "Check your account, network and order expiry.",
-          "계정·체인·만료를 다시 확인하세요.",
-        ),
+        "Check your account, network and order expiry.",
       );
     const { signature, digest } = await signLocal(account, draft, demoSigner);
     const settlementSignature = fork ? await signFork(draft, fork) : undefined;
@@ -154,17 +148,14 @@ export function LocalOrderForm({
     });
     if (result.orderId !== digest)
       throw Error(
-        label(
-          "Order ID mismatch. Check your order history before retrying.",
-          "주문 ID 불일치 · 주문장 확인 필요",
-        ),
+        "Order ID mismatch. Check your order history before retrying.",
       );
     onRegistered?.(result.orderId);
-    setStatus(preorder ? "Order submitted." : "등록됨 · " + result.orderId);
+    setStatus(preorder ? "Order submitted." : "Registered · " + result.orderId);
     setDraft(null);
   }
   const number = (
-    key: "amount" | "price" | "hours" | "fee" | "saving",
+    key: "amount" | "price" | "hours" | "fee" | "saving" | "serviceFee",
     label: string,
   ) => (
     <label>
@@ -179,35 +170,24 @@ export function LocalOrderForm({
   const advancedFields = (
     <>
       <div className="fields">
-        {number("fee", label("Maximum cost (USDT)", "최대 비용 (USDT)"))}
+        <label><input type="checkbox" checked={terms.allowAutoExecution} onChange={e => update("allowAutoExecution", e.target.checked)} />{"Allow automatic execution"}</label>
+        {number("serviceFee", "Maximum service fee (USDT)")}
+        {number("fee", "Maximum cost (USDT)")}
         {number(
           "saving",
-          label("Minimum savings (USDT)", "최소 절감액 (USDT)"),
+          "Minimum savings (USDT)",
         )}
-        <label>
-          {label("Priority", "체결 우선순위")}
-          <select
-            value={terms.priority}
-            onChange={(e) =>
-              update("priority", e.target.value as Terms["priority"])
-            }
-          >
-            <option value="SAVINGS">{label("Savings", "비용 절감")}</option>
-            <option value="SPEED">{label("Speed", "빠른 체결")}</option>
-          </select>
-        </label>
       </div>
       <div className="checks">
         {(
           [
-            ["allowPartial", label("Allow partial fills", "부분 체결 허용")],
+            ["allowPartial", "Allow partial fills"],
             [
               "allowDex",
-              label("Route remaining quantity to DEX", "잔량 DEX 허용"),
+              "Route remaining quantity to DEX",
             ],
-            ["allowFallback", label("Allow DEX fallback", "DEX fallback 허용")],
           ] as const
-        ).filter(([key]) => !preorder || key !== "allowFallback").map(([key, label]) => (
+        ).map(([key, label]) => (
           <label key={key}>
             <input
               type="checkbox"
@@ -225,47 +205,43 @@ export function LocalOrderForm({
       {!preorder && (
         <>
           <div className="section-head">
-            <h2>로컬 서명 주문</h2>
+            <h2>Signed order</h2>
             <Tag>
               {mode === "FORK"
-                ? "FORK_SIMULATION"
+                ? "HSK fork"
                 : mode === "MOCK"
-                  ? "SYNTHETIC"
+                  ? "Local order book"
                   : mode}{" "}
               · 31337
             </Tag>
           </div>
-          <p>
-            샌드박스 주문은 지갑 서명 후 Agent B 주문장에 저장됩니다.{" "}
-            {mode === "FORK"
-              ? "포크에서는 정책과 정산 주문에 각각 서명하며, 실제 HSKSwap 포크와 모의 비용 상한을 사용합니다."
-              : "MOCK 모드는 모의 잔액을 사용합니다."}
-          </p>
         </>
       )}
       <fieldset disabled={working} style={{ border: 0, padding: 0, margin: 0 }}>
         {!preorder && (
           <>
             <label>
-              자연어 주문 초안
+              Draft an order
               <textarea
                 value={text}
                 onChange={(e) => {
                   setText(e.target.value);
                   setIntent(null);
                 }}
-                placeholder="WHSK 1,000개를 0.081 USDT 이상에 팔고 싶어."
+                placeholder="Sell 1,000 WHSK at 0.081 USDT or higher."
               />
             </label>
             <button
               disabled={!text.trim()}
               onClick={() =>
                 void request(async () => {
-                  setIntent(await api<Intent>("/agent/intent", { text }));
+                  const parsed = await api<Intent>("/agent/intent", { text });
+                  const relation = parsed.priceRelation;
+                  setIntent({...parsed, priceRelation: relation === "이상" ? "or higher" : relation === "이하" ? "or lower" : relation});
                 })
               }
             >
-              조건 추출
+              Extract terms
             </button>
             {intent && (
               <div className="review">
@@ -275,23 +251,23 @@ export function LocalOrderForm({
                     intent.whskAmount && intent.whskAmount + " WHSK",
                     intent.price &&
                       intent.price + " USDT " + intent.priceRelation,
-                    intent.hours && intent.hours + "시간",
-                    intent.allowPartial && "부분 체결 허용",
+                    intent.hours && intent.hours + " hours",
+                    intent.allowPartial && "Allow partial fills",
                   ]
                     .filter(Boolean)
-                    .join(" · ") || "인식된 조건 없음"}{" "}
-                  · 규칙 파서 · LLM 호출 {intent.llmCalls}건
+                    .join(" · ") || "No terms recognized"}{" "}
+                  · Rule parser · Model calls {intent.llmCalls}
                 </p>
                 <button
                   onClick={() => {
                     const side = intent.side || terms.side;
                     if (
                       intent.price &&
-                      ((side === "SELL" && intent.priceRelation !== "이상") ||
-                        (side === "BUY" && intent.priceRelation !== "이하"))
+                      ((side === "SELL" && intent.priceRelation !== "or higher") ||
+                        (side === "BUY" && intent.priceRelation !== "or lower"))
                     ) {
                       setError(
-                        "가격 한도 방향과 주문 방향이 일치하지 않습니다.",
+                        "The price limit is incompatible with the order side.",
                       );
                       return;
                     }
@@ -299,16 +275,18 @@ export function LocalOrderForm({
                       ...terms,
                       side,
                       amount: intent.whskAmount || terms.amount,
-                      price: intent.price || terms.price,
+                      price: intent.price || (side === terms.side ? terms.price : ""),
                       hours: intent.hours || terms.hours,
                       allowPartial: intent.allowPartial ?? terms.allowPartial,
                     });
                     setDraft(null);
+                    setFork(null);
                     setIntent(null);
                     setStatus("");
+                    setError("");
                   }}
                 >
-                  인식된 조건 적용
+                  Apply terms
                 </button>
               </div>
             )}
@@ -316,35 +294,38 @@ export function LocalOrderForm({
         )}
         <div className="fields" style={{ marginTop: 15 }}>
           <label>
-            {label("Side", "로컬 주문 방향")}
+            Side
             <select
+              aria-label="Side"
               value={terms.side}
               onChange={(e) => update("side", e.target.value as Terms["side"])}
             >
-              <option value="SELL">{label("Sell", "매도 · EXACT_IN")}</option>
-              <option value="BUY">{label("Buy", "매수 · EXACT_OUT")}</option>
+              <option value="SELL">Sell</option>
+              <option value="BUY">Buy</option>
             </select>
           </label>
           {!preorder && (
             <label>
-              주문 시점
+              Time in force
               <select
                 value={terms.timing}
                 onChange={(e) =>
                   update("timing", e.target.value as Terms["timing"])
                 }
               >
-                <option value="LIMIT">사전 주문</option>
-                <option value="IMMEDIATE">즉시 주문</option>
+                <option value="LIMIT">Standing order</option>
+                <option value="IMMEDIATE">Immediate order</option>
               </select>
             </label>
           )}
-          {number("amount", label("Quantity (WHSK)", "WHSK 수량"))}
+          {number("amount", "Quantity (WHSK)")}
           {number(
             "price",
-            label("Limit price (USDT/WHSK)", "한도 가격 (USDT/WHSK)"),
+            terms.side === "SELL"
+              ? "Minimum sale price · USDT/WHSK"
+              : "Maximum purchase price · USDT/WHSK",
           )}
-          {number("hours", label("Expiry (hours)", "유효 시간"))}
+          {number("hours", "Expiry (hours)")}
         </div>
         {preorder ? (
           <details className="preorder-advanced">
@@ -355,7 +336,7 @@ export function LocalOrderForm({
           advancedFields
         )}
         <button onClick={() => void request(preview)}>
-          {label("Review order", "서명 조건 검토")}
+          {"Review order"}
         </button>
         {draft && (
           <div className="review">
@@ -364,45 +345,35 @@ export function LocalOrderForm({
               {display(draft.fixedAmount, 18)} WHSK ·{" "}
               {!preorder && draft.kind + " · "}
               {draft.kind === "EXACT_IN"
-                ? label("Receive at least", "최소 수령")
-                : label("Pay at most", "최대 지출")}{" "}
+                ? "Receive at least"
+                : "Pay at most"}{" "}
               {display(draft.limitAmount)} USDT
             </strong>
             <p>
               {preorder
                 ? "Expires " + preorderExpiry(Number(draft.expiry))
-                : `만료 ${new Date(Number(draft.expiry) * 1000).toISOString()} · ${draft.priority} · ${draft.timing}`}
+                : `Expiry ${new Date(Number(draft.expiry) * 1000).toISOString()} · ${draft.priority} · ${draft.timing}`}
             </p>
-            <details>
-              <summary>{label("Signing details", "전체 서명 필드")}</summary>
-              <pre>{JSON.stringify(draft, null, 2)}</pre>
-            </details>
             {fork && (
               <>
                 <p>
-                  {label("Settlement contract", "정산 계약")}{" "}
+                  {"Settlement contract"}{" "}
                   {fork.manifest.contract}
-                  {!preorder && " · 서명한 지출 한도로 승인"}
+                  {!preorder && " · Approve the signed spending limit"}
                 </p>
                 <p>
-                  {label("Balance", "잔액")}{" "}
+                  {"Balance"}{" "}
                   {display(
                     fork.balance.toString(),
                     draft.kind === "EXACT_IN" ? 18 : 6,
                   )}{" "}
-                  / {label("Allowance", "승인")}{" "}
+                  / {"Allowance"}{" "}
                   {display(
                     fork.allowance.toString(),
                     draft.kind === "EXACT_IN" ? 18 : 6,
                   )}{" "}
                   {draft.kind === "EXACT_IN" ? "WHSK" : "USDT"}
                 </p>
-                <details>
-                  <summary>
-                    {label("Settlement terms", "포크 정산 서명 전체 조건")}
-                  </summary>
-                  <pre>{JSON.stringify(fork.server, null, 2)}</pre>
-                </details>
                 {fork.allowance < fork.required && (
                   <button
                     onClick={() =>
@@ -411,7 +382,7 @@ export function LocalOrderForm({
                       )
                     }
                   >
-                    {label("Approve spending limit", "제한된 토큰 승인")}
+                    {"Approve spending limit"}
                   </button>
                 )}
               </>
@@ -424,7 +395,7 @@ export function LocalOrderForm({
               }
               onClick={() => void request(submit)}
             >
-              {label("Sign & place order", "EIP-712 서명 및 등록")}
+              {"Sign & place order"}
             </button>
           </div>
         )}

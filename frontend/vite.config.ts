@@ -7,6 +7,9 @@ if (
   backend.protocol !== "http:"
 )
   throw Error("Agent B endpoint must be a local integration service");
+const institutionPort = Number(process.env.HSK_PRIVATE_PORT || 8770);
+if (!Number.isInteger(institutionPort) || institutionPort < 1 || institutionPort > 65535)
+  throw Error("Invalid institutional service port");
 const provider = process.env.AGENT_A_ROOT;
 const script = fileURLToPath(
   new URL("../scripts/integration/market.py", import.meta.url),
@@ -73,6 +76,10 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
+      "/institution-api/": {
+        target: "http://127.0.0.1:" + institutionPort,
+        rewrite: p => p.slice("/institution-api".length),
+      },
       "/engine": {
         target: backend.origin,
         changeOrigin: true,

@@ -5,7 +5,6 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from fastapi.testclient import TestClient
 from eth_account import Account
-from backend.app.economics.fees import common_fee
 from backend.app.institutional.demo import (
     DemoMarket,
     PEERS,
@@ -26,7 +25,7 @@ def fixture(scenario="direct", **update):
     owner = Account.create()
     market = DemoMarket(owner.address, scenario, now)
     options = dict(
-        peers=list(PEERS), routes=["Institution", "Market Maker"], rfq=["D", "E"]
+        peers=list(PEERS), routes=["Institution", "Market Maker"]
     )
     order = intent(
         market.book.scope,
@@ -45,41 +44,30 @@ def encrypted(market, owner, order):
 
 
 @pytest.mark.parametrize(
-    "case,labels,requests",
+    "case,labels",
     [
-        ("direct", ["Institution", "Institution"], 0),
-        ("mixed", ["Institution", "Market Maker"], 0),
-        ("costly", ["Market Maker"], 0),
-        ("rfq", ["Institution", "Market Maker"], 2),
-        ("no-response", [], 2),
+        ("direct", ["Institution", "Institution"]),
+        ("mixed", ["Institution", "Market Maker"]),
+        ("costly", ["Market Maker"]),
     ],
 )
-def test_routing(case, labels, requests):
+def test_routing(case, labels):
     m, a, o, now = fixture(case)
     env = encrypted(m, a, o)
     result = m.route(env, now)
     assert [l["label"] for l in result["legs"]] == labels
-    assert result["details"]["rfqs"] == requests
     if case == "direct":
         assert (
             result["seller"] == 25.8
             and result["buyer"] is None
             and result["details"]["net"] == 77985.7
         )
-    if case == "rfq":
-        assert (
-            result["details"]["rfqVolume"] == 8000
-            and result["details"]["unfilledRecipients"] == 1
-        )
-        assert result["seller"] is None
-    if case == "no-response":
-        assert result["status"] == "No Better Route" and result["total"] is None
     with pytest.raises(ValueError):
         m.route(env, now)
 
 
 def test_permissions_and_remaining():
-    m, a, o, now = fixture(peers=["B", "D"], rfq=[], routes=["Market Maker"])
+    m, a, o, now = fixture(peers=["B", "D"], routes=["Market Maker"])
     assert m.route(encrypted(m, a, o), now)["legs"] == [
         {"label": "Market Maker", "qty": 10000}
     ]
@@ -87,10 +75,6 @@ def test_permissions_and_remaining():
         update=dict(nonce=secrets.token_hex(16), id=secrets.token_hex(16))
     )
     assert m.route(encrypted(m, a, second), now)["status"] == "No Better Route"
-    with pytest.raises(ValueError):
-        m.adapter.request(o, 100, ["C"])
-    with pytest.raises(ValueError):
-        m.adapter.request(o, 100, list(PEERS))
 
 
 @pytest.mark.parametrize(
@@ -138,10 +122,11 @@ def test_encrypted_api(app, caplog, monkeypatch):
         ).status_code
         == 409
     )
+    assert client.post("/institutional/sessions", json={"signer": user.address, "scenario": "rfq"}).status_code == 422
     session = client.post(
         "/institutional/sessions", json={"signer": user.address}
     ).json()
-    assert session["mode"] == "Simulated TEE" and session["attested"] is False
+    assert session["mode"] == "Private demo" and session["attested"] is False
     o = intent(
         session["scope"],
         "A",
@@ -151,7 +136,6 @@ def test_encrypted_api(app, caplog, monkeypatch):
         session["expires"],
         peers=list(PEERS),
         routes=["Institution", "Market Maker"],
-        rfq=[],
     )
     envelope = seal(signed(o, user), session["publicKey"]).hex()
 
@@ -182,25 +166,10 @@ def test_encrypted_api(app, caplog, monkeypatch):
         assert secret not in output
 
 
-def test_rfq_one_shot_and_expiry():
-    m, a, o, now = fixture("no-response")
-    m.adapter.request(o, 10, ["D", "E"])
-    with pytest.raises(ValueError, match="ALREADY_SENT"):
-        m.adapter.request(o, 10, ["D"])
+def test_expired_order_rejected():
+    m, a, o, now = fixture()
     with pytest.raises(ValueError):
         m.route(encrypted(m, a, o), o.expiry)
-
-
-def test_fee_caps():
-    assert common_fee([10000, 10000], [1, 1], [999, 999], 1001) == 300
-    assert common_fee([10000, 10000], [1, 1], [999, 999], 11) == 5
-    assert common_fee([10000, 10000], [1, 1], [4, 999], 1000) == 4
-    assert common_fee([10000, 10000], [9998, 1], [999, 999], 1000) == 2
-    assert common_fee([103, 97], [1, 1], [9, 9], 1000) == 2
-    assert common_fee([104, 96], [1, 1], [9, 9], 1000) == 2
-    assert common_fee([10000, 0], [1, 0], [999, 999], 1000) is None
-    assert common_fee([90, 200], [91, 1], [999, 999], 1000) is None
-    assert common_fee([100, 100], [1, 1], [9, 9], None) == 0
 
 
 def test_partial_quote_window(actors):
@@ -269,19 +238,18 @@ def test_live_fees_need_signed_caps_and_confirmed_expense(actors):
         entries = [
             Entry(str(i), o, int(o.fixedAmount), i) for i, o in enumerate(orders)
         ]
-        return compare(entries[0], entries[1:], m, now)["selected"]["savings"]
+        return compare(entries[0], entries[1:], m, now)["selected"]
 
-    assert all(s["costs"]["service"] == "0" for s in selected("100"))
+    assert all(s["costs"]["service"] == "0" for s in selected("100")["savings"])
     m.paid_direct_cost = 149
-    # Repricing can reach a lower policy fee than the midpoint. Check the
-    # amount at the selected price, including the floor of the 3% cap.
-    for cap in ("100", "5"):
-        rows = selected(cap)
-        gains = [int(row["conservativeSaving"]) for row in rows]
-        assert min(gains) == 33
-        assert all(s["costs"]["service"] == "0" for s in rows)
-        assert sum(gains) == sum(int(r["conservativeSaving"]) for r in selected(None))
-    assert all(s["costs"]["service"] == "0" for s in selected(None))
+    m.minimum_operator_profit = 4
+    rows = selected("100")["savings"]
+    assert sum(int(r["costs"]["service"]) for r in rows) == 153
+    assert min(int(r["conservativeSaving"]) for r in rows) >= 1
+    assert selected("5") is None
+    assert selected(None) is None
+    m.paid_direct_cost = None
+    assert selected("100") is None
     order = terms(actors[0], maxServiceFee="5")
     with pytest.raises(ValueError):
         recover(
@@ -289,22 +257,6 @@ def test_live_fees_need_signed_caps_and_confirmed_expense(actors):
             sign(actors[0], order).signature,
             order.maker,
         )
-
-
-def test_mock_rfq_payload_discloses_only_residual_and_pair():
-    from dataclasses import asdict
-
-    m, a, o, now = fixture("no-response")
-    received = []
-
-    def receive(peer, request):
-        received.append((peer, asdict(request)))
-
-    m.adapter.respond = receive
-    m.route(encrypted(m, a, o), now)
-    assert sorted(received) == [
-        (p, {"asset": "USD/HKD", "side": "Sell", "quantity": 4000}) for p in ["D", "E"]
-    ]
 
 
 def test_retail_previews_respect_precision_costs_and_replay(app):
@@ -373,20 +325,14 @@ def test_live_quote_is_hash_pinned_and_does_not_hold_after_early_replies():
     assert asyncio.run(run())[0] == 80000000 and len(requests) == 2
 
 
-def test_private_preview_cannot_fill_or_solicit():
-    for scenario in ("rfq", "direct"):
-        market, owner, order, now = fixture(scenario)
-        envelope = encrypted(market, owner, order)
-        remaining = market.book.remaining.copy()
-        quote = market.route(envelope, now, preview=True)
-        assert market.book.remaining == remaining and not market.adapter.accepted
-        assert not market.adapter.disclosures and quote["details"]["rfqs"] == 0
-        assert order.id not in market.book.sealed
-        trade = market.route(envelope, now)
-        if scenario == "rfq":
-            assert not quote["legs"] and trade["details"]["rfqs"] == 2
-        else:
-            assert quote["total"] == trade["total"] == 25.8
+def test_private_preview_cannot_fill():
+    market, owner, order, now = fixture()
+    envelope = encrypted(market, owner, order)
+    remaining = market.book.remaining.copy()
+    quote = market.route(envelope, now, preview=True)
+    assert market.book.remaining == remaining and not market.adapter.accepted
+    assert order.id not in market.book.sealed
+    assert quote["total"] == market.route(envelope, now)["total"] == 25.8
 
 
 @pytest.mark.parametrize("side", ["Sell", "Buy"])
@@ -418,7 +364,6 @@ def test_rotating_books_follow_signed_limits_and_costs(side):
             now + 60,
             peers=list(PEERS),
             routes=["Institution", "Market Maker"],
-            rfq=[],
         )
         institutional = market.route(encrypted(market, owner, order), now)
         net, baseline = (institutional["details"][k] for k in ("net", "baseline"))
@@ -458,7 +403,6 @@ def test_private_preorder_restarts_retry_and_expiry(tmp_path, monkeypatch):
             timing="LIMIT",
             peers=list(PEERS),
             routes=["Institution", "Market Maker"],
-            rfq=[],
         )
         envelope = seal(signed(order, owner), market.book.descriptor()["publicKey"])
         with pytest.raises(ValueError):
@@ -485,3 +429,142 @@ def test_private_preorder_restarts_retry_and_expiry(tmp_path, monkeypatch):
     assert steps.index("ORDER_OPEN") < steps.index("CONDITIONS_RECHECKED") < steps.index("ORDER_FILLED")
     assert steps.count("ORDER_FILLED") == 1
     assert any(r["event"] == "ORDER_EXPIRED" and r["trace_id"] == resumed.id("expires") for r in rows)
+
+
+@pytest.mark.parametrize("scenario,filled", [("direct", True), ("rfq", False)])
+def test_restore_stored_v2_preorder(scenario, filled):
+    from eth_account.messages import encode_defunct
+    from eth_utils import keccak
+    from backend.app.institutional.preorders import Preorders
+
+    market, owner, order, now = fixture()
+    fields = order.model_copy(update={"timing": "LIMIT"}).model_dump()
+    fields["rfq"] = ["D", "E"]
+    raw = json.dumps(fields, sort_keys=True, separators=(",", ":")).encode()
+    digest = keccak(b"HSK Private FX Intent v2\0" + raw)
+    payload = dict(order=fields, commitment=digest.hex(),
+                   signature=owner.sign_message(encode_defunct(primitive=digest)).signature.hex())
+    envelope = seal(payload, market.book.descriptor()["publicKey"])
+    with pytest.raises(ValueError):
+        market.route(envelope, now, preorder=True)
+    request = dict(signer=owner.address, scope=market.book.scope, key=bytes(market.book.key).hex(),
+                   envelope=envelope.hex(), sample=0, scenario=scenario)
+    result = Preorders(None).evaluate(request, now, 0)
+    assert bool(result["legs"]) == filled
+
+
+def test_legacy_open_order_can_trade_in_shared_book(tmp_path, caplog):
+    from sqlalchemy import select
+
+    from backend.app.api.main import create_app
+    from backend.app.institutional.preorders import Preorders
+    from backend.app.models.tables import private_preorders
+    from backend.app.orderbook.store import Store
+
+    url = "sqlite:///" + str(tmp_path / "institutional.db")
+    legacy = Preorders(Store(url))
+    now = int(time.time())
+    expiry = now + 3600
+    owner = Account.create()
+
+    def envelope(scope, public_key, side, qty, price):
+        order = intent(
+            scope, "A", side, qty, price, expiry,
+            asset="WETH", quoteCurrency="HKD", timing="LIMIT",
+            peers=["B", "C", "D", "E"], routes=["Institution", "Market Maker"],
+        )
+        return seal(signed(order, owner), public_key)
+
+    old_views = {}
+    for token, price in (("old-open", 2500000), ("old-filled", 2200000)):
+        market = DemoMarket(owner.address, "showcase", now, defer_book=True)
+        keys = market.book.descriptor()
+        old_views[token] = legacy.submit(
+            token, market, envelope(keys["scope"], keys["publicKey"], "Sell", 10000, price), now,
+        )
+    assert old_views["old-open"]["status"] == "OPEN"
+    assert old_views["old-filled"]["status"] == "FILLED"
+    unreadable = legacy.id("old-unreadable")
+    with legacy.store.write() as conn:
+        conn.execute(private_preorders.insert().values(
+            id=unreadable, status="OPEN", created=now, next_check=now, expiry=expiry,
+            request="g1.broken", view=legacy.pack(old_views["old-open"]),
+        ))
+    legacy.store.engine.dispose()
+
+    def authenticated(token):
+        return {"Authorization": "Bearer " + token}
+
+    with TestClient(create_app(url, "MOCK", run_worker=False)) as client:
+        path = "/institutional/preorders"
+        depth = "/institutional/orderbook?asset=WETH&quoteCurrency=HKD"
+        assert client.get(path).status_code == 404
+        assert client.get(path, headers=authenticated("old-unreadable")).status_code == 404
+        assert "Could not restore 1 legacy institutional orders" in caplog.text
+        assert client.get(path, headers=authenticated("old-filled")).json() == old_views["old-filled"]
+        assert client.get(depth).json()["asks"] == [{"price": "25000", "quantity": "1"}]
+        session = client.post(
+            "/institutional/sessions", json={"signer": owner.address, "purpose": "preorder"},
+        ).json()
+        body = {"ciphertext": envelope(
+            session["scope"], session["publicKey"], "Buy", 8000, 2500000,
+        ).hex()}
+        buy = client.post(path, headers=authenticated(session["token"]), json=body).json()
+        sell = client.get(path, headers=authenticated("old-open")).json()
+        assert buy["status"] == "FILLED"
+        assert sell["filledQuantity"] == "0.8"
+        assert sell["remainingQuantity"] == "0.2"
+        assert buy["fills"] == sell["fills"]
+        assert client.post(path, headers=authenticated(session["token"]), json=body).json() == buy
+        assert client.get(depth).json()["asks"] == [{"price": "25000", "quantity": "0.2"}]
+
+    with TestClient(create_app(url, "MOCK", run_worker=False)) as restarted:
+        assert restarted.get(path, headers=authenticated("old-open")).json() == sell
+    with legacy.store.engine.connect() as conn:
+        assert conn.scalar(select(private_preorders.c.request).where(private_preorders.c.id == unreadable)) == "g1.broken"
+
+
+def test_signed_official_limit_api_validates_and_matches_exact_btc_cash(app):
+    seller, buyer = Account.create(), Account.create()
+    expiry = int(time.time()) + 3600
+
+    with TestClient(app) as client:
+        path = "/institutional/preorders"
+        depth = "/institutional/orderbook?asset=BTC&quoteCurrency=USD"
+
+        def terms(owner, side, qty, price, purpose="preorder"):
+            session = client.post(
+                "/institutional/sessions", json={"signer": owner.address, "purpose": purpose},
+            ).json()
+            order = intent(
+                session["scope"], "A", side, qty, price, expiry,
+                asset="BTC", quoteCurrency="USD", timing="LIMIT",
+                peers=list(PEERS), routes=["Institution", "Market Maker"],
+            )
+            headers = {"Authorization": "Bearer " + session["token"]}
+            body = {"ciphertext": seal(signed(order, owner), session["publicKey"]).hex()}
+            return headers, body
+
+        invalid_headers, invalid = terms(seller, "Sell", 10, 6_000_001)
+        response = client.post(path, headers=invalid_headers, json=invalid)
+        assert response.status_code == 422
+        assert response.json()["detail"] == "ORDER_NOTIONAL_OUT_OF_RANGE"
+        assert client.get(depth).json()["asks"] == []
+
+        wrong_headers, wrong = terms(seller, "Sell", 20, 6_000_001, purpose="trading")
+        assert client.post("/institutional/route", headers=wrong_headers, json=wrong).status_code == 409
+        assert client.get(depth).json()["asks"] == []
+
+        sell_headers, sell = terms(seller, "Sell", 20, 6_000_001)
+        assert client.post(path, headers=sell_headers, json=sell).json()["status"] == "OPEN"
+        assert client.get(depth).json()["asks"] == [{"price": "60000.01", "quantity": "0.0002"}]
+
+        buy_headers, buy = terms(buyer, "Buy", 20, 6_000_002)
+        buy_receipt = client.post(path, headers=buy_headers, json=buy).json()
+        sell_receipt = client.get(path, headers=sell_headers).json()
+        assert buy_receipt["status"] == sell_receipt["status"] == "FILLED"
+        assert buy_receipt["fills"] == sell_receipt["fills"]
+        assert len(buy_receipt["fills"]) == 1
+        assert buy_receipt["fills"][0]["notional"] == "12.000002"
+        assert client.get(depth).json()["asks"] == []
+        assert client.get(depth).json()["bids"] == []

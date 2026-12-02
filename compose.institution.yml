@@ -1,0 +1,32 @@
+services:
+  web:
+    networks: [default, institution]
+  private-api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      HSK_INSTITUTION_DB: /private-data/book.db
+      HSK_INSTITUTION_CONFIG: /run/secrets/book_config
+      HSK_INSTITUTION_KEY_FILE: /run/secrets/book_key
+    volumes: ["institution_data:/private-data"]
+    secrets: [book_config, book_key]
+    networks: [institution]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8770/health',timeout=2)"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+volumes:
+  institution_data:
+networks:
+  institution:
+secrets:
+  book_key:
+    file: ${HSK_INSTITUTION_KEY_FILE:?external key file required}
+  book_config:
+    file: ${HSK_INSTITUTION_CONFIG:?external config file required}

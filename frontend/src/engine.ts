@@ -9,7 +9,7 @@ export async function api<T>(
   path: string,
   body?: unknown,
   signal?: AbortSignal,
-  resultDeadline?: number,
+  token?: string,
 ): Promise<T> {
   const r = await fetch("/engine" + path, {
     method: body === undefined ? "GET" : "POST",
@@ -18,17 +18,17 @@ export async function api<T>(
         ? {}
         : {
             "Content-Type": "application/json",
-            ...resultHeaders(resultDeadline),
+            ...(token ? {Authorization: "Bearer " + token} : {}),
           },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal,
   });
   if (!r.ok)
     throw Error(
-      "Agent B API " + r.status + " · " + (await r.text()).slice(0, 220),
+      "Execution API " + r.status + " · " + (await r.text()).slice(0, 220),
     );
   if (!r.headers.get("content-type")?.includes("application/json"))
-    throw Error("Agent B API가 연결되지 않았습니다.");
+    throw Error("Execution API unavailable.");
   return r.json();
 }
 export const domain = {
@@ -61,6 +61,8 @@ const orderFields = fields([
   ["priority", "string"],
   ["maxCost", "uint256"],
   ["minSaving", "uint256"],
+  ["maxServiceFee", "uint256"],
+  ["allowAutoExecution", "bool"],
 ]);
 export interface Terms {
   side: Side;
@@ -74,8 +76,10 @@ export interface Terms {
   priority: "SAVINGS" | "SPEED";
   fee: string;
   saving: string;
+  serviceFee?: string;
+  allowAutoExecution?: boolean;
 }
-export function composeOrder(t: Terms, maker: Address) {
+export function composeOrderTerms(t: Terms) {
   const fixed = units(t.amount, 18),
     rate = units(t.price, 18);
   const denominator = 10n ** 30n; // WHSK raw * USDT/WHSK with 18 decimals -> micro-USDT.
@@ -91,14 +95,13 @@ export function composeOrder(t: Terms, maker: Address) {
     BigInt(t.hours) < 1n ||
     BigInt(t.hours) > 8760n
   )
-    throw Error("수량, 가격 또는 만료 시간이 유효하지 않습니다.");
+    throw Error("Invalid quantity, price or expiry.");
   if (t.allowFallback && !t.allowDex)
-    throw Error("DEX fallback에는 DEX 거래 허용이 필요합니다.");
+    throw Error("DEX fallback requires DEX permission.");
   const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) =>
     v.toString(16).padStart(2, "0"),
   ).join("");
   return {
-    maker,
     tokenIn: selling ? network.whsk : network.usdt,
     tokenOut: selling ? network.usdt : network.whsk,
     kind: selling ? "EXACT_IN" : "EXACT_OUT",
@@ -114,9 +117,14 @@ export function composeOrder(t: Terms, maker: Address) {
     allowDex: t.allowDex,
     allowFallback: t.allowFallback,
     priority: t.priority,
+    maxServiceFee: units(t.serviceFee ?? "0", 6).toString(),
+    allowAutoExecution: t.allowAutoExecution ?? true,
     maxCost: units(t.fee, 6).toString(),
     minSaving: units(t.saving, 6).toString(),
   };
+}
+export function composeOrder(t: Terms, maker: Address) {
+  return { maker, ...composeOrderTerms(t) };
 }
 export type LocalOrder = ReturnType<typeof composeOrder>;
 export async function signLocal(
@@ -125,10 +133,10 @@ export async function signLocal(
   demoSigner?: PrivateKeyAccount,
 ) {
   const provider = window.ethereum;
-  if (!provider && !demoSigner) throw Error("지갑 연결 필요");
+  if (!provider && !demoSigner) throw Error("Connect a wallet.");
   async function verify() {
     if (demoSigner) {
-      if (demoSigner.address !== account) throw Error("Demo account changed");
+      if (demoSigner.address !== account) throw Error("Local account changed");
       return;
     }
     const [chain, accounts] = await Promise.all([
@@ -139,7 +147,7 @@ export async function signLocal(
       BigInt(chain) !== 31337n ||
       accounts[0]?.toLowerCase() !== account.toLowerCase()
     )
-      throw Error("계정 또는 네트워크 변경 · 로컬 체인 31337 필요");
+      throw Error("Account or network changed. Switch to local chain 31337.");
   }
   await verify();
   const cancel = typeof orderOrId === "string";
@@ -160,7 +168,7 @@ export async function signLocal(
     server.primaryType !== primaryType ||
     hashTypedData(server) !== hashTypedData(payload)
   )
-    throw Error("서버 서명 도메인 또는 주문 의미 불일치");
+    throw Error("Signing domain or order terms differ from the reviewed order.");
   await verify();
   const signature = demoSigner
     ? await demoSigner.signTypedData(payload)
@@ -170,14 +178,4 @@ export async function signLocal(
       });
   await verify();
   return { signature, digest: hashTypedData(payload) };
-}
-
-export function resultHeaders(deadline?: number): Record<string, string> {
-  return deadline === undefined
-    ? {}
-    : {
-        "X-HSK-Result-Delay": String(
-          Math.max(0, Math.ceil(deadline - performance.now())),
-        ),
-      };
 }

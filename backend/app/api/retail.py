@@ -1,13 +1,14 @@
 import json
 import time
 from decimal import Decimal
+from fractions import Fraction
 from math import ceil, floor
 from typing import Annotated
 from pydantic import AfterValidator
 from pathlib import Path
 from dataclasses import replace
 from typing import Literal
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import Field
 from ..schemas.orders import Model, Order, WHSK, USDT
 from ..trace import emit, optional_trace
@@ -18,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[3]
 WAD = 10**18
 US = 10**6
 router = APIRouter(prefix="/retail")
+demo_router = APIRouter(prefix="/retail")
 
 
 def positive_quantity(value: str) -> str:
@@ -31,17 +33,21 @@ Quantity = Annotated[
     Field(pattern=r"^(0|[1-9][0-9]{0,6})(\.[0-9]{1,18})?$"),
     AfterValidator(positive_quantity),
 ]
+UnitPrice = Annotated[
+    str,
+    Field(pattern=r"^\d{1,10}(\.\d{1,18})?$"),
+    AfterValidator(positive_quantity),
+]
 
 
 class Preview(Model):
     mode: Literal["replay", "simulation"]
     side: Literal["Sell", "Buy"] = "Sell"
     amount: Quantity
-    limitPrice: Annotated[str, Field(pattern=r"^\d{1,10}(\.\d{1,6})?$"), AfterValidator(positive_quantity)] | None = None
+    limitPrice: UnitPrice | None = None
     scenario: Literal["mixed", "direct", "costly", "empty", "showcase"] = "mixed"
     sample: int = Field(default=0, ge=0, le=4)
     allowDex: bool = True
-    allowFallback: bool = False
 
 
 def retail_route_costs(selected):
@@ -73,7 +79,18 @@ def retail_route_costs(selected):
     )
 
 
-@router.post("/preview")
+def retail_limit(quantity, price, selling):
+    cash = Fraction(quantity) * Fraction(price) * US
+    return ceil(cash) if selling else floor(cash)
+
+
+def retail_quote_net(selling, gross, costs):
+    cash = Decimal(gross) / US
+    cost = Decimal(str(costs["total"]))
+    return cash - cost if selling else cash + cost
+
+
+@demo_router.post("/preview")
 def preview(req: Preview):
     with optional_trace(
         "Retail Simulation" if req.mode == "simulation" else "Historical Replay", None
@@ -134,7 +151,7 @@ def price_order(req: Preview):
         if evidence["anchor"] != record["blockHash"] or direct + dex != qty:
             raise ValueError("REPLAY_EVIDENCE_MISMATCH")
         return base | dict(
-            status="Route Found",
+            status="Archived result",
             mode="Historical Replay",
             seller=seller,
             buyer=buyer,
@@ -156,57 +173,59 @@ def price_order(req: Preview):
         )
     now = int(time.time())
 
-    def entry(sell, n, owner, primary):
-        rate = Decimal(79000 if sell else 84000)
-        if primary and req.limitPrice is not None:
-            rate = Decimal(req.limitPrice) * US
+    def entry(sell, n, owner, primary, limit):
+        fixed = int(Fraction(n) * WAD)
         order = Order(
             maker="0x" + owner * 40,
             tokenIn=WHSK if sell else USDT,
             tokenOut=USDT if sell else WHSK,
             kind="EXACT_IN" if sell else "EXACT_OUT",
-            fixedAmount=str(int(n * WAD)),
-            limitAmount=str(ceil(rate * n) if sell else floor(rate * n)),
+            fixedAmount=str(fixed),
+            limitAmount=str(limit),
             nonce="1",
             expiry=str(now + 60),
             timing="IMMEDIATE" if primary else "LIMIT",
             allowPartial=not primary,
             allowDex=req.allowDex,
-            allowFallback=req.allowFallback,
-            priority="SPEED" if req.allowFallback else "SAVINGS",
+            allowFallback=False,
+            priority="SAVINGS",
             maxCost=str(US),
             minSaving="0",
         )
-        return Entry(owner, order, int(n * WAD), int(primary))
+        return Entry(owner, order, fixed, int(primary))
 
-    if floor(qty * 79000) == 0 or (
-        req.limitPrice is not None
-        and not selling
-        and floor(qty * Decimal(req.limitPrice) * US) == 0
-    ):
+    limit = retail_limit(
+        qty, req.limitPrice or ("0.079" if selling else "0.084"), selling
+    )
+    if limit == 0:
         return dict(
             **base,
             mode="Retail Simulation",
             details={"execution": "Below settlement precision"},
         )
-    initiator = entry(selling, qty, "a", True)
+    initiator = entry(selling, qty, "a", True, limit)
     depth = qty if req.scenario == "direct" else Decimal(600)
     if req.scenario == "showcase":
         # Size the synthetic counterorder only. The regular optimizer selects the route.
         share = (60, 45, 75, 55, 100)[req.sample]
         depth = Decimal(int(qty * WAD) * share // 100) / WAD
     opposite = []
-    if req.scenario != "empty" and floor(depth * 79000) > 0:
-        opposite.append(entry(not selling, depth, "b", False))
+    opposite_limit = retail_limit(depth, "0.084" if selling else "0.079", not selling)
+    if req.scenario != "empty" and opposite_limit > 0:
+        opposite.append(entry(not selling, depth, "b", False, opposite_limit))
     comparison = compare(initiator, opposite, market, now)
     result = comparison["selected"]
     details = dict(execution="Simulation", feeCharged=0, gasSponsorshipHSK=0)
     if req.scenario == "showcase":
         details.update(demoBook=req.sample + 1, counterorderWHSK=str(depth))
-    if not result or result["kind"] == "DEX_ONLY":
-        return original_dex_result(base | dict(mode="Retail Simulation",details=details), comparison, reference_only=result is None)
+    if not result:
+        return original_dex_result(base | dict(mode="Retail Simulation",details=details), comparison)
     base["routeCosts"] = retail_route_costs(result)
     base["traderCosts"] = retail_route_costs({"savings": result["savings"][:1]})
+    if base["traderCosts"] is not None:
+        details["referenceNet"] = retail_quote_net(
+            selling, result["savings"][0]["gross"], base["traderCosts"]
+        )
     dex = Decimal(result["dexFixed"]) / WAD
     legs = [
         dict(label=label, qty=n)
@@ -225,7 +244,7 @@ def price_order(req: Preview):
     )
 
 
-def original_dex_result(base, comparison, *, reference_only):
+def original_dex_result(base, comparison):
     dex = next((c for c in comparison["candidates"] if c["kind"] == "DEX_ONLY"), None)
     if not dex:
         return base
@@ -233,15 +252,13 @@ def original_dex_result(base, comparison, *, reference_only):
     if not costs or not int(dex.get("gross") or 0):
         return base
     gross = Decimal(dex["gross"]) / US
-    net = gross + Decimal(str(costs["total"])) * (-1 if base["side"] == "Sell" else 1)
+    net = retail_quote_net(base["side"] == "Sell", dex["gross"], costs)
     details = dict(base["details"])
     qty = Decimal(dex["fixedFilled"]) / WAD
     details.update(
-        referenceOnly=reference_only,
+        referenceOnly=True,
         referenceNet=net,
-        execution="Original DEX quote only"
-        if reference_only
-        else "Simulated DEX fallback",
+        execution="Original DEX quote only",
     )
     emit(
         "ORIGINAL_ROUTE_CALCULATED",
@@ -251,14 +268,13 @@ def original_dex_result(base, comparison, *, reference_only):
         gross_usdt=gross,
         cost_usdt=costs["total"],
         net_usdt=net,
-        fallback_eligible=dex["eligible"],
         reason=dex["reason"],
     )
     return base | dict(
-        status="Original route priced" if reference_only else "Route Found",
+        status="Original route priced",
         total=0,
-        legs=[] if reference_only else [dict(label="DEX", qty=qty)],
-        referenceLegs=[dict(label="DEX", qty=qty)] if reference_only else [],
+        legs=[],
+        referenceLegs=[dict(label="DEX", qty=qty)],
         routeCosts=costs,
         traderCosts=costs,
         details=details,
@@ -271,7 +287,8 @@ class Live(Model):
 
 
 @router.post("/live")
-async def live(request: Live):
+async def live(request: Live, response: Response):
+    response.headers["Cache-Control"] = "no-store"
     with optional_trace("Mainnet read-only quote", None):
         emit("ORDER_RECEIVED", side=request.side, amount=request.amount)
         try:
@@ -289,15 +306,15 @@ async def live(request: Live):
 
 async def live_quote(request: Live):
     import httpx
-    from fastapi import HTTPException
     from eth_abi.exceptions import DecodingError
     from ..quote_engine.live import pinned_quote
 
     try:
         async with httpx.AsyncClient(timeout=1.5) as client:
             cash, head = await pinned_quote(
-                client, request.side == "Sell", int(Decimal(request.amount) * WAD)
+                client, request.side == "Sell", int(Fraction(request.amount) * WAD)
             )
+            block = int(head["number"], 16)
     except (
         TimeoutError,
         httpx.HTTPError,
@@ -320,7 +337,7 @@ async def live_quote(request: Live):
         buyer=None,
         details=dict(
             referenceOnly=True, referenceNet=Decimal(cash)/US,
-            block=int(head["number"], 16),
+            block=block,
             blockHash=head["hash"],
             dexQuoteUSDT=str(Decimal(cash) / US),
             execution="Read only",

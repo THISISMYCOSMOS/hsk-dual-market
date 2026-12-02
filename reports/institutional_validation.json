@@ -1,0 +1,45 @@
+{
+  "evidence": "LOCAL_SYNTHETIC",
+  "backendRegressionTests": 86,
+  "primaryLots": 100,
+  "makerLots": [
+    50,
+    50
+  ],
+  "concurrentAttempts": 2,
+  "committedSettlements": 1,
+  "reference": "SIGNED_LIMIT",
+  "externalInstitutionInfrastructure": "BLOCKED",
+  "dedicatedBookSettlement": "MOCK",
+  "financialGoals": {
+    "evidence": "DEDICATED_MOCK_LEDGER",
+    "goals": [
+      {
+        "status": "FEASIBLE",
+        "shortfallMicroUSDT": 0
+      },
+      {
+        "status": "SHORTFALL",
+        "shortfallMicroUSDT": 9005
+      }
+    ],
+    "sellerLots": 100,
+    "sellerNetMicroUSDT": 10995,
+    "sellerImprovementVsSignedLimit": 995,
+    "settlement": "MOCK_SETTLED"
+  },
+  "separateLocalEvmDemo": {
+    "chainId": 31337,
+    "evidence": "LOCAL_EVM",
+    "txHash": "0x1f4107fc02f99b976d2f5e94d3faa11878d937c3d1aebc7081264843123b4c1c",
+    "gasUsed": 193256,
+    "balancesReconciled": true,
+    "approvedAssetSimulation": {
+      "status": "SIMULATED",
+      "chainId": 31337,
+      "blockHash": "0xda9a33e43b23a4f58af3dafedf897e2de8f53af87181c4d8d76ee0220413a77e",
+      "gasEstimate": 214223,
+      "digest": "0xf925da540f5390e93ccfbe46bcd2879010002ecb209b013f4705e2437ded7c2a"
+    }
+  }
+}

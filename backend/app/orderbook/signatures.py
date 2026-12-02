@@ -43,6 +43,8 @@ def typed_data(order: Order = None, *, cancel=None):
     msg = {"orderId": cancel} if cancel is not None else order.model_dump(exclude_none=True)
     if order is not None and order.maxServiceFee is not None:
         spec = {**spec, "maxServiceFee": "uint256"}
+    if order is not None and order.allowAutoExecution is not None:
+        spec = {**spec, "allowAutoExecution": "bool"}
     return dict(
         domain=DOMAIN.copy(),
         primaryType=kind,

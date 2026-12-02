@@ -25,7 +25,7 @@ def rpc(url, method, params):
     return obj["result"]
 
 
-def verify(url, manifest):
+def verify(url, manifest, *, transport=rpc):
     contract_name = manifest.get("contractName", "Settlement")
     if contract_name not in ("Settlement","QuotedRetailSettlement"):
         raise ValueError("Unknown settlement artifact")
@@ -35,11 +35,10 @@ def verify(url, manifest):
         ).read_text()
     )
     block = hex(manifest["blockNumber"])
-    assert int(rpc(url, "eth_chainId", []), 16) == manifest["chainId"]
-    assert (
-        rpc(url, "eth_getBlockByNumber", [block, False])["hash"]
-        == manifest["blockHash"]
-    )
+    if int(transport(url, "eth_chainId", []), 16) != manifest["chainId"]:
+        raise ValueError("CHAIN_MISMATCH")
+    if transport(url, "eth_getBlockByNumber", [block, False])["hash"] != manifest["blockHash"]:
+        raise ValueError("BLOCK_MISMATCH")
     m = manifest["addresses"]
     args = [
         tuple(m[k] for k in ("whsk", "usdt", "pool", "router", "quoter")),
@@ -52,11 +51,10 @@ def verify(url, manifest):
         args,
     )
     init = artifact["bytecode"]["object"] + encoded.hex()
-    runtime = rpc(url, "eth_call", [{"data": init}, block])
-    actual = rpc(url, "eth_getCode", [m["settlement"], block])
-    assert actual != "0x" and actual == runtime, (
-        "runtime bytecode or immutable configuration mismatch"
-    )
+    runtime = transport(url, "eth_call", [{"data": init}, block])
+    actual = transport(url, "eth_getCode", [m["settlement"], block])
+    if actual == "0x" or actual != runtime:
+        raise ValueError("DEPLOYMENT_CODE_MISMATCH")
     for field in (
         "whsk",
         "usdt",
@@ -68,9 +66,9 @@ def verify(url, manifest):
         "feeRecipient",
     ):
         data = "0x" + keccak(text=field + "()")[:4].hex()
-        assert int(
-            rpc(url, "eth_call", [{"to": m["settlement"], "data": data}, block]), 16
-        ) == int(m[field], 16)
+        value = int(transport(url, "eth_call", [{"to": m["settlement"], "data": data}, block]), 16)
+        if value != int(m[field], 16):
+            raise ValueError("DEPLOYMENT_CONFIGURATION_MISMATCH")
     return "0x" + keccak(bytes.fromhex(actual[2:])).hex()
 
 

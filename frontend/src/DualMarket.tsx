@@ -2,7 +2,12 @@ import { preorderError } from "./preorderText";
 import { useEffect, useRef, useState } from "react";
 import { parseUnits } from "viem";
 import { RetailPreorder, PreorderHistory } from "./Preorders";
+import { InstitutionalTrading } from "./InstitutionalTrading";
+import { HashKeySpot } from "./HashKeySpot";
+import { InstitutionalOrderBook } from "./InstitutionalOrderBook";
+import { InstitutionalPairPicker } from "./InstitutionalPairPicker";
 import { api } from "./engine";
+import type { SignedPrivateLimit } from "./privateOrder";
 import "./dual.css";
 
 export type Result = {
@@ -31,21 +36,69 @@ export type Result = {
   details: Record<string, unknown>;
 };
 type Side = "Buy" | "Sell";
+type EngineMode = "MOCK" | "FORK" | "READ_ONLY";
 type Pair = {
   asset: string;
   currency: string;
   lotDecimals: number;
   defaultAmount: string;
   limits: Record<Side, string>;
-};
-const cash: Pair = {
-  asset: "USD",
-  currency: "HKD",
-  lotDecimals: 0,
-  defaultAmount: "10000",
-  limits: { Sell: "7.79", Buy: "7.81" },
-};
+} & (
+  | { official?: false }
+  | {
+      official: true;
+      quantityStep: string;
+      priceTick: string;
+      minQuantity: string;
+      maxQuantity: string;
+      minNotional: string;
+      maxNotional: string;
+      priceDecimals: number;
+    }
+);
+const sides = ["Buy", "Sell"] as const;
+const hskUsd = "HSK/USD";
+const limitSubmissionKey = "hsk-institution-limit-submission";
+const pairValue = ({ asset, currency }: Pick<Pair, "asset" | "currency">) =>
+  `${asset}/${currency}`;
+const spotPairs = [
+  ["HSK", "USD"],
+  ["BTC", "USD"],
+  ["BTC", "HKD"],
+  ["ETH", "USD"],
+  ["ETH", "HKD"],
+].map(([asset, currency]) => ({
+  asset,
+  currency,
+  value: pairValue({ asset, currency }),
+  label: `${asset} / ${currency}`,
+}));
 
+async function executionReceipt(path: string, signal: AbortSignal, token?: string) {
+  const response = await fetch(path, {
+    headers: token ? { Authorization: "Bearer " + token } : undefined,
+    cache: "no-store",
+    signal,
+  });
+  if (!response.headers.get("content-type")?.includes("application/json"))
+    throw Error("Receipt service unavailable");
+  const body = await response.json();
+  if (response.status === 404 && (body.detail === "NO_SETTLEMENT" || body.detail === "NOT_FOUND"))
+    return null;
+  if (!response.ok) throw Error("Receipt service unavailable");
+  return body as Result;
+}
+
+function recoverLimitSubmission(): SignedPrivateLimit | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(limitSubmissionKey) ?? "null");
+    if (typeof saved?.token === "string" && /^[\w-]{32,64}$/.test(saved.token) &&
+        typeof saved.ciphertext === "string" && /^[a-f0-9]{96,8192}$/.test(saved.ciphertext)) {
+      return { token: saved.token, ciphertext: saved.ciphertext };
+    }
+  } catch {}
+  return null;
+}
 const fmt = (v: number) =>
   new Intl.NumberFormat("en-US", { maximumFractionDigits: 5 }).format(v);
 const gain = (v: Result["total"] | undefined) =>
@@ -55,23 +108,6 @@ const gain = (v: Result["total"] | undefined) =>
       (Number(v) !== 0 && Math.abs(Number(v)) < 0.00001
         ? Number(v).toLocaleString("en-US", { maximumFractionDigits: 6 })
         : fmt(Number(v)));
-const modeNames: Record<string, string> = {
-  replay: "Historical Replay",
-  simulation: "Retail Simulation",
-  live: "Mainnet Quote",
-  private: "Simulated TEE",
-  fork: "HSK Fork",
-};
-const names: Record<string, string> = {
-  showcase: "Rotating demo books",
-  direct: "Full direct match",
-  mixed: "Mixed route",
-  costly: "High settlement cost",
-  empty: "No opposite order",
-  rfq: "Residual RFQ",
-  "no-response": "No RFQ response",
-};
-
 const costLabels = {
   service: "Service / ops",
   settlement: "Settlement",
@@ -83,8 +119,7 @@ const costLabels = {
 
 function RouteCosts({ result }: { result: Result | null }) {
   if (!result) return null;
-  const costs =
-    result.mode === "Simulated TEE" ? result.routeCosts : result.traderCosts;
+  const costs = result.traderCosts;
   const format = (value: number) =>
     value.toLocaleString("en-US", {
       minimumFractionDigits: result.unit === "HKD" ? 2 : 0,
@@ -126,20 +161,12 @@ function RouteCosts({ result }: { result: Result | null }) {
               },
             )}
           </ul>
-          {result.mode === "Simulated TEE" && costs.benchmark != null && (
+          {costs.benchmark != null && costs.benchmark > 0 && (
             <small>
-              Single market maker · {format(costs.benchmark)} {result.unit} in
-              costs
+              DEX benchmark cost credit · {format(costs.benchmark)}{" "}
+              {result.unit}
             </small>
           )}
-          {result.mode !== "Simulated TEE" &&
-            costs.benchmark != null &&
-            costs.benchmark > 0 && (
-              <small>
-                DEX benchmark cost credit · {format(costs.benchmark)}{" "}
-                {result.unit}
-              </small>
-            )}
           {result.legs.some((leg) => leg.label === "DEX") && (
             <small>DEX swap fee included in quoted price.</small>
           )}
@@ -210,41 +237,41 @@ function Route({ result }: { result: Result | null }) {
 }
 
 export function DualMarket() {
-  const [institution, setInstitution] = useState(false),
-    [mode, setMode] = useState("simulation");
+  const [institution, setInstitution] = useState(false);
+  const [engineMode, setEngineMode] = useState<EngineMode | null>(null);
+  const [engineCheck, setEngineCheck] = useState(0);
+  const [engineUnavailable, setEngineUnavailable] = useState(false);
+  const [institutionAccount, setInstitutionAccount] = useState(false);
+  const readOnly = engineMode === "READ_ONLY";
+  const mode = readOnly ? "live" : engineMode === "FORK" ? "fork" : "simulation";
+  const [selectedPair, setSelectedPair] = useState(hskUsd);
   const [side, setSide] = useState<Side>("Sell"),
     [amount, setAmount] = useState("1000");
-  const [retailRate, setRetailRate] = useState("");
-  const [scenario, setScenario] = useState("showcase"),
-    [price, setPrice] = useState("7.79"),
-    [rfq, setRfq] = useState(false);
-  const [dex, setDex] = useState(true),
-    [fallback, setFallback] = useState(false),
-    [attest, setAttest] = useState(false);
-  const [peers, setPeers] = useState(["B", "C", "D", "E"]),
-    [routes, setRoutes] = useState(["Institution", "Market Maker"]),
-    [expiryHours, setExpiryHours] = useState("1");
+  const [retailPrices, setRetailPrices] =
+    useState<Partial<Record<Side, string>>>({});
+  const retailPrice =
+    retailPrices[side] ?? (mode === "fork" && side === "Sell" ? "0.080" : "");
+  const [price, setPrice] = useState("");
+  const [dex, setDex] = useState(true);
+  const [expiryHours, setExpiryHours] = useState("1");
   const [result, setResult] = useState<Result | null>(null),
     [status, setStatus] = useState(""),
     [error, setError] = useState("");
-  const [intent, setIntent] = useState(""),
-    [intentError, setIntentError] = useState("");
-  const dialog = useRef<HTMLDialogElement>(null),
-    generation = useRef(0),
+  const generation = useRef(0),
     busy = useRef(false);
-  const [forkAvailable, setForkAvailable] = useState(false),
-    [forkPrice, setForkPrice] = useState("0.080");
   const [minSaving, setMinSaving] = useState("0.001"),
     [maxCost, setMaxCost] = useState("0.05");
   const [pending, setPending] = useState("");
-  const [network, setNetwork] = useState("Mock"),
-    [delivery, setDelivery] = useState("Mock"),
-    [executionCode, setExecutionCode] = useState("");
   const [markets, setMarkets] = useState<Pair[]>([]);
-  const [pair, setPair] = useState<Pair>(cash);
-  const [retailPreorder, setPreorder] = useState(true);
-  const preorder = institution || retailPreorder;
+  const [retailLimitSelected, setRetailLimitSelected] = useState<boolean>();
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [bookOpen, setBookOpen] = useState(false);
+  const pair = markets.find((market) => pairValue(market) === selectedPair);
+  const activeSpot = spotPairs.find(({ value }) => value === selectedPair) ?? spotPairs[0];
+  const retailPreorder = !readOnly && (retailLimitSelected ?? engineMode === "MOCK");
   const [placing, setPlacing] = useState(false);
+  const [limitSubmission, setLimitSubmission] = useState(recoverLimitSubmission);
+  const [bookRevision, setBookRevision] = useState(0);
   const [receipts, setReceipts] = useState<
     Record<"retail" | "institution", string[]>
   >(() => {
@@ -262,19 +289,40 @@ export function DualMarket() {
     };
     return { retail: saved("retail"), institution: saved("institution") };
   });
+  const receiptIds = useRef(receipts);
   const marketKey = institution ? "institution" : "retail";
-  function remember(id: string) {
-    setReceipts((previous) => {
-      const ids = [id, ...previous[marketKey].filter((item) => item !== id)];
-      sessionStorage.setItem("hsk-preorders-" + marketKey, JSON.stringify(ids));
-      return { ...previous, [marketKey]: ids };
-    });
+  function refreshInstitutionalBook() {
+    setBookRevision((previous) => previous + 1);
   }
-  function orderTab(next: boolean) {
-    if (next !== preorder) {
-      clear(false);
-      setPreorder(next);
+  function remember(id: string, market: keyof typeof receipts = marketKey) {
+    const previous = receiptIds.current;
+    const ids = [id, ...previous[market].filter((item) => item !== id)];
+    sessionStorage.setItem("hsk-preorders-" + market, JSON.stringify(ids));
+    const next = { ...previous, [market]: ids };
+    receiptIds.current = next;
+    setReceipts(next);
+    if (market === "institution") refreshInstitutionalBook();
+  }
+  const [receiptToken, setReceiptToken] = useState("");
+  const [previousSettlement, setPreviousSettlement] = useState<Result | null>(null);
+  const ticketBusy =
+    placing || !!pending || !!receiptToken || status === "Searching";
+  async function sendLimit(submission: SignedPrivateLimit) {
+    const { submitPrivateLimit, LimitRejected } = await import("./privateOrder");
+    sessionStorage.setItem(limitSubmissionKey, JSON.stringify(submission));
+    setLimitSubmission(submission);
+    try {
+      await submitPrivateLimit(submission);
+      remember(submission.token, "institution");
+    } catch (error) {
+      if (error instanceof LimitRejected) {
+        sessionStorage.removeItem(limitSubmissionKey);
+        setLimitSubmission(null);
+      }
+      throw error;
     }
+    sessionStorage.removeItem(limitSubmissionKey);
+    setLimitSubmission(null);
   }
   async function placePrivate() {
     if (busy.current) return;
@@ -282,7 +330,8 @@ export function DualMarket() {
     setPlacing(true);
     setError("");
     try {
-      await quote(0, remember, performance.now()+1000);
+      if (limitSubmission) await sendLimit(limitSubmission);
+      else await placeOrder();
     } catch (e) {
       setError(
         preorderError(e instanceof Error ? e.message : "Pre-order failed."),
@@ -292,92 +341,109 @@ export function DualMarket() {
       setPlacing(false);
     }
   }
-  const [receiptToken, setReceiptToken] = useState("");
   useEffect(() => {
-    api<{ network: string; markets: Pair[] }>("/institutional/execution")
-      .then((r) => {
-        setNetwork(r.network);
-        setMarkets(r.markets ?? [cash]);
-        const token = sessionStorage.getItem("hsk-private-receipt");
-        if (token && r.network !== "Mock") {
-          setInstitution(true);
-          setMode("private");
-          setDelivery(r.network);
-          setReceiptToken(token);
-          setStatus("Submitting");
-          setAmount("10000");
-          setResult(null);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    let active = true;
+    api<{ mode: string }>("/agent/status", undefined, controller.signal)
+      .then((result) => {
+        if (!active) return;
+        if (result.mode !== "MOCK" && result.mode !== "FORK" && result.mode !== "READ_ONLY")
+          throw Error("Unknown execution mode");
+        setEngineMode(result.mode);
+        if (result.mode === "FORK") {
+          const saved = sessionStorage.getItem("hsk-fork-primary");
+          if (saved) {
+            setPending(saved);
+            setRetailLimitSelected(false);
+            setStatus("Submitting");
+          }
         }
       })
-      .catch(() => setMarkets([cash]));
+      .catch(() => {
+        if (active) setEngineUnavailable(true);
+      })
+      .finally(() => clearTimeout(timeout));
+    return () => {
+      active = false;
+      controller.abort();
+      clearTimeout(timeout);
+    };
+  }, [engineCheck]);
+  useEffect(() => {
+    if (engineMode !== "MOCK" && engineMode !== "FORK") return;
+    const controller = new AbortController();
+    api<{ network: string; markets: Pair[] }>("/institutional/execution", undefined, controller.signal)
+      .then((r) => {
+        if (controller.signal.aborted) return;
+        setMarkets(r.markets);
+        const token = sessionStorage.getItem("hsk-private-receipt");
+        if (token && r.network !== "Mock" && !sessionStorage.getItem("hsk-fork-primary")) {
+          setInstitution(true);
+          setReceiptToken(token);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [engineMode]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/institution-api/health", { cache: "no-store", signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((health) => {
+        if (!controller.signal.aborted) setInstitutionAccount(health?.status === "ok");
+      })
+      .catch(() => {});
+    return () => controller.abort();
   }, []);
   useEffect(() => {
     if (!receiptToken) return;
-    let active = true,
-      timer: ReturnType<typeof setTimeout>;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
     async function poll() {
       try {
-        const resp = await fetch("/engine/institutional/settlement", {
-          headers: { Authorization: "Bearer " + receiptToken },
-        });
-        if (!resp.ok) throw Error("Receipt unavailable");
-        const r: Result = await resp.json();
-        if (!active) return;
-        setSide(r.side as Side);
-        const restored = markets.find(
-          (p) => p.asset === r.asset && p.currency === r.unit,
-        );
-        if (restored) {
-          setPair(restored);
-          setPrice(restored.limits[r.side as Side]);
+        const r = await executionReceipt("/engine/institutional/settlement", controller.signal, receiptToken);
+        if (controller.signal.aborted) return;
+        if (!r) {
+          sessionStorage.removeItem("hsk-private-receipt");
+          setReceiptToken("");
+          setStatus("Receipt unavailable");
+          setError("The settlement service no longer has this receipt.");
+          return;
         }
-        setAmount(String(r.amount));
-        setResult((previous) =>
-          r.status === "Submitting" && previous?.total != null ? previous : r,
-        );
-        setStatus(r.status);
         setError("");
         if (r.status !== "Submitting") {
+          setPreviousSettlement(r);
           sessionStorage.removeItem("hsk-private-receipt");
           setReceiptToken("");
           return;
         }
       } catch {
-        if (active) setError("Awaiting settlement receipt");
+        if (!controller.signal.aborted) setError("Awaiting settlement receipt");
       }
-      if (active) timer = setTimeout(poll, 1000);
+      if (!controller.signal.aborted) timer = setTimeout(poll, 1000);
     }
     void poll();
     return () => {
-      active = false;
+      controller.abort();
       clearTimeout(timer);
     };
-  }, [receiptToken, markets]);
-  useEffect(() => {
-    api<{ mode: string }>("/agent/status")
-      .then((s) => {
-        if (s.mode === "FORK") {
-          setForkAvailable(true);
-          const saved = sessionStorage.getItem("hsk-fork-primary");
-          if (saved) {
-            setPreorder(false);
-            setMode("fork");
-            setPending(saved);
-            setStatus("Submitting");
-            setResult(null);
-          }
-        }
-      })
-      .catch(() => {});
-  }, []);
+  }, [receiptToken]);
   useEffect(() => {
     if (!pending) return;
-    let active = true,
-      timer: ReturnType<typeof setTimeout>;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       try {
-        const r = await api<Result>("/retail/orders/" + pending + "/result");
-        if (!active) return;
+        const r = await executionReceipt("/engine/retail/orders/" + pending + "/result", controller.signal);
+        if (controller.signal.aborted) return;
+        if (!r) {
+          sessionStorage.removeItem("hsk-fork-primary");
+          setPending("");
+          setStatus("Receipt unavailable");
+          setError("The execution service no longer has this order.");
+          return;
+        }
         if (r.status !== "Submitting") {
           sessionStorage.removeItem("hsk-fork-primary");
           setPending("");
@@ -387,19 +453,33 @@ export function DualMarket() {
           return;
         }
       } catch {
-        if (active) setError("Awaiting order reconciliation");
+        if (!controller.signal.aborted) setError("Awaiting order reconciliation");
       }
-      if (active) timer = setTimeout(poll, 1000);
+      if (!controller.signal.aborted) timer = setTimeout(poll, 1000);
     };
     void poll();
     return () => {
-      active = false;
+      controller.abort();
       clearTimeout(timer);
     };
   }, [pending]);
-  const asset = institution ? pair.asset : "WHSK";
-  const quoteCurrency = institution ? pair.currency : "USDT";
-  const demo = mode === "simulation" || (institution && delivery === "Mock");
+  const pairOptions = [
+    ...spotPairs.filter(({ value }) =>
+      readOnly || markets.some((market) => market.official && pairValue(market) === value),
+    ),
+    ...(readOnly
+      ? []
+      : markets.filter((market) => !market.official).map((market) => ({
+        value: pairValue(market),
+        label: `${market.asset} / ${market.currency}`,
+        group: "Previous markets",
+      }))),
+  ];
+  const marketStatus = mode === "live"
+      ? "HashKey Chain · 177 · Quotes only"
+      : mode === "fork"
+        ? "HashKey Chain fork · 31337"
+        : "Local order book";
   const nextBook = useRef(0);
   function clear(keepEstimate = true) {
     ++generation.current;
@@ -408,155 +488,118 @@ export function DualMarket() {
     if (!retain) setResult(null);
     setStatus(retain ? "Previous result" : "");
     setError("");
-    setIntentError("");
   }
   function market(next: boolean) {
     if (institution === next) return;
     clear(false);
     setInstitution(next);
-    setMode(next ? "private" : "simulation");
-    setScenario("showcase");
-    setRetailRate("");
-    setDelivery("Mock");
-    setExecutionCode("");
-    const initialPair =
-      markets.find((p) => p.asset === "WETH" && p.currency === "USD") ?? cash;
-    const initialSide = next ? "Buy" : "Sell";
-    setAmount(next ? initialPair.defaultAmount : "1000");
-    setSide(initialSide);
-    setPair(next ? initialPair : cash);
-    setPrice(next ? initialPair.limits.Buy : cash.limits.Sell);
-    setRfq(false);
-    setAttest(false);
+    setAmount(next ? (pair?.defaultAmount ?? "") : "1000");
+    setSide(next ? "Buy" : "Sell");
+    if (next) setPrice(pair?.limits.Buy ?? "");
     setDex(true);
-    setFallback(false);
-    setIntent("");
   }
-  function changeSide(next: Side) {
+  function selectSide(nextSide: Side) {
+    if (side === nextSide) return;
     clear(false);
-    setSide(next);
-    setRetailRate("");
-    setPrice(pair.limits[next]);
+    setSide(nextSide);
+    if (institution) setPrice(pair?.limits[nextSide] ?? "");
   }
-  function changePair(next: Pair) {
+  function selectRetailOrderType(limit: boolean) {
+    if (limit === retailPreorder || (limit && readOnly)) return;
     clear(false);
-    if (pair.asset !== next.asset) setAmount(next.defaultAmount);
-    setPair(next);
-    setPrice(next.limits[side]);
-    setIntent("");
-    if (network === "HSK Testnet" && next.asset !== "USD") {
-      setDelivery("Mock");
-      setExecutionCode("");
+    setRetailLimitSelected(limit);
+  }
+  function selectInstitutionalPair(value: string) {
+    const next = markets.find((market) => pairValue(market) === value);
+    if (!readOnly && !next) return;
+    clear(false);
+    setSelectedPair(value);
+    if (next) {
+      if (next.asset !== pair?.asset) setAmount(next.defaultAmount);
+      setPrice(next.limits[side]);
     }
   }
-  function checkQuantity() {
-    const quantity = institution
-      ? pair.lotDecimals
-        ? new RegExp("^(0|[1-9][0-9]*)(\\.[0-9]{1," + pair.lotDecimals + "})?$")
-        : /^(0|[1-9][0-9]*)$/
-      : /^(0|[1-9][0-9]{0,6})(\.[0-9]{1,18})?$/;
-    if (
-      amount.length > 32 ||
-      !quantity.test(amount) ||
-      Number(amount) <= 0 ||
-      (institution && parseUnits(amount, pair.lotDecimals) > 10_000_000n)
-    )
-      throw Error(
-        institution
-          ? `Enter a positive ${asset} amount, up to 10 million lots of ${10 ** -pair.lotDecimals}.`
-          : "Enter a positive WHSK quantity, up to 18 decimals.",
-      );
-  }
-  async function quote(
-    sample: number,
-    reserve?: (id: string) => void,
-    deadline?: number,
-  ) {
-    checkQuantity();
-    if (
-      !institution &&
-      mode === "simulation" &&
-      retailRate &&
-      (!/^\d{1,10}(\.\d{1,6})?$/.test(retailRate) || Number(retailRate) <= 0)
-    )
-      throw Error("Enter a positive limit price with up to 6 decimal places.");
-    if (!institution)
-      return api<Result>(
-        "/retail/preview",
-        {
-          mode,
-          side,
-          amount,
-          scenario: mode === "replay" ? "mixed" : scenario,
-          sample,
-          limitPrice:
-            mode === "simulation" && retailRate ? retailRate : undefined,
-          allowDex: dex,
-          allowFallback: fallback,
-        },
-        undefined,
-        deadline,
-      );
-    if (!reserve && delivery !== "Mock" && !executionCode)
-      throw Error("Enter the one-shot execution code in Details.");
+  async function placeOrder() {
+    if (!pair || readOnly) throw Error("Order entry unavailable for this pair.");
+    const { asset, currency, lotDecimals } = pair;
+    const quantity = lotDecimals
+      ? new RegExp(`^(0|[1-9][0-9]*)(\\.[0-9]{1,${lotDecimals}})?$`)
+      : /^(0|[1-9][0-9]*)$/;
+    if (amount.length > 32 || !quantity.test(amount) || Number(amount) <= 0) {
+      const step = pair.official ? pair.quantityStep : (10 ** -lotDecimals).toFixed(lotDecimals);
+      throw Error(`Enter a positive quantity in increments of ${step} ${asset}.`);
+    }
     if (
       !/^\d+(\.\d{1,6})?$/.test(price) ||
       Number(price) <= 0 ||
       price.length > 24
     )
-      throw Error(
-        reserve ? "Enter a valid limit price." : "Check the limit price.",
-      );
-    const factor = 10n ** BigInt(pair.lotDecimals);
+      throw Error("Enter a valid limit price.");
+    const factor = 10n ** BigInt(lotDecimals);
+    const lots = parseUnits(amount, lotDecimals);
+    const priceDecimals = pair.official ? pair.priceDecimals : 6;
+    const rawPrice = parseUnits(price, priceDecimals);
+    if (pair.official) {
+      if (lots < parseUnits(pair.minQuantity, lotDecimals) || lots > parseUnits(pair.maxQuantity, lotDecimals)) {
+        throw Error(`Enter a quantity from ${pair.minQuantity} to ${pair.maxQuantity} ${asset}.`);
+      }
+      if (rawPrice % parseUnits(pair.priceTick, priceDecimals) !== 0n) {
+        throw Error(`Enter a price in increments of ${pair.priceTick} ${currency}.`);
+      }
+      const orderValue = rawPrice * lots / factor;
+      if (orderValue < parseUnits(pair.minNotional, priceDecimals) ||
+          orderValue > parseUnits(pair.maxNotional, priceDecimals)) {
+        throw Error(`Order value must be between ${pair.minNotional} and ${pair.maxNotional} ${currency}.`);
+      }
+    } else if (lots > 10_000_000n) {
+      throw Error(`Enter no more than 10 million ${asset} lots.`);
+    }
     const scaledPrice =
-      (parseUnits(price, 6) + (side === "Sell" ? factor - 1n : 0n)) / factor;
-    if (scaledPrice <= 0n || scaledPrice > 10_000_000_000n)
+      (rawPrice + (!pair.official && side === "Sell" ? factor - 1n : 0n)) / factor;
+    if (scaledPrice <= 0n || (!pair.official && scaledPrice > 10_000_000_000n))
       throw Error("Approved price is outside the supported range.");
-    const { privateOrder } = await import("./privateOrder");
-    return privateOrder(
-      asset,
-      quoteCurrency,
-      side,
-      Number(parseUnits(amount, pair.lotDecimals)),
-      scenario,
-      Number(scaledPrice),
-      rfq,
-      peers,
-      routes,
-      Number(expiryHours),
-      attest,
-      reserve ? "Mock" : delivery,
-      reserve ? "" : executionCode,
-      (token) => sessionStorage.setItem("hsk-private-receipt", token),
-      sample,
-      false,
-      reserve,
-      deadline,
-    );
+    const { preparePrivateLimit } = await import("./privateOrder");
+    await sendLimit(await preparePrivateLimit({
+      asset, quoteCurrency: currency, side, qty: Number(lots),
+      price: Number(scaledPrice), hours: Number(expiryHours),
+    }));
   }
-  async function run() {
+  async function run(sign = false) {
     if (busy.current || pending || receiptToken) return;
     const id = ++generation.current;
     busy.current = true;
-    if (!institution && !demo && mode !== "replay") setResult(null);
+    if (mode !== "simulation") setResult(null);
     setError("");
     setStatus("Searching");
-    const deadline = performance.now() + 1000;
-    const loading = new Promise<void>((resolve) => setTimeout(resolve, 1000));
     try {
-      checkQuantity();
+      if (amount.length > 32 || !/^(0|[1-9][0-9]{0,6})(\.[0-9]{1,18})?$/.test(amount) || Number(amount) <= 0)
+        throw Error("Enter a positive WHSK quantity, up to 18 decimals.");
+      if (mode === "fork" && !retailPrice.trim()) {
+        throw Error(
+          side === "Sell"
+            ? "Enter a minimum sale price."
+            : "Enter a maximum purchase price.",
+        );
+      }
       let r: Result;
-      if (mode === "fork") {
+      if (mode === "fork" && !sign) {
+        r = await api<Result>("/retail/route-preview", {
+          side,
+          amount,
+          limitPrice: retailPrice,
+          minSaving,
+          maxCost,
+          allowDex: dex,
+        });
+      } else if (mode === "fork") {
         const { submitFork } = await import("./forkOrder");
-        await loading;
         await submitFork(
           side,
           amount,
-          forkPrice,
+          retailPrice,
           minSaving,
           maxCost,
           dex,
-          fallback,
           (id) => {
             sessionStorage.setItem("hsk-fork-primary", id);
             setPending(id);
@@ -565,20 +608,17 @@ export function DualMarket() {
         );
         return;
       } else if (mode === "live") {
-        r = await api<Result>(
-          "/retail/live",
-          { side, amount },
-          undefined,
-          deadline,
-        );
+        r = await api<Result>("/retail/live", { side, amount });
       } else {
-        r = await quote(nextBook.current, undefined, deadline);
+        if (retailPrice && (!/^\d{1,10}(\.\d{1,18})?$/.test(retailPrice) || Number(retailPrice) <= 0))
+          throw Error("Enter a positive limit price with up to 18 decimal places.");
+        r = await api<Result>("/retail/preview", {
+          mode, side, amount, scenario: "showcase", sample: nextBook.current,
+          limitPrice: retailPrice || undefined, allowDex: dex,
+        });
       }
-      await loading;
       if (id === generation.current) {
-        if (institution && r.status === "Submitting")
-          setReceiptToken(sessionStorage.getItem("hsk-private-receipt") ?? "");
-        if (demo && scenario === "showcase")
+        if (mode === "simulation")
           nextBook.current = (nextBook.current + 1) % 5;
         setResult((previous) =>
           r.status === "Submitting" && previous?.total != null ? previous : r,
@@ -586,7 +626,6 @@ export function DualMarket() {
         setStatus(r.status);
       }
     } catch (e) {
-      await loading;
       if (id === generation.current) {
         setResult(null);
         setStatus(
@@ -597,43 +636,290 @@ export function DualMarket() {
         setError(e instanceof Error ? e.message : "Request failed");
       }
     } finally {
-      if (id === generation.current) busy.current = false;
+      busy.current = false;
     }
-  }
-  function parseDraft() {
-    // Only the literal demo grammar is accepted. Private free text stays in the browser.
-    const m =
-      /^(buy|sell)\s+([\d,]+(?:\.\d+)?)\s+([a-z]+)(?:\s+at\s+(\d+(?:\.\d{1,6})?)\s+([a-z]+))?$/i.exec(
-        intent.trim(),
-      );
-    if (
-      !m ||
-      m[3].toLowerCase() !== asset.toLowerCase() ||
-      (m[4] && (!institution || m[5].toUpperCase() !== quoteCurrency))
-    ) {
-      setIntentError("Check the asset, quantity and supported terms.");
-      return;
-    }
-    const next = m[1].toLowerCase() === "buy" ? "Buy" : "Sell";
-    changeSide(next);
-    setAmount(m[2].replaceAll(",", ""));
-    if (m[4]) setPrice(m[4]);
-    dialog.current?.close();
   }
   const title = "Total estimated net savings";
   const savings = result?.total;
-  const hasInstitutionalRoute =
-    institution &&
-    !!result?.legs.length &&
-    (status === "Route Found" || status === "Confirmed");
-  const comparisonNote =
-    hasInstitutionalRoute && result?.details.baseline == null
-      ? "No single market maker quoted the full order."
-      : hasInstitutionalRoute && Number(result?.total) === 0
-        ? "Same net cost as the best full-size market-maker quote."
-        : "";
+  const txHash = result?.details.txHash;
+  const counterValue = result?.details.net ?? result?.details.referenceNet;
+  const currentCounter =
+    result?.asset === "WHSK" &&
+    result.side === side &&
+    result.unit === "USDT" &&
+    typeof counterValue === "number" &&
+    Number.isFinite(counterValue) &&
+    status !== "Previous result" &&
+    status !== "Searching";
+
+  const orderSide = (
+    <div className="side-switch exchange-side" role="group" aria-label="Order side">
+      {sides.map((option) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={side === option}
+          data-side={option.toLowerCase()}
+          onClick={() => selectSide(option)}
+        >
+          {option}
+        </button>
+      ))}
+    </div>
+  );
+  const quantityInput = (asset: string) => (
+    <input
+      aria-label={asset + " quantity"}
+      autoComplete="off"
+      inputMode="decimal"
+      value={amount.replace(/^\d+/, (value) => value.replace(/\B(?=(\d{3})+(?!\d))/g, ","))}
+      onChange={(e) => {
+        clear();
+        setAmount(e.target.value.replaceAll(",", ""));
+      }}
+    />
+  );
+
+  const institutionalDesk = pair ? (
+    <section className="panels exchange-panels simple-order-panels">
+      <section className="trade-card" aria-label="Order entry">
+        <header className="market-pair">
+          <h1>{pair.asset} / {pair.currency}</h1>
+          <span>Local orders</span>
+        </header>
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          void placePrivate();
+        }}>
+          <fieldset className="order-fields" disabled={ticketBusy || !!limitSubmission}>
+            {orderSide}
+            <label className="order-rate">
+              Quantity ({pair.asset})
+              {quantityInput(pair.asset)}
+            </label>
+            <label className="order-rate">
+              {side === "Sell" ? "Minimum sale price" : "Maximum purchase price"}{" "}
+              · {pair.currency}/{pair.asset}
+              <input
+                required
+                inputMode="decimal"
+                autoComplete="off"
+                value={price}
+                onChange={(e) => {
+                  clear();
+                  setPrice(e.target.value);
+                }}
+              />
+            </label>
+            <details className="order-disclosure">
+              <summary>Expiry</summary>
+              <label className="order-rate">
+                Expiry (hours)
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  inputMode="numeric"
+                  value={expiryHours}
+                  onChange={(e) => setExpiryHours(e.target.value)}
+                />
+              </label>
+            </details>
+            <button className="trade-action market-action" data-side={side.toLowerCase()}>
+              {placing ? "Placing…" : "Place order"}
+            </button>
+          </fieldset>
+        </form>
+      </section>
+      <div className="institutional-book-stack">
+        <PreorderHistory
+          institution
+          ids={receipts.institution}
+          onInstitutionalOrderChange={refreshInstitutionalBook}
+        />
+        <details className="order-disclosure book-disclosure" open={bookOpen} onToggle={(e) => setBookOpen(e.currentTarget.open)}>
+          <summary>Order book</summary>
+          {bookOpen && <InstitutionalOrderBook
+            key={selectedPair}
+            asset={pair.asset}
+            quoteCurrency={pair.currency}
+            refreshKey={bookRevision}
+          />}
+        </details>
+      </div>
+    </section>
+  ) : (
+    <p className="error-msg" role="status">Order entry is unavailable for this pair.</p>
+  );
+
+  const retailDesk = retailPreorder ? (
+    <section className="panels exchange-panels">
+      <section className="trade-card" aria-label="Order entry">
+        <header className="market-pair">
+          <h1>WHSK / USDT</h1>
+          <span>Limit order</span>
+        </header>
+        <RetailPreorder side={side} amount={amount} remember={remember} />
+      </section>
+      <PreorderHistory institution={false} ids={receipts.retail} />
+    </section>
+  ) : (
+    <>
+      <section className="panels exchange-panels">
+        <section className="trade-card" aria-label="Order entry">
+          <header className="market-pair">
+            <h1>WHSK / USDT</h1>
+            <span>Market execution</span>
+          </header>
+          <form onSubmit={(event) => {
+            event.preventDefault();
+            void run();
+          }}>
+            <fieldset className="order-fields" disabled={ticketBusy}>
+              <div className="input-box trade-quantity">
+                {orderSide}
+                {quantityInput("WHSK")}
+                <strong className="asset-symbol">WHSK</strong>
+              </div>
+              <div className="input-box counter">
+                <span>
+                  {status === "Confirmed" && currentCounter ? "Actual " : "Estimated "}
+                  {side === "Sell" ? "proceeds" : "spend"}
+                </span>
+                <strong>{currentCounter ? fmt(counterValue) : "—"}</strong>
+                <span className="quote-unit">USDT</span>
+              </div>
+              {mode !== "live" && (
+                <>
+                  <label className="order-rate">
+                    {side === "Sell" ? "Minimum sale price" : "Maximum purchase price"} · USDT/WHSK
+                    <input
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={retailPrice}
+                      onChange={(e) => {
+                        clear();
+                        const value = e.target.value;
+                        setRetailPrices((previous) => ({ ...previous, [side]: value }));
+                      }}
+                    />
+                  </label>
+                  <details className="execution-controls">
+                    <summary>Execution settings</summary>
+                    {mode === "fork" && (
+                      <div className="control-grid">
+                        <label>
+                          Minimum savings (USDT)
+                          <input inputMode="decimal" value={minSaving} onChange={(e) => {
+                            clear();
+                            setMinSaving(e.target.value);
+                          }} />
+                        </label>
+                        <label>
+                          Maximum cost (USDT)
+                          <input inputMode="decimal" value={maxCost} onChange={(e) => {
+                            clear();
+                            setMaxCost(e.target.value);
+                          }} />
+                        </label>
+                      </div>
+                    )}
+                    <label className="route-permissions">
+                      <input type="checkbox" checked={dex} onChange={(e) => {
+                        clear();
+                        setDex(e.target.checked);
+                      }} />
+                      Allow residual HSKSwap trade
+                    </label>
+                  </details>
+                </>
+              )}
+              {mode === "fork" ? (
+                <div className="trade-actions">
+                  <button type="submit" className="outline">Preview route</button>
+                  <button
+                    type="button"
+                    className="trade-action market-action"
+                    data-side={side.toLowerCase()}
+                    onClick={() => void run(true)}
+                  >
+                    {pending ? "Confirming…" : "Sign & execute"}
+                  </button>
+                </div>
+              ) : (
+                <button className="trade-action market-action" data-side={side.toLowerCase()}>
+                  {status === "Searching" ? "Searching…" : mode === "live" ? "Get Live Quote" : "Get quote"}
+                </button>
+              )}
+            </fieldset>
+          </form>
+        </section>
+        <section className="result-card" aria-label="Trade result" aria-live="polite">
+          <h2>
+            {savings != null && (status === "Previous result" || status === "Searching")
+              ? "Previous Net Savings Estimate"
+              : title}
+          </h2>
+          <div className="saving-value">
+            <div className={"saving " + (Number(savings) > 0 ? "positive" : "")}>
+              {!result && !error ? "—" : gain(savings)}
+            </div>
+            <span>{result?.unit ?? "USDT"}</span>
+          </div>
+          <RouteCosts result={result} />
+          <h2>{result?.details.referenceOnly ? "Original route estimate" : "Execution Route"}</h2>
+          {result?.details.referenceNet != null && (
+            <small>
+              {side === "Sell" ? "Estimated proceeds" : "Estimated spend"} ·{" "}
+              {fmt(Number(result.details.referenceNet))} {result.unit}
+              {result.details.referenceOnly ? " · Quote only" : ""}
+            </small>
+          )}
+          <Route result={result} />
+          {typeof txHash === "string" && result && (
+            <dl className="receipt-fields">
+              <dt>Transaction hash</dt>
+              <dd><code>{txHash}</code></dd>
+              {result.details.chainId != null && (
+                <>
+                  <dt>Chain ID</dt>
+                  <dd>{String(result.details.chainId)}</dd>
+                </>
+              )}
+              {result.details.balancesReconciled === true && (
+                <>
+                  <dt>Token balances</dt>
+                  <dd>Reconciled</dd>
+                </>
+              )}
+            </dl>
+          )}
+        </section>
+      </section>
+    </>
+  );
+  if (!engineMode) {
+    return (
+      <main className="workspace" lang="en">
+        <section className="result-card">
+          <h1>HSK Dual-Market</h1>
+          {engineUnavailable ? (
+            <>
+              <p role="alert">The execution service is unavailable.</p>
+              <button type="button" className="outline" onClick={() => {
+                setEngineUnavailable(false);
+                setEngineCheck((attempt) => attempt + 1);
+              }}>Retry connection</button>
+            </>
+          ) : (
+            <p role="status">Connecting to the execution service…</p>
+          )}
+        </section>
+      </main>
+    );
+  }
   return (
-    <main className="workspace" lang={preorder ? "en" : undefined}>
+    <main className="workspace" lang="en">
       <header className="mast">
         <div className="wordmark">
           <span className="mark" aria-hidden="true">
@@ -644,613 +930,84 @@ export function DualMarket() {
           HSK Dual-Market
         </div>
         <nav aria-label="Market">
-          {["Retail", "Institutional"].map((label, i) => (
-            <button
-              key={label}
-              disabled={
-                placing ||
-                (i === 1 && !markets.length) ||
-                !!pending ||
-                !!receiptToken ||
-                status === "Searching"
-              }
-              aria-pressed={institution === Boolean(i)}
-              onClick={() => market(Boolean(i))}
-            >
-              {label}
-            </button>
-          ))}
+          <button
+            type="button"
+            aria-pressed={!institution}
+            disabled={institution && ticketBusy}
+            onClick={() => market(false)}
+          >
+            Retail
+          </button>
+          <button
+            type="button"
+            aria-pressed={institution}
+            disabled={!institution && ticketBusy}
+            onClick={() => market(true)}
+          >
+            Institutional
+          </button>
         </nav>
       </header>
-      <section className="panels">
-        <section className="trade-card">
-          {institution ? (
-            <h2>Conditional order</h2>
-          ) : (
-            <div className="order-tabs" role="group" aria-label="Order type">
-              <button
-                type="button"
-                disabled={
-                  placing ||
-                  !!pending ||
-                  !!receiptToken ||
-                  status === "Searching"
-                }
-                aria-pressed={!preorder}
-                onClick={() => orderTab(false)}
-              >
-                Quote preview
-              </button>
-              <button
-                type="button"
-                disabled={
-                  placing ||
-                  !!pending ||
-                  !!receiptToken ||
-                  status === "Searching"
-                }
-                aria-pressed={preorder}
-                onClick={() => orderTab(true)}
-              >
-                Conditional order
-              </button>
-            </div>
-          )}
-          {preorder && !institution ? (
-            <RetailPreorder side={side} amount={amount} remember={remember} />
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (preorder) void placePrivate();
-                else void run();
-              }}
-            >
-              <fieldset
-                disabled={
-                  placing ||
-                  !!pending ||
-                  !!receiptToken ||
-                  status === "Searching"
-                }
-                className="order-fields"
-              >
-                <div className="input-box">
-                  <div
-                    className="side-switch"
-                    role="group"
-                    aria-label="Order side"
-                  >
-                    {(["Sell", "Buy"] as const).map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        aria-pressed={side === option}
-                        onClick={() => {
-                          if (option !== side) changeSide(option);
-                        }}
-                      >
-                        {option}
-                      </button>
-                    ))}
-                  </div>
-                  <input
-                    aria-label={asset + " quantity"}
-                    autoComplete="off"
-                    inputMode="decimal"
-                    value={amount.replace(/^\d+/, (n) =>
-                      n.replace(/\B(?=(\d{3})+(?!\d))/g, ","),
-                    )}
-                    onChange={(e) => {
-                      clear();
-                      setAmount(e.target.value.replaceAll(",", ""));
-                    }}
-                  />
-                  {institution ? (
-                    <select
-                      className="pair-picker"
-                      aria-label="Trading asset"
-                      value={asset}
-                      onChange={(e) => {
-                        const options = markets.filter(
-                          (p) => p.asset === e.target.value,
-                        );
-                        changePair(
-                          options.find((p) => p.currency === quoteCurrency) ??
-                            options[0],
-                        );
-                      }}
-                    >
-                      {[...new Set(markets.map((p) => p.asset))].map((a) => (
-                        <option key={a}>{a}</option>
-                      ))}
-                    </select>
-                  ) : (
-                    <strong>{asset}</strong>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  className="swap-side"
-                  aria-label="Reverse order side"
-                  onClick={() => changeSide(side === "Sell" ? "Buy" : "Sell")}
-                >
-                  ↓
-                </button>
-                <div className="input-box counter">
-                  <span>
-                    {preorder
-                      ? "Settlement currency"
-                      : institution
-                        ? side === "Sell"
-                          ? "Receive after costs"
-                          : "Pay including costs"
-                        : side === "Sell"
-                          ? "Buy"
-                          : "Sell"}
-                  </span>
-                  <strong>
-                    {!preorder &&
-                    institution &&
-                    result?.asset === asset &&
-                    result.side === side &&
-                    typeof result.details.net === "number" &&
-                    status !== "Previous result" &&
-                    status !== "Searching"
-                      ? result.details.net.toLocaleString("en-US", {
-                          maximumFractionDigits: 2,
-                        }) + " "
-                      : ""}
-                    {!institution && quoteCurrency}
-                  </strong>
-                  {institution && (
-                    <select
-                      className="pair-picker"
-                      aria-label="Settlement currency"
-                      value={quoteCurrency}
-                      onChange={(e) =>
-                        changePair(
-                          markets.find(
-                            (p) =>
-                              p.asset === asset &&
-                              p.currency === e.target.value,
-                          )!,
-                        )
-                      }
-                    >
-                      {markets
-                        .filter((p) => p.asset === asset)
-                        .map((p) => (
-                          <option key={p.currency}>{p.currency}</option>
-                        ))}
-                    </select>
-                  )}
-                </div>
-                {!preorder &&
-                  (institution || mode === "simulation" || mode === "fork") && (
-                    <label className="order-rate">
-                      {side === "Sell"
-                        ? "Minimum sale price"
-                        : "Maximum purchase price"}{" "}
-                      · {quoteCurrency}/{asset}
-                      <input
-                        inputMode="decimal"
-                        autoComplete="off"
-                        value={
-                          institution
-                            ? price
-                            : mode === "fork"
-                              ? forkPrice
-                              : retailRate
-                        }
-                        onChange={(e) => {
-                          clear();
-                          (institution
-                            ? setPrice
-                            : mode === "fork"
-                              ? setForkPrice
-                              : setRetailRate)(e.target.value);
-                        }}
-                      />
-                    </label>
-                  )}
-                {preorder && (
-                  <div className="limit-terms">
-                    <label>
-                      {side === "Sell"
-                        ? "Minimum sale price"
-                        : "Maximum purchase price"}{" "}
-                      · {quoteCurrency}/{asset}
-                      <input
-                        required
-                        inputMode="decimal"
-                        value={price}
-                        onChange={(e) => setPrice(e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      Expiry (hours)
-                      <input
-                        required
-                        type="number"
-                        min="1"
-                        step="1"
-                        value={expiryHours}
-                        onChange={(e) => setExpiryHours(e.target.value)}
-                      />
-                    </label>
-                  </div>
-                )}
-                <button
-                  className="trade-action"
-                  disabled={status === "Searching"}
-                >
-                  {preorder
-                    ? placing
-                      ? "Placing…"
-                      : "Place conditional order"
-                    : status === "Searching"
-                      ? "Searching…"
-                      : mode === "live"
-                        ? "Get Live Quote"
-                        : pending || receiptToken
-                          ? "Submitting…"
-                          : "Auto Trade"}
-                </button>
-              </fieldset>
-            </form>
-          )}
-        </section>
-        {preorder ? (
-          <PreorderHistory
-            key={marketKey}
-            institution={institution}
-            ids={receipts[marketKey]}
+      {institution ? (
+        <div className="ticket-toolbar">
+          {pairOptions.length > 0 && (
+          <InstitutionalPairPicker
+            value={readOnly ? activeSpot.value : selectedPair}
+            options={pairOptions}
+            onChange={selectInstitutionalPair}
+            disabled={ticketBusy}
           />
-        ) : (
-          <section
-            className="result-card"
-            aria-label="Trade result"
-            aria-live="polite"
-          >
-            <h2>
-              {savings != null &&
-              (status === "Previous result" || status === "Searching")
-                ? "Previous Net Savings Estimate"
-                : title}
-            </h2>
-            <div className="saving-value">
-              <div
-                className={"saving " + (Number(savings) > 0 ? "positive" : "")}
-              >
-                {!result && !error ? "—" : gain(savings)}
-              </div>
-              <span>{result?.unit ?? quoteCurrency}</span>
-            </div>
-            {comparisonNote && (
-              <small className="comparison-note">{comparisonNote}</small>
-            )}
-            <RouteCosts result={result} />
-            <h2>
-              {result?.details.referenceOnly
-                ? "Original route estimate"
-                : "Execution Route"}
-            </h2>
-            {result?.details.referenceNet != null && (
-              <small>
-                {side === "Sell" ? "Estimated proceeds" : "Estimated spend"} ·{" "}
-                {fmt(Number(result.details.referenceNet))} {result.unit}
-                {result.details.referenceOnly ? " · Quote only" : ""}
-              </small>
-            )}
-            <Route result={result} />
-          </section>
-        )}
-      </section>
-      <footer>
-        <span>
-          {preorder
-            ? institution
-              ? "Simulated TEE"
-              : "Local order book"
-            : modeNames[mode]}{" "}
-          ·{" "}
-          {preorder
-            ? institution
-              ? "Synthetic quotes"
-              : "Signed limit orders"
-            : institution
-              ? delivery === "Mock"
-                ? "Synthetic quotes · simulated matching"
-                : delivery + " · Test tokens"
-              : mode === "live"
-                ? "Read Only"
-                : mode === "fork"
-                  ? "Signed Execution"
-                  : mode === "simulation"
-                    ? "Synthetic quotes"
-                    : "UI Preview"}
-        </span>
-        <span className="foot-actions">
-          <span role="status">
-            {status === "Confirmed" ? "✓ Confirmed" : status}
-          </span>
-          {(!preorder || institution) && (
-            <button
-              disabled={
-                placing || !!pending || !!receiptToken || status === "Searching"
-              }
-              onClick={() => dialog.current?.showModal()}
-            >
-              Details
+          )}
+          {institutionAccount && (
+            <button type="button" className="outline" aria-expanded={accountOpen} onClick={() => setAccountOpen((open) => !open)}>
+              Account
             </button>
           )}
-        </span>
-      </footer>
-      {error && (
-        <p className="error-msg" role="alert">
-          {error.slice(0, 180)}
-        </p>
-      )}
-      <dialog
-        ref={dialog}
-        onClick={(e) => {
-          if (e.target === dialog.current) dialog.current.close();
-        }}
-      >
-        <div className="dialog-title">
-          <h2>Order details</h2>
-          <button
-            onClick={() => dialog.current?.close()}
-            aria-label="Close details"
-          >
-            ×
+        </div>
+      ) : (
+        <div className="retail-order-tabs" role="group" aria-label="Order type">
+          <button type="button" disabled={ticketBusy} aria-pressed={!retailPreorder} onClick={() => selectRetailOrderType(false)}>
+            Market
+          </button>
+          <button type="button" disabled={ticketBusy || readOnly} aria-pressed={retailPreorder} onClick={() => selectRetailOrderType(true)}>
+            Limit
           </button>
         </div>
-        {!institution && (
-          <label>
-            Market data
-            <select
-              value={mode}
-              onChange={(e) => {
-                clear(false);
-                setMode(e.target.value);
-                setScenario(
-                  e.target.value === "simulation" ? "showcase" : "mixed",
-                );
-              }}
-            >
-              <option value="replay">Historical Replay</option>
-              <option value="simulation">Retail Simulation</option>
-              <option value="live">Live HSKSwap quote</option>
-              {forkAvailable && (
-                <option value="fork">Signed HSK fork execution</option>
-              )}
-            </select>
-          </label>
-        )}
-        {(institution || mode === "simulation") && (
-          <label>
-            Demo scenario
-            <select
-              value={scenario}
-              onChange={(e) => {
-                clear();
-                setScenario(e.target.value);
-              }}
-            >
-              {(institution
-                ? [
-                    ...(delivery === "Mock" ? ["showcase"] : []),
-                    "direct",
-                    "mixed",
-                    "costly",
-                    "rfq",
-                    "no-response",
-                  ]
-                : ["showcase", "mixed", "direct", "costly", "empty"]
-              ).map((k) => (
-                <option value={k} key={k}>
-                  {names[k]}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {institution ? (
-          <>
-            <fieldset className="permissions">
-              <legend>Approved counterparties</legend>
-              {["B", "C", "D", "E"].map((p) => (
-                <label key={p}>
-                  <input
-                    type="checkbox"
-                    checked={peers.includes(p)}
-                    onChange={(e) => {
-                      clear();
-                      setPeers(
-                        e.target.checked
-                          ? [...peers, p]
-                          : peers.filter((x) => x !== p),
-                      );
-                    }}
-                  />
-                  {p}
-                </label>
-              ))}
-            </fieldset>
-            <fieldset className="permissions">
-              <legend>Allowed routes</legend>
-              {["Institution", "Market Maker"].map((r) => (
-                <label key={r}>
-                  <input
-                    type="checkbox"
-                    checked={routes.includes(r)}
-                    onChange={(e) => {
-                      clear();
-                      setRoutes(
-                        e.target.checked
-                          ? [...routes, r]
-                          : routes.filter((x) => x !== r),
-                      );
-                    }}
-                  />
-                  {r}
-                </label>
-              ))}
-            </fieldset>
-            <label>
-              <input
-                type="checkbox"
-                checked={rfq}
-                onChange={(e) => {
-                  clear();
-                  setRfq(e.target.checked);
-                }}
-              />{" "}
-              Allow one residual RFQ to D and E
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={attest}
-                onChange={(e) => {
-                  clear();
-                  setAttest(e.target.checked);
-                }}
-              />{" "}
-              Require remote attestation
-            </label>
-            {!preorder && network !== "Mock" && (
-              <>
-                <label>
-                  Final settlement
-                  <select
-                    value={delivery}
-                    onChange={(e) => {
-                      clear(false);
-                      if (scenario === "showcase" && e.target.value !== "Mock")
-                        setScenario("direct");
-                      setDelivery(e.target.value);
-                      if (e.target.value === "Mock") setExecutionCode("");
-                    }}
-                  >
-                    <option>Mock</option>
-                    <option
-                      disabled={network === "HSK Testnet" && asset !== "USD"}
-                    >
-                      {network}
-                    </option>
-                  </select>
-                </label>
-                {delivery !== "Mock" && (
-                  <label>
-                    One-shot execution code
-                    <input
-                      type="password"
-                      autoComplete="off"
-                      value={executionCode}
-                      onChange={(e) => setExecutionCode(e.target.value)}
-                    />
-                  </label>
-                )}
-              </>
-            )}
-            {!preorder && (
-              <p>
-                Synthetic prices. Local EVM settles with test tokens. Public
-                testnet settlement supports USD/HKD test tokens and reveals
-                final wallets and amounts.
-              </p>
-            )}
-          </>
-        ) : (
-          <>
-            <label>
-              <input
-                type="checkbox"
-                checked={dex}
-                onChange={(e) => {
-                  clear();
-                  setDex(e.target.checked);
-                  if (!e.target.checked) setFallback(false);
-                }}
-              />{" "}
-              Allow residual HSKSwap trade
-            </label>
-            {(mode === "simulation" || mode === "fork") && (
-              <label>
-                <input
-                  type="checkbox"
-                  disabled={!dex}
-                  checked={fallback}
-                  onChange={(e) => {
-                    clear();
-                    setFallback(e.target.checked);
-                  }}
-                />{" "}
-                Allow full DEX fallback
-              </label>
-            )}
-            {mode === "fork" && (
-              <>
-                <label>
-                  Minimum savings · USDT
-                  <input
-                    value={minSaving}
-                    onChange={(e) => setMinSaving(e.target.value)}
-                  />
-                </label>
-                <label>
-                  Maximum cost · USDT
-                  <input
-                    value={maxCost}
-                    onChange={(e) => setMaxCost(e.target.value)}
-                  />
-                </label>
-                <p>
-                  Full fill · 1 hour expiry · chain 31337. Your wallet will
-                  review allowances and signed terms.
-                </p>
-              </>
-            )}
-            <a href="#Demo%20Mode">Open signed order workspace ↗</a>
-          </>
-        )}
-        <label>
-          Order draft
-          <input
-            placeholder={
-              "Sell " +
-              (institution
-                ? pair.defaultAmount +
-                  " " +
-                  asset +
-                  " at " +
-                  pair.limits.Sell +
-                  " " +
-                  quoteCurrency
-                : "1,000 WHSK")
-            }
-            value={intent}
-            onChange={(e) => setIntent(e.target.value)}
-          />
-        </label>
-        <button className="outline" onClick={parseDraft}>
-          Apply draft
-        </button>
-        {intentError && <p>{intentError}</p>}
-        {result && (
-          <dl>
-            {Object.entries(result.details).map(([k, v]) => (
-              <div key={k}>
-                <dt>{k.replace(/([A-Z])/g, " $1")}</dt>
-                <dd>{v == null ? "N/A" : String(v)}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </dialog>
+      )}
+      {limitSubmission && !readOnly && (
+        <div className="limit-submission" role="status">
+          {placing ? "Confirming limit order…" : "A limit order is awaiting confirmation."}
+          {!placing && (
+            <button type="button" className="outline" disabled={ticketBusy} onClick={() => void placePrivate()}>
+              Retry limit order
+            </button>
+          )}
+        </div>
+      )}
+      <div className="inst-view" hidden={!institution}>
+        <InstitutionalTrading showAccount={institutionAccount && accountOpen}>
+          {institution && (readOnly ? (
+            <HashKeySpot asset={activeSpot.asset} quoteCurrency={activeSpot.currency} side={side} onSideChange={selectSide} />
+          ) : institutionalDesk)}
+        </InstitutionalTrading>
+      </div>
+      {institution && (receiptToken || previousSettlement) && (
+        <p role="status" className="settlement-summary">
+          {receiptToken ? "Checking previous settlement…" : `Previous settlement · ${previousSettlement?.status}`}
+        </p>
+      )}
+      {!institution && (
+        <>
+          {retailDesk}
+          <footer>
+            <span>{marketStatus}</span>
+            <span className="foot-actions" role="status" aria-label="Execution status">
+              {status === "Confirmed" ? "✓ Confirmed" : status}
+            </span>
+          </footer>
+        </>
+      )}
+      {error && <p className="error-msg" role="alert">{error.slice(0, 180)}</p>}
     </main>
   );
 }

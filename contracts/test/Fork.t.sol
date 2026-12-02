@@ -138,16 +138,6 @@ contract ForkTest is Fixture {
         s.settle(p);
     }
 
-    function testForkSignedOnlyResearch() public {
-        s = new SignedOnlyResearch(m, address(this));
-        approveWallet(A);
-        approveWallet(B);
-        require(
-            execute("signed-limits-only-direct", plan(true, 1000 ether, mid(1000 ether), 0))
-                == Settlement.Result.Optimized
-        );
-    }
-
     function testForkDirect() public {
         uint256 qty = 1000 ether;
         require(execute("direct", plan(true, qty, mid(qty), 0)) == Settlement.Result.Optimized);
@@ -178,8 +168,8 @@ contract ForkTest is Fixture {
         require(current > old + 1 && execute("no-trade", p) == Settlement.Result.NoTrade);
         require(s.filledAmount(s.orderHash(p.legs[0].signedOrder.order)) == 0);
         p.tryFallback = true;
-        require(execute("fallback", p) == Settlement.Result.Fallback);
-        require(IERC20(m.usdt).balanceOf(RECIPIENT) == current);
+        require(execute("legacy-flag-no-trade", p) == Settlement.Result.NoTrade);
+        require(IERC20(m.usdt).balanceOf(RECIPIENT) == 0);
     }
 
     function testForkLiquidityUpdate() public {

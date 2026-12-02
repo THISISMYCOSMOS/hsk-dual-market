@@ -224,6 +224,9 @@
           "gross": "81000811",
           "dexGross": "80676565",
           "conservativeSaving": "324026",
+          "preFeeSaving": "324026",
+          "signedFeeCap": "0",
+          "minimumSaving": "1",
           "costs": {
             "dex_lower": "0",
             "l1": "50",
@@ -242,6 +245,9 @@
           "gross": "81000811",
           "dexGross": "81325057",
           "conservativeSaving": "324026",
+          "preFeeSaving": "324026",
+          "signedFeeCap": "0",
+          "minimumSaving": "1",
           "costs": {
             "dex_lower": "0",
             "l1": "50",
@@ -257,7 +263,11 @@
       ],
       "totalConservativeSavingUSDT": "648052",
       "gross": null,
-      "routeId": null
+      "routeId": null,
+      "feeLower": "0",
+      "feeUpper": "0",
+      "operatorCostBound": "0",
+      "operatorNetAtBound": "0"
     },
     "ExecutionPlan": {
       "orderId": "0xa3aa32d31e7079a7f696b03e041d103a56dc0332dafddb1c2041f5fe60c85650",
@@ -283,6 +293,9 @@
             "gross": "81000811",
             "dexGross": "80676565",
             "conservativeSaving": "324026",
+            "preFeeSaving": "324026",
+            "signedFeeCap": "0",
+            "minimumSaving": "1",
             "costs": {
               "dex_lower": "0",
               "l1": "50",
@@ -301,6 +314,9 @@
             "gross": "81000811",
             "dexGross": "81325057",
             "conservativeSaving": "324026",
+            "preFeeSaving": "324026",
+            "signedFeeCap": "0",
+            "minimumSaving": "1",
             "costs": {
               "dex_lower": "0",
               "l1": "50",
@@ -316,7 +332,11 @@
         ],
         "totalConservativeSavingUSDT": "648052",
         "gross": null,
-        "routeId": null
+        "routeId": null,
+        "feeLower": "0",
+        "feeUpper": "0",
+        "operatorCostBound": "0",
+        "operatorNetAtBound": "0"
       }
     },
     "CostBreakdown": {
@@ -336,6 +356,9 @@
       "gross": "81000811",
       "dexGross": "80676565",
       "conservativeSaving": "324026",
+      "preFeeSaving": "324026",
+      "signedFeeCap": "0",
+      "minimumSaving": "1",
       "costs": {
         "dex_lower": "0",
         "l1": "50",

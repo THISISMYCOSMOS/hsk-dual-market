@@ -10,24 +10,24 @@
 | 기관 로컬 | `make trace MODE=institution-local` | 합성 주문 암호화·서명 검증, 조합별 비용·RFQ 공개 범위 산출, 로컬 EVM 정산 |
 | 기관 테스트넷 | `make trace MODE=institution-testnet` | 체인 133 및 테스트 지갑 잔액 조회 |
 | 기관 테스트넷 제출 | `make trace MODE=institution-testnet ARGS=--submit-testnet` | 전용 테스트 지갑과 테스트 토큰 사용. 제출 저널로 중복 방지 |
-| 실패 시연 | `make trace MODE=security` | 수량 변경, 다른 서명자, 만료, 승인 상대 부족, 확정된 동일 정산 재제출, 비용 초과 시 실제 검증 결과 출력 |
+| 거절 조건 검증 | `make trace MODE=security` | 수량 변경, 다른 서명자, 만료, 승인 상대 부족, 확정된 동일 정산 재제출, 비용 초과 시 실제 검증 결과 출력 |
 | 메인넷 견적·팀 지갑 제출 | 아래 운영 명령 | 서명된 주문 파일과 검토한 배포가 필요 |
 | 최신 포크 배포 | `make deploy-check` | 최신 블록에서 CREATE 가스 추정·실행 후 관리자 중단 호출 |
 
 JSONL만 보관하려면 `make -s trace MODE=retail-fork ARGS=--json > retail.jsonl`을 사용한다. 거래 전후 토큰 잔액은 WHSK 18자리 및 USDT 6자리 원시 단위다. 예상 순절감액은 동일 블록 DEX 호가 기준이고, 영수증의 가스 사용량과 지갑 증감은 실제로 실행한 환경에서 측정한다. 후보가 없으면 체결 및 정산 비용을 기록하지 않는다. 팀 지갑 포크 준비 과정의 테스트 자산 공급·승인은 정산 거래 건수에서 제외된다.
 
-브라우저의 개인·기관 Auto Trade 결과를 촬영할 때는 프로젝트 루트에서 `tail -n 0 -f .runtime/auto-trade.jsonl`을 실행한다. 한 주문의 실제 단계 시각은 각 이벤트에 남고, 화면의 최소 1초 로딩이 끝나 결과를 반환할 때 같은 주문의 이벤트를 함께 기록한다. 마지막 `RESULT_READY`에는 경로별 수량과 총순절감액이 들어간다. 대체 경로가 없어 원래 경로의 견적만 계산한 경우에는 `ORIGINAL_ROUTE_CALCULATED` 및 `NO_FILL`을 확인한다. 포크의 실제 제출·영수증은 별도의 체인 이벤트로 기록한다.
+### 로컬 주문 추적
 
-### 영상 재현
+프로젝트 루트에서 `tail -n 0 -f .runtime/auto-trade.jsonl`을 실행하면 주문의 유효성 검사, 상대 주문 조회, 비용 평가 및 결과를 순서대로 확인할 수 있다. `RESULT_READY`는 경로별 수량과 총순절감액을 기록한다. 실행 가능한 대체 경로가 없으면 `ORIGINAL_ROUTE_CALCULATED`와 `NO_FILL`을 기록한다. 트랜잭션 제출과 영수증은 같은 추적 ID로 연결한다.
 
-두 터미널에서 다음 명령을 순서대로 실행한다. 첫 번째 프로세스가 5189 포트에서 준비되면 두 번째 명령을 실행한다.
-
-```sh
-HSK_TRACE=1 HSK_TRACE_JSON=1 make dev-fork > .runtime/film-trace.log 2>&1
-HSK_FILM_TRACE=.runtime/film-trace.log make record-dual
-```
-
-브라우저 주문이 제출되면 동일한 주문 ID로 후보 비교, 서명과 경제성 검사, 정산 해시와 영수증을 연결한다. 영상 생성기는 해당 해시의 실제 로그와 전후 토큰 잔액을 대조한다. 로컬 포크용 새 주문장과 Chrome·FFmpeg가 필요하다. [실행 영상](../../reports/dual-market/film/fork-demo.mp4) · [영상 속 주문의 이벤트](../../reports/dual-market/film/execution.jsonl)
+| 동작 | 백엔드 코드 |
+|---|---|
+| 개인 주문 감시와 실행 단계 | [agent/worker.py](../../backend/app/agent/worker.py) |
+| DEX·직접·혼합 경로 후보 탐색 | [optimizer/search.py](../../backend/app/optimizer/search.py) |
+| 비용 상한, 수수료 및 최소 순이득 검사 | [economics/bounds.py](../../backend/app/economics/bounds.py), [economics/fees.py](../../backend/app/economics/fees.py) |
+| 기관 주문 조합과 자금 목표 계산 | [institutional/book.py](../../backend/app/institutional/book.py) |
+| 모델이 승인된 도구를 선택하는 과정 | [agent/orchestrator.py](../../backend/app/agent/orchestrator.py) |
+| 구조화 거래 로그 | [trace.py](../../backend/app/trace.py) |
 
 ### 네트워크와 주소
 

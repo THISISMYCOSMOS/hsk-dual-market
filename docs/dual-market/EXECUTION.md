@@ -1,3 +1,13 @@
+# 현재 실행 경로
+
+개인 서비스는 서명 주문의 비용 상한, 수수료 상한, 최소 이득, 부분·자동 체결 권한을 검사한다. 공개 RPC 조회, Fork 실행, 승인된 운영자 CLI는 각각 별도 진입점을 쓴다. 비용 회수와 실제 영수증을 확인하고 로컬 주문의 실행 단계를 조회할 수 있다. [개인 검증](../../reports/retail_validation.json) · [백엔드 실행 추적](AGENT-CLI.md)
+
+기관 전용 주문장은 인증된 기관별로 결과를 제공한다. 모의 원장과 별도로 승인 자산 EVM 패킷을 시뮬레이션할 수 있다. [기관 실행](INSTITUTIONAL_DEPLOYMENT.md)
+
+## 이전 버전 실행 기록
+
+아래 수치·정책·화면은 과거 버전의 검증 기록이다.
+
 # 실행 및 검증 기록
 
 ## 개인 시장
@@ -94,7 +104,7 @@ PYTHONPATH=. .runtime/venv/bin/python scripts/demo/compare_retail_policy.py --fo
 | `make backtest` 및 `make interfaces` | 656개 보관 로그, 채택된 610건, 견적·정산 기준 재검산. 기존 엔진 인터페이스 11개와 계약 벡터 2개 검증 |
 | `make test-fork` | 고정 블록 Quoter 3건, 정산 7개 사례, 조건부 fallback과 유동성 변화 시험 2건 |
 | `make test-authorized-fork` | 체인 ID 177의 격리 Anvil에서 2개 정책·정산 서명 쌍, 비용 상한 및 견적 고정 계약을 거쳐 실제 포크 영수증 대조 |
-| `make test-institution-ui` | 암호화한 USD 매도·매수 주문을 같은 로컬 EVM에서 각각 전량 체결. 개별 참여자의 USD·HKD 토큰 잔액 변화를 영수증 블록 전후로 대조 |
+| `make test-institution-ui` | 두 브라우저 세션에서 암호화한 HSK/USD 주문의 대기, 부분 체결, 잔량 취소 확인 |
 | `make institution-testnet` | 공개 RPC 체인 ID 133 확인. 테스트 HSK 잔액 0으로 제출 전 중단 |
 | 실제 TEE·HTP·기관 성과 | 검증 환경, 접근권, 실제 주문 표본 없음 |
 

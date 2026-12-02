@@ -72,7 +72,7 @@ def test_permission_and_immediate(actors):
     a, b = books(
         actors, [], allowDex=True, allowFallback=True, minSaving="0", timing="IMMEDIATE", priority="SPEED"
     )
-    assert compare(a, b, synthetic_snapshot(), 0)["selected"]["kind"] == "DEX_ONLY"
+    assert compare(a, b, synthetic_snapshot(), 0)["selected"] is None
 
 
 def test_rounding_and_string_boundary(actors):
@@ -90,7 +90,7 @@ def test_rounding_and_string_boundary(actors):
 @pytest.mark.parametrize("expense,cap", [(0, 20), (40, 0), (2, 1), (40, 20)])
 def test_direct_price_matches_exhaustive_net_then_gap(sell, floor, expense, cap):
     from backend.app.economics.bounds import Terms, allocate
-    from backend.app.economics.fees import pair_price
+    from backend.app.economics.fees import price_with_fees
 
     cost = CostBreakdown(1, 1, 1, 0, 0, 0, 0, 0, 0)
     seller = Terms("seller", True, 900, cost, 905, floor, 30)
@@ -98,36 +98,28 @@ def test_direct_price_matches_exhaustive_net_then_gap(sell, floor, expense, cap)
     t, m = (seller, buyer) if sell else (buyer, seller)
     residual = 11  # primary's separate DEX cash leg
     caps = [cap, 10]
-    initial = allocate(t, [m], residual)[0]
-    price, fee = pair_price(t, m, residual, initial, caps, expense)
-
-    # Independent integer price sweep, including each user's price headroom.
-    def score(cash):
-        values = [cash + residual, cash]
-        gains = [term.net_saving(gross) for term, gross in zip((t, m), values)]
-        room = [
-            (gross - term.limit if term.selling else term.limit - gross)
-            - term.cost.upper
-            for term, gross in zip((t, m), values)
-        ]
-        fee_room = [g - max(1, term.min_saving) for g, term in zip(gains, (t, m))]
-        if min(*room, *fee_room) < 0:
-            return None
-        charge = min(
-            expense // 2,
-            3 * min(gains) // 100,
-            *caps,
-            *room,
-            *fee_room,
-            t.max_cost - t.cost.upper,
-            m.max_cost - m.cost.upper,
-        )
-        return (sum(gains) - 2 * charge, -abs(gains[0] - gains[1])), charge
-
-    feasible = [value for cash in range(1, 1200) if (value := score(cash)) is not None]
-    objective, actual_fee = score(price)
-    assert objective == max(value[0] for value in feasible)
-    assert actual_fee == fee
+    solution, reason = price_with_fees(t, [m], residual, caps, expense, 0)
+    scores = []
+    for fee in range(min(expense, caps[0]) + 1):
+        second = expense - fee
+        if second > caps[1]:
+            continue
+        for cash in range(800, 1150):
+            gains = []
+            for term, gross, f in ((t, cash + residual, fee), (m, cash, second)):
+                gain = term.net_saving(gross) - f
+                room = gross - term.limit if term.selling else term.limit - gross
+                if gain < max(1, term.min_saving) or term.cost.upper + f > min(term.max_cost, room):
+                    break
+                gains.append(gain)
+            if len(gains) == 2:
+                scores.append((sum(gains), -abs(gains[0] - gains[1])))
+    if scores:
+        terms_, (price,) = solution
+        gains = [term.net_saving(gross) for term, gross in zip(terms_, (price + residual, price))]
+        assert (sum(gains), -abs(gains[0] - gains[1])) == max(scores)
+    else:
+        assert solution is None and reason
 
 
 def test_multi_price_redistributes_when_small_buy_leg_reaches_one():

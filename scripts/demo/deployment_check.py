@@ -3,6 +3,8 @@
 import json
 import os
 import shutil
+import subprocess
+from contracts.script.record_deployment import record
 import tempfile
 from pathlib import Path
 from web3 import Web3
@@ -33,6 +35,12 @@ def run():
     ):
         node.provider.make_request("anvil_setChainId", [177])
         admin, operator = node.eth.accounts[:2]
+        forge = shutil.which("forge") or str(Path.home()/".foundry/bin/forge")
+        env = {**os.environ, "DEPLOYER":admin, "PAUSE_ADMIN":admin, "SETTLEMENT_OPERATOR":operator,
+               "FEE_RECIPIENT":admin, "DEPLOY_BUDGET_WEI":str(10**20), "GAS_PRICE_CAP_WEI":str(node.eth.gas_price*2)}
+        subprocess.run([forge,"script","script/DeployQuoted.s.sol:DeployQuoted","--offline",
+                        "--rpc-url",str(Path(tmp)/"node.ipc"),"--sender",admin,"--quiet"],
+                       cwd=ROOT/"contracts",env=env,check=True)
         constructor = node.eth.contract(
             abi=artifact["abi"], bytecode=artifact["bytecode"]["object"]
         ).constructor(market, admin, operator, admin)
@@ -56,6 +64,8 @@ def run():
         )
         if receipt.status != 1 or deployed.functions.operator().call() != operator:
             raise ValueError("DEPLOYMENT_FAILED")
+        manifest = record(node, receipt.transactionHash, market=market, deployer=admin,
+                          admin=admin, operator=operator, collector=admin)
         node.eth.wait_for_transaction_receipt(
             deployed.functions.setPaused(True).transact({"from": admin})
         )
@@ -74,6 +84,9 @@ def run():
             operatorFeeWei=operator_fee,
             estimatedTotalWei=estimate * price + data_fee + operator_fee,
             pauseVerified=True,
+            releaseScriptDryRun=True,
+            verifiedRuntimeHash=manifest["runtimeHash"],
+            manifest=manifest,
             market=market,
         )
 

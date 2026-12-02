@@ -99,7 +99,8 @@ def run(*, unequal=False, latest=False):
                 allowDex=i == 0,
                 allowFallback=False,
                 priority="SAVINGS",
-                maxCost="50000",
+                maxCost="100000",
+                maxServiceFee="100000",
                 minSaving="220000" if unequal and i == 1 else "1",
             )
             people.append(Participant(order=order, reusedAllowance=True))

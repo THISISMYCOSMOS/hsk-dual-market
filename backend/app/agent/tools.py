@@ -43,41 +43,6 @@ class ToolOutput(Model):
     data: dict
 
 
-class LocalPlanner:
-    def __init__(self, model):
-        self.model = model
-
-    def __call__(self, text, names):
-        response = httpx.post(
-            "http://127.0.0.1:11434/api/chat",
-            timeout=10,
-            json={
-                "model": self.model,
-                "stream": False,
-                "messages": [
-                    {
-                        "role": "system",
-                        "content": "Select the operations needed for this execution question. The server sets all arguments.",
-                    },
-                    {"role": "user", "content": text},
-                ],
-                "tools": [
-                    {
-                        "type": "function",
-                        "function": {
-                            "name": n,
-                            "description": n.replace("_", " "),
-                            "parameters": NoArgs.model_json_schema(),
-                        },
-                    }
-                    for n in names
-                ],
-            },
-        )
-        response.raise_for_status()
-        return [c["function"] for c in response.json()["message"].get("tool_calls", [])]
-
-
 def route_tools(ask, handlers, planner, *, internal=False):
     allowed = {k: v for k, v in handlers.items() if internal or k != "request_execution"}
     started = time.monotonic()

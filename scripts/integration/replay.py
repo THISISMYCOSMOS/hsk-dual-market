@@ -76,5 +76,5 @@ def replay():
 
 if __name__ == "__main__":
     report = replay()
-    write(PUBLIC / "replay.json", report)
+    write(ROOT / ".runtime/reports/replay.json", report)
     print(f"Reproduced {report['market']['matchedLogs']} archived logs and {len(SCENARIOS)} scenario fixtures.")

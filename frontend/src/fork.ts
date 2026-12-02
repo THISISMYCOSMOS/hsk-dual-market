@@ -13,6 +13,7 @@ import {
 import { api, type LocalOrder } from "./engine";
 export interface Manifest {
   chainId: number;
+  rpcPort?: number;
   anchor: Hex;
   contract: Address;
   operator: Address;
@@ -54,7 +55,7 @@ const fields = [
 ] as const;
 export async function forkReview(order: LocalOrder) {
   const provider = window.ethereum;
-  if (!provider) throw Error("지갑 연결 필요");
+  if (!provider) throw Error("Connect a wallet.");
   const client = createPublicClient({ transport: custom(provider) });
   const accounts = await provider.request({ method: "eth_accounts" });
   const [manifest, server] = await Promise.all([
@@ -69,14 +70,14 @@ export async function forkReview(order: LocalOrder) {
     !isAddress(manifest.contract) ||
     !isAddress(manifest.operator)
   )
-    throw Error("로컬 포크 계정 또는 배포 설정 불일치");
+    throw Error("Fork account or deployment mismatch.");
   const code = await client.getCode({ address: manifest.contract });
   if (
     !code ||
     keccak256(code) !== manifest.codeHash ||
     (await client.getBlock({ blockNumber: 30592078n })).hash !== anchor
   )
-    throw Error("포크 블록 또는 정산 코드 불일치");
+    throw Error("Fork block or settlement code mismatch.");
   const sell = order.kind === "EXACT_IN";
   const msg = {
     owner: order.maker,
@@ -92,7 +93,7 @@ export async function forkReview(order: LocalOrder) {
     partiallyFillable: order.allowPartial,
     allowDexFallback: order.allowFallback,
     executionPriority: order.priority === "SPEED" ? 1 : 0,
-    maxFeeAmount: order.maxCost,
+    maxFeeAmount: BigInt(order.maxServiceFee) < BigInt(order.maxCost) ? order.maxServiceFee : order.maxCost,
     minImprovementAmount: order.minSaving,
     allowedExecutor: manifest.operator,
     allowDex: order.allowDex,
@@ -114,7 +115,7 @@ export async function forkReview(order: LocalOrder) {
     message: msg,
   });
   if (server.primaryType !== "Order" || hashTypedData(server) !== digest)
-    throw Error("서버와 검토한 계약 서명 조건 불일치");
+    throw Error("Settlement signature differs from the reviewed terms.");
   const [balance, allowance] = await Promise.all([
     client.readContract({
       address: order.tokenIn,
@@ -142,7 +143,7 @@ export type ForkReview = Awaited<ReturnType<typeof forkReview>>;
 export async function approveFork(order: LocalOrder, old: ForkReview) {
   const current = await forkReview(order);
   if (current.digest !== old.digest || current.balance < current.required)
-    throw Error("포크 자산 또는 서명 조건 변경");
+    throw Error("Fork assets or signing terms changed.");
   if (current.allowance >= current.required) return current;
   const provider = window.ethereum!;
   const wallet = createWalletClient({
@@ -154,7 +155,7 @@ export async function approveFork(order: LocalOrder, old: ForkReview) {
     id: 31337,
     name: "Local HSK fork",
     nativeCurrency: { name: "HSK", symbol: "HSK", decimals: 18 },
-    rpcUrls: { default: { http: ["http://127.0.0.1:8754"] } },
+    rpcUrls: { default: { http: ["http://127.0.0.1:" + (current.manifest.rpcPort ?? 8754)] } },
   } as const;
   const tx = await wallet.writeContract({
     chain,
@@ -167,7 +168,7 @@ export async function approveFork(order: LocalOrder, old: ForkReview) {
     hash: tx,
     timeout: 60000,
   });
-  if (receipt.status !== "success") throw Error("토큰 승인 실패");
+  if (receipt.status !== "success") throw Error("Token approval failed.");
   return forkReview(order);
 }
 export async function signFork(order: LocalOrder, old: ForkReview) {
@@ -177,12 +178,12 @@ export async function signFork(order: LocalOrder, old: ForkReview) {
     fresh.allowance < fresh.required ||
     fresh.balance < fresh.required
   )
-    throw Error("잔액·승인·서명 조건 재검토 필요");
+    throw Error("Review balances, allowances and signing terms.");
   const signature = await window.ethereum!.request({
     method: "eth_signTypedData_v4",
     params: [order.maker, JSON.stringify(fresh.server)],
   });
   if ((await forkReview(order)).digest !== fresh.digest)
-    throw Error("서명 도중 배포 변경");
+    throw Error("Deployment changed during signing.");
   return signature;
 }

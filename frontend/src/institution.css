@@ -1,0 +1,303 @@
+.workspace .inst-desk {
+  font-size: clamp(14px, 1.15vw, 17px);
+  line-height: 1.45;
+  padding: 14px 0 10px;
+}
+
+.inst-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.workspace .inst-card h2 {
+  color: #f0f0f2;
+  font-weight: 620;
+  font-size: 1.14em;
+  margin-bottom: 14px;
+}
+
+.inst-order-lookup,
+.workspace .inst-tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.workspace .inst-tabs {
+  margin: 10px 0;
+  border-bottom: 1px solid #434445;
+}
+
+.workspace .inst-tabs button {
+  padding: 8px 12px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+
+.workspace .inst-tabs button[aria-pressed="true"] {
+  border-bottom-color: #f0f0f2;
+}
+
+.inst-body {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.workspace .inst-card label {
+  display: grid;
+  gap: 5px;
+  color: #c4c4c8;
+  margin-bottom: 12px;
+  min-width: 0;
+  font-size: 0.86em;
+}
+
+.workspace .inst-card input,
+.workspace .inst-card select {
+  background: #191919;
+  color: #f0f0f2;
+  border: 1px solid #545457;
+  padding: 8px 10px;
+  border-radius: 8px;
+  min-width: 0;
+  width: 100%;
+  height: 39px;
+  box-sizing: border-box;
+}
+
+.inst-metric {
+  display: grid;
+  gap: 4px;
+  background: #303031;
+  border-radius: 14px;
+  padding: 12px 15px;
+  margin: 2px 0 12px;
+}
+
+.inst-metric > span {
+  color: #c4c4c8;
+  font-size: 0.85em;
+}
+
+.inst-metric > strong {
+  display: block;
+  font-size: clamp(22px, 2.7vw, 39px);
+  font-weight: 620;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.inst-order-lookup {
+  align-items: end;
+  margin-bottom: 12px;
+}
+
+.workspace .inst-order-lookup label {
+  margin: 0;
+  flex: 1 1 180px;
+}
+
+.workspace
+  :is(.inst-account, .inst-card, .inst-management)
+  button:not(.trade-action) {
+  padding: 7px 10px;
+  font-size: 0.9em;
+}
+
+.workspace .inst-card button:not(.trade-action),
+.workspace .inst-account button,
+.workspace .inst-account .inst-file {
+  border: 1px solid #545457;
+}
+
+.workspace .inst-card button:not(.trade-action) {
+  align-self: start;
+  margin: 6px 0;
+}
+
+.workspace .inst-card .inst-order-lookup button {
+  align-self: end;
+  min-height: 39px;
+  margin: 0;
+}
+.inst-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+.workspace .inst-order-actions .trade-action {
+  width: auto;
+  flex: 1 1 170px;
+  margin: 0;
+}
+.workspace .inst-card .inst-order-actions button:not(.trade-action) {
+  align-self: stretch;
+  margin: 0;
+}
+
+.workspace .inst-card .trade-action {
+  font-size: 1.02em;
+  margin-top: 12px;
+}
+
+.workspace .inst-facts {
+  display: grid;
+  grid-template-columns: minmax(105px, 1fr) minmax(0, 1.15fr);
+  gap: 4px 12px;
+  margin: 10px 0;
+  font-size: 0.86em;
+}
+
+.workspace .inst-facts dt {
+  color: #c4c4c8;
+}
+
+.workspace .inst-facts dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.inst-id {
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, monospace;
+  font-size: 0.83em;
+}
+
+.inst-fill,
+.inst-agent {
+  border-top: 1px solid #434445;
+  margin-top: 16px;
+  padding-top: 12px;
+}
+
+.workspace .inst-fill h3 {
+  font-size: 1em;
+  margin: 0 0 6px;
+}
+
+.workspace .inst-account .inst-file {
+  position: relative;
+  display: inline-flex;
+  border-radius: 6px;
+  margin: 0;
+  padding: 7px 10px;
+  color: #eee;
+  cursor: pointer;
+}
+
+.workspace .inst-account .inst-file:focus-within {
+  outline: 2px solid #62decf;
+  outline-offset: 3px;
+}
+
+.workspace .inst-file input {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.inst-desk [role="alert"] {
+  color: #ffb4ab;
+}
+
+@media (max-width: 720px) {
+  .inst-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.workspace .inst-facts dt,
+.workspace .inst-facts dd {
+  padding-block: 5px;
+}
+.workspace .inst-card .trade-action {
+  background: #9de6d8;
+  color: #112521;
+}
+
+.inst-account {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  background: #252627;
+  border: 1px solid #454748;
+  border-radius: 10px;
+  font-size: 0.86em;
+}
+
+.inst-account-state,
+.inst-account-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-width: 0;
+}
+
+.inst-account-state span {
+  color: #c1c5c6;
+}
+
+.workspace .inst-account .inst-file {
+  padding: 7px 10px;
+  font-size: 0.9em;
+}
+
+.inst-connect {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.inst-connect label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.workspace .inst-connect :is(input, button) {
+  padding: 7px 10px;
+  min-height: 34px;
+}
+
+.workspace .inst-connect input {
+  background: #1b1c1d;
+  border: 1px solid #545457;
+  border-radius: 6px;
+  min-width: 0;
+}
+
+.inst-account-alert {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.inst-management {
+  margin-top: 22px;
+}
+
+@media (max-width: 480px) {
+  .inst-connect {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+  }
+
+  .inst-connect label {
+    grid-column: 1 / -1;
+  }
+}

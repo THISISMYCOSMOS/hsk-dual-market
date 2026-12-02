@@ -149,6 +149,7 @@ def run(w3, compiled, tmp):
         "FORK_SIMULATION",
         quote,
         lambda *_: CostBreakdown(0, 30, 120, 30, 5, 0, 0, 0, 10),
+        paid_direct_cost=0,
     )
     book, signed = [], {}
     for i, (actor, size) in enumerate(zip(actors, (1000, 600, 400))):

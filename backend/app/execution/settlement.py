@@ -69,7 +69,7 @@ class Prepared:
 
 def build(contract, chain_id, operator, comparison, primary, signed, deadline):
     candidate = comparison["selected"]
-    if not candidate or not candidate["eligible"] or candidate["kind"] == "VALID_DEX_ROUTE":
+    if not candidate or not candidate["eligible"] or candidate["kind"] in {"DEX_ONLY", "VALID_DEX_ROUTE"}:
         raise ValueError("NO_EXECUTABLE_PLAN")
     direct = sum(int(f["fixed"]) for f in candidate["fills"])
     cash = sum(int(f["cash"]) for f in candidate["fills"])
@@ -78,7 +78,6 @@ def build(contract, chain_id, operator, comparison, primary, signed, deadline):
     ]
     legs, quantities = [], {}
     dex = int(candidate["dexFixed"])
-    fallback = candidate["kind"] == "DEX_ONLY"
     for i, ((id_, qty, usdt), s) in enumerate(zip(rows, candidate["savings"], strict=True)):
         body, sig = signed[id_]
         msg = chain_message(contract, chain_id, body)
@@ -88,21 +87,15 @@ def build(contract, chain_id, operator, comparison, primary, signed, deadline):
         size = qty + (dex if i == 0 else 0)
         if not 0 < size <= total or size != total and (body["immediate"] or not body["partiallyFillable"]):
             raise ValueError("QUANTITY_LIMIT")
-        if fallback and not (
-            body["immediate"]
-            and body["allowDexFallback"]
-            and body["allowDex"]
-            and int(body["executionPriority"]) == 1
-            and int(body["minImprovementAmount"]) == 0
-        ):
-            raise ValueError("DEX_FALLBACK_POLICY")
-        fee = 0 if fallback else int(s["costs"]["service"])
+        if int(s["conservativeSaving"]) < max(1, int(body["minImprovementAmount"])):
+            raise ValueError("INSUFFICIENT_SAVING")
+        fee = int(s["costs"]["service"])
         if fee > int(body["maxFeeAmount"]) * size // total:
             raise ValueError("FEE_LIMIT")
         quantities[id_] = size
         legs.append(((abi_order(contract, body), sig), qty, usdt, fee))
     rest_cash = int(candidate["savings"][0]["gross"]) - cash if dex else 0
-    core = (bytes(32), deadline, legs, dex, rest_cash, fallback)
+    core = (bytes(32), deadline, legs, dex, rest_cash, False)
     # Include actual proportions, every order hash, block, deadline and deployment.
     seed = contract.encode_abi("settle", args=[core])
     plan_id = keccak(bytes.fromhex(contract.address[2:] + comparison["blockHash"][2:] + seed[2:]))
@@ -127,7 +120,7 @@ def preflight(w3, contract, plan, *, gas_limit, fee_cap_wei, l1_upper_wei, budge
         raise ValueError("INVALID_GAS_BUDGET")
     tx = dict(plan.transaction, gas=gas_limit, gasPrice=fee_cap_wei)
     result = int.from_bytes(w3.eth.call(tx, head.number), "big")
-    if result != (2 if plan.arguments[-1] else 1):
+    if result != 1:
         raise ValueError("NO_TRADE")
     estimate = w3.eth.estimate_gas(tx)
     if estimate > gas_limit or gas_limit * fee_cap_wei + l1_upper_wei > budget_wei:
@@ -153,7 +146,9 @@ def reconcile(w3, contract, plan, receipt):
     confirmed = [
         r["args"] for r in results if r["address"] == contract.address and r["args"]["planId"] == plan.plan_id
     ]
-    if len(confirmed) != 1 or confirmed[0]["result"] != (2 if plan.arguments[-1] else 1):
+    # Previously broadcast v1 jobs can still have a legacy receipt to reconcile.
+    expected_result = 2 if plan.arguments[-1] else 1
+    if len(confirmed) != 1 or confirmed[0]["result"] != expected_result:
         raise ValueError("UNEXPECTED_SETTLEMENT_RESULT")
     fills = {}
     for log in contract.events.OrderFilled().process_receipt(receipt, errors=DISCARD):

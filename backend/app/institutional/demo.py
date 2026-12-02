@@ -1,13 +1,12 @@
-"""Ephemeral synthetic RFQ venues. Real institutional data and HTP access are not used."""
+"""Ephemeral pre-registered synthetic orders. Real institutional data and HTP access are not used."""
 
 import secrets
 import time
 from threading import Lock
 from eth_account import Account
 from ..trace import emit
-from .private import commitment
 from .markets import FX, lot_size, scale_price
-from .private import Intent, SimulatedTEE, seal, signed
+from .private import Intent, PrivateOrderBook, seal, signed
 from .routing import MockInstitutionalAdapter, discover, venue
 
 UNIT = 10**6
@@ -44,17 +43,12 @@ class DemoMarket:
         self, owner, scenario, now, sample=0, *, defer_book=False, price_bps=0
     ):
         self.keys = {p: Account.create() for p in PEERS}
-        self.book = SimulatedTEE(
+        self.book = PrivateOrderBook(
             {"A": owner, **{p: k.address for p, k in self.keys.items()}}
         )
         self.lock = Lock()
         self.expires = now + 600
         self.scenario = scenario
-        self.rfq_capacity = {
-            (p, side): CAPACITY[p] if scenario == "rfq" and p in "DE" else 0
-            for p in PEERS
-            for side in ("Buy", "Sell")
-        }
         self.costs = {
             p: {
                 "settlement": 100_000 if p in "BC" else 50_000,
@@ -69,7 +63,7 @@ class DemoMarket:
         self.price_bps = price_bps
         self.sample = sample
         self.pair = None
-        self.adapter = MockInstitutionalAdapter(self.respond)
+        self.adapter = MockInstitutionalAdapter()
         if not defer_book:
             self.seed_pair("USD", "HKD", now)
 
@@ -83,9 +77,7 @@ class DemoMarket:
         if scenario == "showcase":
             capacity["B"] = (6000, 4500, 7500, 5500, 10000)[sample]
         for p in PEERS:
-            if scenario in ("showcase", "mixed", "rfq", "no-response") and p == "C":
-                continue
-            if scenario in ("rfq", "no-response") and p in "DE":
+            if scenario in ("showcase", "mixed") and p == "C":
                 continue
             for side in ("Buy", "Sell"):
                 self.book.register(self.offer(p, capacity[p], side), now)
@@ -103,19 +95,8 @@ class DemoMarket:
             quoteCurrency=self.pair[1],
             peers=["A"],
             routes=["Institution"],
-            rfq=[],
         )
         return seal(signed(order, self.keys[peer]), self.book.descriptor()["publicKey"])
-
-    def respond(self, peer, request):
-        if self.scenario == "no-response" or peer not in "DE":
-            return None
-        side = "Buy" if request.side == "Sell" else "Sell"
-        qty = min(request.quantity, self.rfq_capacity[peer, side])
-        if not qty:
-            return None
-        self.rfq_capacity[peer, side] -= qty
-        return self.offer(peer, qty, side)
 
     def route(
         self,
@@ -125,16 +106,15 @@ class DemoMarket:
         *,
         preview=False,
         preorder=False,
-        allow_rfq=True,
     ):
         clock = time.time if now is None else lambda: now
         now = int(clock())
         with self.lock:
             if len(self.book.sealed) >= 40:
                 raise ValueError("SESSION_FULL")
-            emit("ENVELOPE_RECEIVED", ciphertext_bytes=len(envelope), tee="Simulated", attested=False)
+            emit("ENVELOPE_RECEIVED", ciphertext_bytes=len(envelope), book_mode="Private demo")
             taker = self.book.open(envelope, now)
-            emit("INTENT_PARSED", commitment=commitment(taker).hex(), signature_verified=True)
+            emit("INTENT_PARSED", signature_verified=True)
             if (taker.timing == "LIMIT") != preorder:
                 raise ValueError("WRONG_ORDER_TIMING")
             if taker.maker != "A" or (not preorder and taker.expiry > self.expires) or now >= self.expires:
@@ -154,21 +134,17 @@ class DemoMarket:
             plan, base = discover(
                 self.book,
                 taker,
-                self.adapter,
                 self.costs,
                 now,
-                allow_rfq=allow_rfq and not preview,
             )
             elapsed = round((time.perf_counter() - start) * 1000, 2)
             if plan and not preview:
                 self.adapter.accept(taker, plan, self.book, int(clock()))
             if not preview:
                 self.last_plan = plan
-            disclosed = self.adapter.disclosures.get(taker.id, [])
             selected = {l.peer for l in plan.legs} if plan else set()
             emit("OPTIMAL_ROUTE_SELECTED" if plan else "ROUTE_REJECTED",
                  counterparties=len(selected), venues=[venue(l.peer) for l in plan.legs] if plan else [],
-                 rfq_requests=len(disclosed), disclosed_recipients=len({p for p,_ in disclosed}),
                  adapter=type(self.adapter).__name__, evidence="synthetic")
             saving = None
             if plan and base:
@@ -177,7 +153,7 @@ class DemoMarket:
                 )
             summary = dict(
                 status="Route Found" if plan else "No Better Route",
-                mode="Simulated TEE",
+                mode="Private demo",
                 side=taker.side,
                 asset=taker.asset,
                 amount=float(taker.qty * size),
@@ -206,9 +182,6 @@ class DemoMarket:
                     quoteCost=plan.costs / UNIT if plan else None,
                     net=plan.net / UNIT if plan else None,
                     baseline=base.net / UNIT if base else None,
-                    rfqs=len(disclosed),
-                    unfilledRecipients=sum(p not in selected for p, _ in disclosed),
-                    rfqVolume=float(sum(q for _, q in disclosed) * size),
                     searchMs=elapsed,
                 ),
             )

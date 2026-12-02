@@ -1,0 +1,247 @@
+const assert = require('node:assert/strict');
+const { createRequire } = require('node:module');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { recordViewport } = require('./record.cjs');
+
+const frontend = createRequire(path.resolve(__dirname, '../../../frontend/package.json'));
+const { chromium, expect } = frontend('@playwright/test');
+const { privateKeyToAccount } = frontend('viem/accounts');
+const { formatUnits } = frontend('viem');
+const [origin, out] = process.argv.slice(2);
+assert.match(origin, /^http:\/\/127\.0\.0\.1:[0-9]+$/);
+
+const cases = [
+  { id: 'case1', title: 'Full direct market match', buyerQuantity: '1000', sellerFloor: '0.080', buyerCeiling: '0.082', buyerFeeCap: '0.005', buyerSaving: '0.01', residual: false },
+  { id: 'case2', title: 'Direct matching with a HSKSwap remainder', buyerQuantity: '600', sellerFloor: '0.080', buyerCeiling: '0.082', buyerFeeCap: '0.004', buyerSaving: '0.01', residual: true },
+  { id: 'case3', title: 'Price selection within both signed limits', buyerQuantity: '1000', sellerFloor: '0.08070', buyerCeiling: '0.08180', buyerFeeCap: '0.0012', buyerSaving: '0.34', residual: false },
+];
+
+async function json(route, options) {
+  const response = await fetch(origin + '/engine' + route, options);
+  if (!response.ok) throw new Error(`${route} returned ${response.status}`);
+  return response.json();
+}
+
+function post(body) {
+  return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+}
+
+async function newTrader(context, traders, manifest) {
+  const page = await context.newPage();
+  let role = 'buyer';
+  await page.exposeFunction('forkWallet', async ({ method, params = [] }) => {
+    const account = traders[role];
+    if (method === 'eth_requestAccounts' || method === 'eth_accounts') return [account.address];
+    if (method === 'eth_signTypedData_v4') {
+      const payload = JSON.parse(params[1]);
+      assert.equal(params[0].toLowerCase(), account.address.toLowerCase());
+      assert.equal(Number(payload.domain.chainId), 31337);
+      if (payload.primaryType === 'SandboxOrder') {
+        assert.equal(payload.domain.name, 'HSK Smart Execution Sandbox');
+        assert.equal(payload.domain.verifyingContract.toLowerCase(), '0x0000000000000000000000000000000000000001');
+        assert.equal(payload.message.maker.toLowerCase(), account.address.toLowerCase());
+      } else {
+        assert.equal(payload.primaryType, 'Order');
+        assert.equal(payload.domain.name, 'HSK Smart Execution');
+        assert.equal(payload.domain.verifyingContract.toLowerCase(), manifest.contract.toLowerCase());
+        assert.equal(payload.message.owner.toLowerCase(), account.address.toLowerCase());
+      }
+      return account.signTypedData(payload);
+    }
+    const result = await json('/capture/rpc', post({ method, params }));
+    if (result.error) throw new Error(result.error.message);
+    return result.result;
+  });
+  await page.addInitScript(() => {
+    window.ethereum = { request: (args) => window.forkWallet(args), on() {}, removeListener() {} };
+  });
+  return { page, sell: () => { role = 'seller'; } };
+}
+
+function response(page, path, method) {
+  return page.waitForResponse((reply) => reply.url().endsWith(path) && reply.request().method() === method, { timeout: 30000 });
+}
+
+function condition(row, labels) {
+  return {
+    role: labels.get(row.orderId) || 'other',
+    fixedWHSK: formatUnits(BigInt(row.cumulativeWHSK), 18),
+    usdtSpent: labels.get(row.orderId) === 'buyer' ? formatUnits(BigInt(row.spent), 6) : null,
+    usdtReceived: labels.get(row.orderId) === 'seller' ? formatUnits(BigInt(row.received), 6) : null,
+    serviceFeeUSDT: formatUnits(BigInt(row.feeUSDT), 6),
+    benchmarkUSDT: formatUnits(BigInt(row.benchmarkUSDT), 6),
+  };
+}
+
+const cash = (amount) => amount == null ? null : formatUnits(BigInt(amount), 6);
+const whsk = (amount) => amount == null ? null : formatUnits(BigInt(amount), 18);
+
+function candidate(row, roles) {
+  return {
+    kind: row.kind, eligible: row.eligible, reason: row.reason,
+    totalEstimatedSavingsUSDT: cash(row.totalConservativeSavingUSDT),
+    whsk: whsk(row.fixedFilled), dexWHSK: whsk(row.dexFixed),
+    serviceFeeCapacityUSDT: cash(row.feeUpper), serviceFeeRequiredUSDT: cash(row.feeLower),
+    legs: (row.fills || []).map((fill) => ({ role: roles.get(fill.orderId) || 'other', whsk: whsk(fill.fixed), usdt: cash(fill.cash) })),
+    sides: (row.savings || []).map((side) => ({
+      role: roles.get(side.orderId) || 'other', dexBenchmarkGrossUSDT: cash(side.dexGross),
+      routeGrossUSDT: cash(side.gross), estimatedNetSavingsUSDT: cash(side.conservativeSaving),
+      signedFeeCapUSDT: cash(side.signedFeeCap),
+      signedMinSavingUSDT: cash(side.minimumSaving),
+      costBoundsUSDT: Object.fromEntries(Object.entries(side.costs || {}).map(([name, value]) => [name, cash(value)])),
+    })),
+  };
+}
+
+async function capture(browser, traders, manifest, item) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const { page, sell } = await newTrader(context, traders, manifest);
+  const recorder = await recordViewport(page, path.join(out, `${item.id}.mp4`));
+  const markers = {};
+  let summary;
+  async function scene(label) {
+    const filename = `${item.id}-${label}.png`;
+    markers[label] = { atSeconds: Number(recorder.time().toFixed(3)), filename };
+    await page.screenshot({ path: path.join(out, filename), animations: 'disabled' });
+    await page.waitForTimeout(450);
+  }
+  try {
+    await page.goto(origin);
+    const limit = page.getByRole('button', { name: 'Limit', exact: true });
+    await limit.click();
+    const buyer = page.getByRole('region', { name: 'Retail pre-order' });
+    await buyer.getByLabel('Side', { exact: true }).selectOption('BUY');
+    await buyer.getByLabel('Quantity (WHSK)', { exact: true }).fill(item.buyerQuantity);
+    await buyer.getByLabel(/^Maximum purchase price/).fill(item.buyerCeiling);
+    await buyer.getByText('Execution settings', { exact: true }).click();
+    await buyer.getByLabel('Maximum service fee (USDT)', { exact: true }).fill(item.buyerFeeCap);
+    await buyer.getByLabel('Maximum cost (USDT)', { exact: true }).fill('0.05');
+    await buyer.getByLabel('Minimum savings (USDT)', { exact: true }).fill(item.buyerSaving);
+    await buyer.getByText('Execution settings', { exact: true }).click();
+    await buyer.getByRole('button', { name: 'Connect wallet' }).click();
+    await expect(buyer.getByRole('button', { name: /Disconnect/ })).toBeVisible();
+    await buyer.getByRole('button', { name: 'Review order' }).click();
+    await expect(buyer.getByRole('button', { name: 'Sign & place order' })).toBeVisible({ timeout: 25000 });
+    await scene('buyer');
+    const [buyerResponse] = await Promise.all([
+      response(page, '/orders', 'POST'), buyer.getByRole('button', { name: 'Sign & place order' }).click(),
+    ]);
+    assert.equal(buyerResponse.ok(), true);
+    const buyerOrder = await buyerResponse.json();
+    await expect(page.getByRole('region', { name: 'Your conditional orders' })).toContainText('Pending');
+
+    sell();
+    await page.getByRole('button', { name: 'Market', exact: true }).click();
+    await page.getByLabel('WHSK quantity', { exact: true }).fill('1000');
+    await page.getByLabel(/^Minimum sale price/).fill(item.sellerFloor);
+    const seller = page.getByRole('region', { name: 'Order entry' });
+    await seller.getByText('Execution settings', { exact: true }).click();
+    await seller.getByLabel('Maximum cost (USDT)', { exact: true }).fill('0.05');
+    await seller.getByLabel('Minimum savings (USDT)', { exact: true }).fill('0.01');
+    const residual = seller.getByRole('checkbox', { name: 'Allow residual HSKSwap trade' });
+    await residual.setChecked(item.residual);
+    await seller.getByText('Execution settings', { exact: true }).click();
+    await scene('seller');
+    const [previewResponse] = await Promise.all([
+      response(page, '/retail/route-preview', 'POST'), seller.getByRole('button', { name: 'Preview route' }).click(),
+    ]);
+    const preview = await previewResponse.json();
+    const result = page.getByRole('region', { name: 'Trade result' });
+    await expect(result.locator('.saving')).toHaveText(/\d/);
+    await scene('quote');
+    assert.equal(preview.status, 'Route Found', JSON.stringify({ status: preview.status, details: preview.details }));
+
+    const [sellerResponse] = await Promise.all([
+      response(page, '/orders', 'POST'), seller.getByRole('button', { name: 'Sign & execute' }).click(),
+    ]);
+    assert.equal(sellerResponse.ok(), true);
+    const sellerOrder = await sellerResponse.json();
+    await expect(result.getByText('Transaction hash', { exact: true })).toBeVisible({ timeout: 30000 });
+    await scene('confirmed');
+    await page.waitForTimeout(1700);
+
+    const execution = (await json('/executions')).find((row) =>
+      row.receipt?.participants.some((p) => p.orderId === sellerOrder.orderId));
+    assert.equal(execution?.status, 'FORK_CONFIRMED');
+    const comparison = (await json(`/executions/${execution.id}/comparison`)).comparison;
+    const receipt = await json(`/executions/${execution.id}/receipt`);
+    const canonical = await json(`/capture/transaction/${receipt.transactionHash}`);
+    assert.equal(canonical.status, 1);
+    assert.equal(canonical.chainId, 31337);
+    assert.equal(canonical.blockHash.toLowerCase(), receipt.blockHash.toLowerCase());
+    const roles = new Map([[buyerOrder.orderId, 'buyer'], [sellerOrder.orderId, 'seller']]);
+    const selected = candidate(comparison.selected, roles);
+    assert(selected.sides.length >= 2 && selected.sides.every((p) => Number(p.estimatedNetSavingsUSDT) > 0));
+    assert.equal(selected.kind, item.residual ? 'HYBRID_MATCH' : 'DIRECT_MATCH');
+    assert.equal(selected.dexWHSK, item.residual ? '400' : '0');
+    assert.equal(selected.legs.length, 1);
+    const resultReceipt = await json(`/retail/orders/${sellerOrder.orderId}/result`);
+    const resultRows = receipt.participants.map((p) => condition(p, roles));
+    const direct = selected.legs[0];
+    const fillRate = direct ? Number(direct.usdt) / Number(direct.whsk) : null;
+    const midpoint = (Number(item.sellerFloor) + Number(item.buyerCeiling)) / 2;
+    assert(fillRate >= Number(item.sellerFloor) && fillRate <= Number(item.buyerCeiling));
+    if (item.id === 'case3') {
+      assert(Math.abs(fillRate - midpoint) > 0.000001);
+      assert.equal(selected.sides.find((side) => side.role === 'buyer').estimatedNetSavingsUSDT, item.buyerSaving);
+    }
+    summary = {
+      ...item, sellerQuantity: '1000', markers,
+      preview: { total: preview.total, seller: preview.seller, buyer: preview.buyer, legs: preview.legs, routeCosts: preview.routeCosts },
+      round: { block: comparison.blockNumber, hash: comparison.blockHash, evidence: comparison.evidence },
+      dexBenchmark: candidate(comparison.candidates.find((r) => r.kind === 'DEX_ONLY'), roles),
+      alternatives: comparison.candidates.map((r) => candidate(r, roles)),
+      selected, priceUSDTperWHSK: fillRate, midpointUSDTperWHSK: midpoint,
+      receipt: { ...canonical, participants: resultRows, uiStatus: resultReceipt.status, uiLegs: resultReceipt.legs },
+    };
+  } finally {
+    try {
+      await recorder.finish();
+      if (summary) summary.video = `${item.id}.mp4`;
+    } catch (error) {
+      if (summary) summary.videoEncodingFailed = true;
+      console.error(`${item.id} mp4 encoder: ${error.message.split('\n')[0]}`);
+    }
+    await context.close();
+  }
+  return summary;
+}
+
+async function main() {
+  const status = await json('/agent/status');
+  assert.equal(status.mode, 'FORK');
+  assert.equal(status.mainnetBroadcastEnabled, false);
+  const manifest = await json('/integration/fork');
+  assert.equal(manifest.chainId, 31337);
+  const traders = {};
+  for (const role of ['seller', 'buyer']) {
+    const name = `HSK_CAPTURE_${role.toUpperCase()}_KEY`;
+    traders[role] = privateKeyToAccount(process.env[name]);
+    delete process.env[name];
+  }
+  const bin = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  const executablePath = await fs.access(bin).then(() => bin, () => undefined);
+  const browser = await chromium.launch({ executablePath, headless: true });
+  const evidence = { chainId: manifest.chainId, upstreamBlock: manifest.upstreamBlock, upstreamHash: manifest.anchor,
+    executionVenue: manifest.executionVenue, costEvidence: manifest.costEvidence, cases: [], failures: [] };
+  const save = () => fs.writeFile(path.join(out, 'evidence.json'), JSON.stringify(evidence, null, 2) + '\n');
+  try {
+    for (const item of cases) {
+      try {
+        const result = await capture(browser, traders, manifest, item);
+        evidence.cases.push(result);
+        console.log(`${item.id} ${result.selected.kind} ${result.receipt.transactionHash}`);
+      } catch (error) {
+        evidence.failures.push({ case: item.id, reason: error.message });
+        console.error(`${item.id} ${error.message}`);
+      }
+      await save();
+    }
+  } finally {
+    await browser.close();
+  }
+  if (evidence.failures.length) process.exitCode = 1;
+}
+
+main().catch((error) => { console.error(error.message); process.exitCode = 1; });

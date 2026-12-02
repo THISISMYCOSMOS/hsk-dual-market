@@ -1,0 +1,1 @@
+{"realModel":{"status":"BLOCKED","calls":0,"tokensMeasured":null,"latencyMeasuredMs":null,"reason":"No approved model configuration or API key"},"scriptedProvider":{"status":"PASS","roundTrips":3,"toolCalls":2},"mcp":{"transport":"stdio","sdk":"mcp 1.30.0","realCallsTested":2},"planApproval":"owner signature, revalidation, single consumption tested"}

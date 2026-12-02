@@ -1,0 +1,29 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["uvicorn","backend.app.api.main:create_app","--factory","--host","0.0.0.0","--port","8765","--no-access-log"]
+    environment:
+      HSK_NETWORK: MAINNET
+      HSK_ACTION_MODE: READ_ONLY
+      HSK_MAINNET_RPC: ${HSK_MAINNET_RPC:-https://mainnet.hsk.xyz}
+      HSK_ENGINE_DB: sqlite:////private-data/retail.db
+    volumes: ["retail_data:/private-data"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8765/health',timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      backend: {condition: service_healthy}
+    ports: ["127.0.0.1:${HSK_WEB_PORT:-5173}:5173"]
+volumes:
+  retail_data:

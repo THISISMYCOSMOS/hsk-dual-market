@@ -1,6 +1,6 @@
 """Relational schema v1, portable between PostgreSQL and SQLite."""
 
-from sqlalchemy import MetaData, Table, Column, Integer, String, Text, JSON, ForeignKey, UniqueConstraint
+from sqlalchemy import BigInteger, MetaData, Table, Column, Index, Integer, String, Text, JSON, ForeignKey, UniqueConstraint
 
 meta = MetaData()
 
@@ -125,4 +125,34 @@ private_preorders = Table(
     Column("expiry", Integer, nullable=False),
     Column("request", Text),
     Column("view", Text, nullable=False),
+)
+
+
+institutional_limit_orders = Table(
+    "institutional_limit_orders",
+    meta,
+    pk(),
+    Column("token_digest", String(64), nullable=False, unique=True),
+    Column("asset", String(4), nullable=False),
+    Column("currency", String(3), nullable=False),
+    Column("side", String(4), nullable=False),
+    Column("qty", Integer, nullable=False),
+    Column("remaining", Integer, nullable=False),
+    Column("price", BigInteger, nullable=False),
+    Column("created", BigInteger, nullable=False),
+    Column("expiry", BigInteger, nullable=False),
+    Column("cancelled_at", BigInteger),
+    Index("ix_institutional_limit_orders_book", "asset", "currency", "side", "price", "created"),
+)
+
+
+institutional_limit_fills = Table(
+    "institutional_limit_fills",
+    meta,
+    pk(),
+    Column("maker_id", Integer, ForeignKey("institutional_limit_orders.id"), nullable=False, index=True),
+    Column("taker_id", Integer, ForeignKey("institutional_limit_orders.id"), nullable=False, index=True),
+    Column("qty", Integer, nullable=False),
+    Column("price", BigInteger, nullable=False),
+    Column("timestamp", BigInteger, nullable=False),
 )

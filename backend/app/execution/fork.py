@@ -152,9 +152,9 @@ class ForkExecution:
                 with optional_trace("FORK_SIMULATION", primary_id):
                     digest = self.journal.submit_local(self.w3, plan, tx, self.signer)
             except ValueError as exc:
-                if str(exc) != "STALE_SNAPSHOT":
+                if str(exc) not in {"STALE_SNAPSHOT", "RETIRED_FALLBACK"}:
                     raise
-                self.release(store, conn, job, "STALE_SNAPSHOT", None)
+                self.release(store, conn, job, str(exc), None)
                 return True
             receipt = self.journal.lookup(self.w3, digest)
             if receipt is None:

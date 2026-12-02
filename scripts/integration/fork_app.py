@@ -12,9 +12,12 @@ from paths import ROOT,role
 
 def main():
     os.environ.setdefault("HSK_ORDER_LOG", str(ROOT/".runtime/auto-trade.jsonl"))
+    rpc_port = int(os.getenv("HSK_FORK_RPC_PORT", "8754"))
+    api_port = int(os.getenv("HSK_FORK_API_PORT", "8767"))
     b,c=role("B"),role("C")
     sys.path.insert(0,str(b))
     import uvicorn
+    from scripts.demo.institution import connection, create_demo_relay
     from eth_account import Account
     from web3 import Web3, IPCProvider
     from backend.tests.fork_settlement import MARKET, BLOCK, HASH, rpc, fund_token
@@ -23,7 +26,7 @@ def main():
     from backend.app.execution.journal import Journal
     from backend.app.quote_engine.market import MarketSnapshot
     from backend.app.economics.bounds import CostBreakdown
-    with tempfile.TemporaryDirectory(prefix="hsk-d-",dir="/tmp") as folder:
+    with tempfile.TemporaryDirectory(prefix="hsk-d-",dir="/tmp") as folder, connection(local=True) as venue_w3:
         temp=Path(folder)
         shutil.copytree(c/"contracts",temp/"contracts",ignore=shutil.ignore_patterns("out","cache","broadcast"))
         forge=shutil.which("forge") or str(Path.home()/".foundry/bin/forge")
@@ -31,7 +34,7 @@ def main():
         out=temp/"contracts/out"
         ipc=str(temp/"fork.ipc")
         anvil=shutil.which("anvil") or str(Path.home()/".foundry/bin/anvil")
-        node=subprocess.Popen([anvil,"--silent","--host","127.0.0.1","--port","8754","--ipc",ipc,
+        node=subprocess.Popen([anvil,"--silent","--host","127.0.0.1","--port",str(rpc_port),"--ipc",ipc,
                                "--mnemonic-random","12","--accounts","4","--chain-id","31337","--steps-tracing",
                                "--fork-url",os.getenv("HSK_FORK_RPC","https://mainnet.hsk.xyz"),
                                "--fork-block-number",str(BLOCK),"--fork-header","User-Agent: HSK-Smart-Execution/1"],
@@ -67,20 +70,28 @@ def main():
                     fn=quoter.functions.quoteExactInputSingle if sell else quoter.functions.quoteExactOutputSingle
                     return fn((src,dst,qty,3000,0)).call(block_identifier=head.number)[0]
                 return MarketSnapshot(w3.to_hex(head.hash),head.number,"FORK_SIMULATION",quote,
-                                      lambda *_:CostBreakdown(0,30,120,30,5,0,0,0,10))
+                                      lambda *_:CostBreakdown(0,30,120,30,5,0,0,0,10), paid_direct_cost=0)
             service=ForkExecution(w3,contract,operator,Journal(temp/"journal.db"),gas_limit=2_000_000,
                                   fee_cap_wei=w3.eth.gas_price*2,l1_upper_wei=10**16,budget_wei=10**20)
-            app=create_app("sqlite:///"+str(temp/"orders.db"),"FORK",market=market,fork_execution=service)
+            os.environ["HSK_DEMO_CONTRACT_OUT"] = str(out)
+            relay = create_demo_relay(venue_w3, temp/"venue", local=True)
+            print(f"Institutional venue · Local EVM · Execution authorization: {relay.code}", flush=True)
+            institutional_db = os.getenv("HSK_FORK_INSTITUTIONAL_DB")
+            app=create_app(
+                "sqlite:///" + str(temp/"orders.db"), "FORK", market=market,
+                fork_execution=service, institutional_relay=relay,
+                institutional_url="sqlite:///" + institutional_db if institutional_db else None,
+            )
             @app.get("/integration/fork")
             def manifest():
-                return dict(chainId=31337,anchor=HASH,contract=contract.address,operator=operator.address,
+                return dict(chainId=31337,rpcPort=rpc_port,anchor=HASH,contract=contract.address,operator=operator.address,
                             codeHash=w3.to_hex(w3.keccak(w3.eth.get_code(contract.address))),
                             wallets=[seller,buyer,second],costEvidence="SYNTHETIC")
             ui_port=str(int(os.getenv("HSK_FORK_UI_PORT","5189")))
             ui=subprocess.Popen(["npm","run","dev","--","--bypass-lock","--port",ui_port],cwd=ROOT/"frontend",start_new_session=True,
-                                env={**os.environ,"HSK_VITE_PORT":ui_port,"AGENT_B_API":"http://127.0.0.1:8767"})
-            print(f"Fork UI http://127.0.0.1:{ui_port} · wallet RPC http://127.0.0.1:8754 · disposable fixture orders",flush=True)
-            uvicorn.run(app,host="127.0.0.1",port=8767,log_level="warning")
+                                env={**os.environ,"HSK_VITE_PORT":ui_port,"AGENT_B_API":f"http://127.0.0.1:{api_port}"})
+            print(f"Workspace http://127.0.0.1:{ui_port} · wallet RPC http://127.0.0.1:{rpc_port}", flush=True)
+            uvicorn.run(app,host="127.0.0.1",port=api_port,log_level="warning")
         finally:
             if ui and ui.poll() is None:
                 os.killpg(ui.pid,signal.SIGTERM)

@@ -3,20 +3,18 @@ PYTHON ?= python3
 setup:
 	$(PYTHON) scripts/integration/setup.py
 	cd frontend && npm ci --no-audit --no-fund
-	$(PYTHON) scripts/integration/replay.py
 	cd frontend && npm run build
 dev:
 	$(PYTHON) scripts/integration/dev.py
 test:
 	cd frontend && npm run build && npm test
-	$(PYTHON) scripts/integration/contract_test.py
 	$(PYTHON) scripts/integration/role_tests.py
 test-fork:
 	$(PYTHON) scripts/integration/fork.py
 	$(PYTHON) scripts/integration/settlement_fork.py
 	$(PYTHON) scripts/integration/role_tests.py --fork
 demo-local:
-	$(PYTHON) scripts/demo/local.py
+	.runtime/venv/bin/python -m scripts.demo.local
 backtest:
 	$(PYTHON) scripts/integration/replay.py
 export-report:
@@ -24,15 +22,13 @@ export-report:
 
 .PHONY: dev-fork market-report
 dev-fork:
-	.runtime/venv/bin/python scripts/integration/fork_app.py
+	umask 077 && HSK_FORK_INSTITUTIONAL_DB="$${HSK_FORK_INSTITUTIONAL_DB:-$(CURDIR)/.runtime/institutional-orders.db}" .runtime/venv/bin/python -m scripts.demo.full_stack
 market-report:
 	$(PYTHON) scripts/integration/market_report.py
 
-.PHONY: interfaces record-demo
+.PHONY: interfaces
 interfaces:
 	.runtime/venv/bin/python scripts/integration/interfaces.py
-record-demo:
-	node scripts/demo/record.cjs
 
 .PHONY: package
 package:
@@ -44,20 +40,10 @@ institution-local institution-testnet:
 	$(FORGE) build --offline --root contracts --quiet
 	.runtime/venv/bin/python scripts/demo/institution.py --side $(or $(SIDE),Sell) $(if $(filter institution-local,$@),--local)
 
-.PHONY: record-dual test-authorized-fork disclosure
-record-dual:
-	node scripts/demo/record.cjs --dual
+.PHONY: test-authorized-fork
 test-authorized-fork:
 	$(FORGE) build --offline --root contracts --quiet
 	.runtime/venv/bin/python -m backend.tests.authorized_fork
-disclosure:
-	.runtime/venv/bin/python scripts/demo/compare_institution.py
-
-.PHONY: dev-institution-local dev-institution-testnet
-dev-institution-local dev-institution-testnet:
-	cd frontend && npm run build
-	$(FORGE) build --offline --root contracts --quiet
-	.runtime/venv/bin/python scripts/demo/institution.py --serve --side $(or $(SIDE),Sell) $(if $(filter dev-institution-local,$@),--local)
 
 .PHONY: test-institution-ui
 test-institution-ui:
@@ -71,3 +57,13 @@ trace:
 deploy-check:
 	$(FORGE) build --offline --root contracts --quiet
 	.runtime/venv/bin/python -m scripts.demo.deployment_check
+
+.PHONY: demo-private-goal test-deployment
+demo-private-goal:
+	.runtime/venv/bin/python -m scripts.demo.private_goal
+test-deployment:
+	$(PYTHON) scripts/integration/deployment_smoke.py
+
+.PHONY: demo-all
+demo-all:
+	.runtime/venv/bin/python -m scripts.demo.full_stack

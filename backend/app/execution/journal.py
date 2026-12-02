@@ -33,6 +33,8 @@ class Journal:
             row = conn.execute("SELECT txhash FROM submissions WHERE plan=?", (id_,)).fetchone()
             if row:
                 return row[0]
+            if plan.arguments[-1]:
+                raise ValueError("RETIRED_FALLBACK")
             if w3.to_hex(w3.eth.get_block("latest").hash) != plan.block_hash:
                 raise ValueError("STALE_SNAPSHOT")
             nonce = w3.eth.get_transaction_count(signer.address, "pending")
