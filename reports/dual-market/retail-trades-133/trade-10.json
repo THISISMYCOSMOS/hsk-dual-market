@@ -1,0 +1,81 @@
+{
+  "evidence": "TESTNET_133",
+  "chainId": 133,
+  "contract": "0xC475AeFe40ce3555135B14F1ff8f2a72D281a695",
+  "operator": "0x82E842F3e91C8d8A29A31fCdd452Dd52733f1Ea4",
+  "seller": "0xe40097B59436E77C1b1D9F955aBa8dEb0C7E3985",
+  "buyer": "0x09EF4cA0ce17924e7d274f1A4F5a5d374C90256D",
+  "setupTxs": [
+    {
+      "tx": "0x3b9890092d47397c32c8b63f90ab537e28027d8f8b8fd99306bc0f0279f4a8b1",
+      "status": 1,
+      "block": 36528690
+    },
+    {
+      "tx": "0x427e145c0aca40ac55c48a9ae340abe309b166105f5d620101d195b2f40b3e35",
+      "status": 1,
+      "block": 36528694
+    },
+    {
+      "tx": "0x9cb518e93cc51bccadfb2608593a8e1ee6d050ca6ee1546629715317068067d0",
+      "status": 1,
+      "block": 36528697
+    }
+  ],
+  "settlementTx": "0x2a7221a5016da3d9f25ad373ece613ff9a385b4a3aca3bd8d453bbbf2e806b06",
+  "receiptStatus": 1,
+  "block": 36528725,
+  "gasUsed": 738668,
+  "operatorDebitWei": "1478838434107008",
+  "route": "DIRECT_MATCH",
+  "estimate": 851182,
+  "report": {
+    "status": "Confirmed",
+    "txHash": "0x2a7221a5016da3d9f25ad373ece613ff9a385b4a3aca3bd8d453bbbf2e806b06",
+    "block": 36528725,
+    "receiptStatus": 1,
+    "gasUsed": 738668,
+    "l2GasWei": "1478813336000000",
+    "fills": {
+      "0x6c180020a6768482b4ddd81190f8875ca2aa2f3849e53558e9d16ca028b430e9": {
+        "spent": "12000000000000000",
+        "received": "928",
+        "feeUSDT": "35",
+        "cumulativeWHSK": "12000000000000000",
+        "benchmarkUSDT": "906"
+      },
+      "0x30b2f4bfd7e40c27b01796575b0d694235836fde015443a02e953945cff056a5": {
+        "spent": "998",
+        "received": "12000000000000000",
+        "feeUSDT": "35",
+        "cumulativeWHSK": "12000000000000000",
+        "benchmarkUSDT": "1021"
+      }
+    },
+    "realizedSavings": null,
+    "tokenOrder": [
+      "WHSK",
+      "USDT"
+    ],
+    "blockBalancesBefore": [
+      [
+        24000000000000000,
+        997728
+      ],
+      [
+        0,
+        1001581
+      ]
+    ],
+    "blockBalancesAfter": [
+      [
+        12000000000000000,
+        998656
+      ],
+      [
+        12000000000000000,
+        1000583
+      ]
+    ]
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "evidence": "TESTNET_133",
+  "chainId": 133,
+  "contract": "0xC475AeFe40ce3555135B14F1ff8f2a72D281a695",
+  "operator": "0x82E842F3e91C8d8A29A31fCdd452Dd52733f1Ea4",
+  "seller": "0x09EF4cA0ce17924e7d274f1A4F5a5d374C90256D",
+  "buyer": "0xe40097B59436E77C1b1D9F955aBa8dEb0C7E3985",
+  "setupTxs": [
+    {
+      "tx": "0x1bb892cb44fcd4dfe89f7401df3a8b7cdcb98add87766469bb3438de4a6f9f62",
+      "status": 1,
+      "block": 36528186
+    },
+    {
+      "tx": "0xfcd3d533befca1254c03341e85aaea2a5bbd12b2902ae46abed4be7b08949f47",
+      "status": 1,
+      "block": 36528189
+    },
+    {
+      "tx": "0x10b3bc1093524933ce8f92696b71e2e9f0f5176a23f7a46331b44374afb79ab4",
+      "status": 1,
+      "block": 36528192
+    }
+  ],
+  "settlementTx": "0x54bb6316728552ba7b1ac9b93a68e828913ff060321e6054ba2485563b48ffa5",
+  "receiptStatus": 1,
+  "block": 36528217,
+  "gasUsed": 716751,
+  "operatorDebitWei": "1435001638049740",
+  "route": "DIRECT_MATCH",
+  "estimate": 833511,
+  "report": {
+    "status": "Confirmed",
+    "txHash": "0x54bb6316728552ba7b1ac9b93a68e828913ff060321e6054ba2485563b48ffa5",
+    "block": 36528217,
+    "receiptStatus": 1,
+    "gasUsed": 716751,
+    "l2GasWei": "1434935502000000",
+    "fills": {
+      "0x4b7157755ad098099b81c2423662a92106496eb9501d6f1be69a1923f4e7fb99": {
+        "spent": "12000000000000000",
+        "received": "929",
+        "feeUSDT": "34",
+        "cumulativeWHSK": "12000000000000000",
+        "benchmarkUSDT": "906"
+      },
+      "0xe2760c4eac37d067615b811eead092c796ae5f3f06b4896257e8b2c98a2fff8c": {
+        "spent": "997",
+        "received": "12000000000000000",
+        "feeUSDT": "34",
+        "cumulativeWHSK": "12000000000000000",
+        "benchmarkUSDT": "1021"
+      }
+    },
+    "realizedSavings": null,
+    "tokenOrder": [
+      "WHSK",
+      "USDT"
+    ],
+    "blockBalancesBefore": [
+      [
+        12000000000000000,
+        928
+      ],
+      [
+        12000000000000000,
+        999001
+      ]
+    ],
+    "blockBalancesAfter": [
+      [
+        0,
+        1857
+      ],
+      [
+        24000000000000000,
+        998004
+      ]
+    ]
+  }
+}

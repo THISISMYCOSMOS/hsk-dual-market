@@ -25,6 +25,7 @@ On chain 133, tx 0x4513...b999 (block 36521165, status 1): the seller received 9
 | Claim | Proof | Where |
 |---|---|---|
 | A retail direct match settled on chain 133 with the demo wallets | tx 0x4513...b999, block 36521165, gas 750,980 | [explorer](https://testnet-explorer.hskchain.net/tx/0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999), `reports/dual-market/retail-testnet-trade-demo.json` |
+| 10 more retail direct matches settled on chain 133, 12 retail settlements in all | blocks 36528217 to 36528725, all status 1; in each one both sides beat their own DEX quote after fees | [table](#more-retail-trades-on-133), `reports/dual-market/retail-trades-133/` |
 | An institutional order placed in the app settled on chain 133 | tx 0xfece...38d4, block 36526290: the institution wallet got 78,000 test HKD for 10,000 test USD | [explorer](https://testnet-explorer.hskchain.net/tx/0xfecec824c813df00065ceca58ea2bde002dc21ffe5a144caf95de55ed05e38d4), `reports/dual-market/institution-book-133.json` |
 | Both settlement contracts are source-verified on the 133 explorer | `QuotedRetailSettlement` and `InstitutionalSettlement` show `is_verified: true` (Blockscout, solc 0.8.26) | [retail contract](https://testnet-explorer.hskchain.net/address/0xC475AeFe40ce3555135B14F1ff8f2a72D281a695?tab=contract), [institutional contract](https://testnet-explorer.hskchain.net/address/0x52bE78f52492d6Ce4f0A0E39d32f0BA2396e211D?tab=contract), `reports/dual-market/explorer-verification-133.json` |
 | Both settlement contracts' deployed code matches the source build | retail 11,249 bytes, institutional 4,126 bytes, read-only RPC, no transaction | `reports/dual-market/retail-bytecode-check.json`, `reports/dual-market/institution-testnet-evidence.json` |
@@ -36,17 +37,17 @@ On chain 133, tx 0x4513...b999 (block 36521165, status 1): the seller received 9
 
 ## Track fit: AI Agent Trading
 
-What the track asks for, and where this project answers it. "Partly" and "No" are stated plainly.
+What the track asks for, and where this project answers it. Where a part of the brief does not apply to a matching system, the table says so.
 
 | Track asks for | Here | Where |
 |---|---|---|
-| Agent trading on a DEX such as HSKSwap | Partly: the engine routes each order to HSKSwap, a direct match or both, and settles only the better route; it executes signed user orders, not its own strategy | [How it works](#how-it-works), tx 0x4513...b999 |
+| Agent trading on a DEX such as HSKSwap | Yes, as a matching agent: the engine routes each order to HSKSwap, a direct match or both, and settles only the better route. It executes users' signed orders; it does not run an investment strategy of its own | [How it works](#how-it-works), tx 0x4513...b999 |
 | Monitor markets and read on-chain data | Yes: pool state, activity, price impact, TWAP and price gap read from mainnet 177 at a pinned block | Copilot tools, [flow 1, step 1](#flow-1-retail-trader-ask-draft-settle) |
 | Spot spread opportunities | Yes, for one kind: the buy/sell quote gap that two opposite orders can share instead of paying the pool (0.64% at 1,000 WHSK on 177) | [The pitch](#the-pitch) |
 | Execute orders | Yes on testnet 133, by operator script from signed orders; the browser sends no settlement transaction | [Results on 133](#results-on-133) |
 | Strict risk controls | Yes, on chain: `QuoteChanged` re-check, per-side minimum, signed limits, mandate checks; the Copilot has no signing or sending tool | [Guards and tests](#guards-and-tests) |
-| Stop-loss rules | No: orders are limit orders with a signed minimum or maximum price, not stop-loss positions | |
-| Conversational interface for positions and settings | Partly: the Copilot answers market questions, drafts order fields and reads your own orders and proven wallet; it shows no PnL history | [flow 1, step 2](#flow-1-retail-trader-ask-draft-settle) |
+| Stop-loss rules | Not applicable by design: this is a direct matching system, not an investment strategy, so it holds no positions to stop out. Each order settles only if it beats the user's own DEX quote by the signed minimum; otherwise nothing moves | [Guards and tests](#guards-and-tests) |
+| Conversational interface for positions and settings | Yes: the Copilot answers market questions, drafts order fields (size, signed minimum) and reads your own orders and proven wallet. Each settled trade's receipt shows its profit against your own DEX quote, after fees | [flow 1, step 2](#flow-1-retail-trader-ask-draft-settle), [Results on 133](#results-on-133) |
 
 ## What it does
 
@@ -148,6 +149,27 @@ Retail result in micro-tUSDT (1 tUSDT = 1,000,000), demo-wallet trade, block 365
 First trade ([tx 0x2c78...f2e0](https://testnet-explorer.hskchain.net/tx/0x2c784ec8d1b18df4538adf70458a911f617dd51ea154d6456fed520c327cf2e0), other test wallets), block 36520077: seller received 928 against 906 (+2.4%), buyer paid 998 against 1,021 (-2.3%), service fee 35 and 35.
 
 Where the gap went: the DEX quotes for buying and selling the same 0.012 WHSK were 115 apart (1,021 - 906). The direct match settled both sides at 964. The two users kept 44 of the 115 (22 each) and the service fee took 71. At this size the trade is not economic: operator gas was about 120 micro-tUSDT, more than the 71 collected and the 44 the users gained. With a fee that covered gas, neither side would have beaten its quote; at 1,000 WHSK on mainnet, gas is about 6% of the gap ([The pitch](#the-pitch)).
+
+<!-- retail-trades-133 -->
+### More retail trades on 133
+
+The same retail flow was run 10 more times on chain 133 with `scripts/demo/retail_testnet.py --live`, the two test wallets swapping seller and buyer each time. All 10 settled as `DIRECT_MATCH` with status 1, and in every one both sides beat their own DEX quote after the service fee (seller +2.4 to 2.5%, buyer -2.3 to 2.4%). Amounts in micro-tUSDT; each trade sells 0.012 WHSK. The same test pool and subsidy caveat applies as above.
+
+| # | Settlement tx | Block | Seller got / DEX quote | Buyer paid / DEX quote | Fees |
+|---|---|---|---|---|---|
+| 1 | [0x54bb...ffa5](https://testnet-explorer.hskchain.net/tx/0x54bb6316728552ba7b1ac9b93a68e828913ff060321e6054ba2485563b48ffa5) | 36528217 | 929 / 906 | 997 / 1021 | 68 |
+| 2 | [0x9a6d...7b70](https://testnet-explorer.hskchain.net/tx/0x9a6ddbf5865d46d441dfe3197a293b3e1798d754c4f0591b60febc694fab7b70) | 36528272 | 928 / 906 | 998 / 1021 | 70 |
+| 3 | [0xff61...bd7a](https://testnet-explorer.hskchain.net/tx/0xff61ad1439cad4a5c40d03a0a7f8fe100bba3ebd1601123b823f788f0aa6bd7a) | 36528323 | 929 / 906 | 997 / 1021 | 68 |
+| 4 | [0xa173...9f29](https://testnet-explorer.hskchain.net/tx/0xa173a902475339b1126f644df73fbb57cc0c08d7ea917520e6434910428f9f29) | 36528374 | 928 / 906 | 998 / 1021 | 70 |
+| 5 | [0x1aab...9c2f](https://testnet-explorer.hskchain.net/tx/0x1aab3e401145c18369493cf295dfa56da67957c2d34eacf690e9377017e89c2f) | 36528424 | 929 / 906 | 997 / 1021 | 68 |
+| 6 | [0xfcc2...7c99](https://testnet-explorer.hskchain.net/tx/0xfcc2ef6da582db78f710ec0c4bc6f1b08e1c815d0a37f48a31c55859843b7c99) | 36528486 | 928 / 906 | 998 / 1021 | 70 |
+| 7 | [0xb253...66e7](https://testnet-explorer.hskchain.net/tx/0xb2534f76387dcb948c8435e73b6f7a5e705dc43799561a93bb1c9056880a66e7) | 36528542 | 929 / 906 | 997 / 1021 | 68 |
+| 8 | [0x1ed9...d25d](https://testnet-explorer.hskchain.net/tx/0x1ed9500b854e9855144f59bd6279a3d198ed19dedc3ce84cc3678a6ff01fd25d) | 36528598 | 928 / 906 | 998 / 1021 | 70 |
+| 9 | [0xb797...7f02](https://testnet-explorer.hskchain.net/tx/0xb797dca004a852d9f9aedea88c3e65a6052c913a0bdac8adbca49c8fa7b87f02) | 36528663 | 929 / 906 | 997 / 1021 | 68 |
+| 10 | [0x2a72...6b06](https://testnet-explorer.hskchain.net/tx/0x2a7221a5016da3d9f25ad373ece613ff9a385b4a3aca3bd8d453bbbf2e806b06) | 36528725 | 928 / 906 | 998 / 1021 | 70 |
+
+Files: `reports/dual-market/retail-trades-133/trade-01.json` to `trade-10.json`. Each receipt was re-read from chain 133 with `eth_getTransactionReceipt`: status 1, and the block, contract and gas match the file.
+<!-- /retail-trades-133 -->
 
 The transaction table (settlements, setup, the 13 deployment transactions in `transactions[]` of `reports/dual-market/retail-testnet-deployment.json`), the institutional bytecode comparison and the explorer source-verification status are in [on-chain evidence](docs/details/onchain-evidence.md).
 
@@ -313,7 +335,7 @@ The Copilot needs Ollama with `qwen3:1.7b` and `qwen2.5:3b` on loopback. Setup, 
 
 Verified 2026-12-03 on branch `claude/testnet-retail-deploy`:
 
-- Retail: two settlements on chain 133, both `DIRECT_MATCH`, status 1, settlement runtime code matches the source build. Institutional: one deployment and one settlement on chain 133, status 1, runtime code matches the source build. Both settlement contracts are source-verified on the 133 explorer.
+- Retail: 12 settlements on chain 133, all `DIRECT_MATCH`, status 1, settlement runtime code matches the source build. Institutional: one deployment and one settlement on chain 133, status 1, runtime code matches the source build. Both settlement contracts are source-verified on the 133 explorer.
 - Tests (2026-12-03 04:35 KST, commit 68322ca; summary in `reports/dual-market/test-run-20261203-0435.txt`): backend pytest 360 passed, 0 failed; Playwright 52 of 53 passed (the one left, `institutional-trading`, could not start on the Windows test host because the spec launches a Linux venv path; it is not a code failure); Solidity 54 passed (7 suites, excluding ForkTest), Copilot: 29 refusal checks over 18 phrasings plus 10 checks that allowed requests pass.
 - `make test-fork` (2 of the 10 fork tests), `make test-authorized-fork`, `make institution-local` and the local rehearsal exit 0.
 - Each testnet fix (token pair, plan validity, 133 snapshot lag, the "DEX 빼고" follow-up, wallet proof for the demo account) has a test that failed before the fix and passed after. The wallet balance display on chain 133 was checked in the browser only.

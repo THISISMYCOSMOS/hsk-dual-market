@@ -355,8 +355,30 @@ def test_frontend_institution_evidence_matches():
 def test_all_explorer_links_point_at_recorded_txs():
     hashes = set(re.findall(r"testnet-explorer\.hskchain\.net/tx/(0x[0-9a-fA-F]{64})", README))
     book = load("institution-book-133.json")["settlement"]["txHash"]
-    recorded = {DEMO["settlementTx"], FIRST["settlementTx"], INSTITUTION["settlement"]["transactionHash"], book}
-    assert hashes <= recorded and {DEMO["settlementTx"], book} <= hashes
+    trades = {t["settlementTx"] for t in TRADES}
+    recorded = {DEMO["settlementTx"], FIRST["settlementTx"], INSTITUTION["settlement"]["transactionHash"], book} | trades
+    assert hashes <= recorded and {DEMO["settlementTx"], book} | trades <= hashes
+
+
+TRADES = [json.loads(f.read_text(encoding="utf-8"))
+          for f in sorted((ROOT / "reports/dual-market/retail-trades-133").glob("trade-*.json"))]
+
+
+def test_more_retail_trades_table_matches_the_trade_files():
+    n = len(TRADES)
+    has(f"| {n} more retail direct matches settled on chain 133, {n + 2} retail settlements in all |")
+    has(f"The same retail flow was run {n} more times on chain 133")
+    has(f"- Retail: {n + 2} settlements on chain 133, all `DIRECT_MATCH`")
+    for i, t in enumerate(TRADES, 1):
+        fills = list(t["report"]["fills"].values())
+        seller = next(f for f in fills if f["spent"] == f["cumulativeWHSK"])
+        buyer = next(f for f in fills if f["received"] == f["cumulativeWHSK"])
+        assert t["receiptStatus"] == 1 and t["route"] == "DIRECT_MATCH" and t["chainId"] == 133
+        tx = t["settlementTx"]
+        fee = int(seller["feeUSDT"]) + int(buyer["feeUSDT"])
+        has(f"| {i} | [{tx[:6]}...{tx[-4:]}](https://testnet-explorer.hskchain.net/tx/{tx}) | {t['block']} | "
+            f"{seller['received']} / {seller['benchmarkUSDT']} | {buyer['spent']} / {buyer['benchmarkUSDT']} | {fee} |")
+        assert int(seller["received"]) > int(seller["benchmarkUSDT"]) and int(buyer["spent"]) < int(buyer["benchmarkUSDT"])
 
 
 def test_institution_book_settlement_numbers():
