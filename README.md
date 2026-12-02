@@ -6,7 +6,7 @@ Two traders with opposite orders on WHSK/USDT swap with each other when that bea
 
 ![The Retail testnet settlement receipt panel for tx 0x4513...b999 on chain 133: seller and buyer rows, each fill next to its DEX-only benchmark, and the explorer link](docs/media/01-receipt-133.png)
 
-[Demo video (104 s)](https://github.com/THISISMYCOSMOS/hsk-dual-market/blob/main/reports/optimarket-demo-133/OptiMarket-Demo-133.mp4) | [Demo-wallet trade on chain 133](https://testnet-explorer.hskchain.net/tx/0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999) | [Institutional order from the app, settled on chain 133](https://testnet-explorer.hskchain.net/tx/0xfecec824c813df00065ceca58ea2bde002dc21ffe5a144caf95de55ed05e38d4)
+[Demo video (104 s)](https://github.com/THISISMYCOSMOS/hsk-optimal-market/blob/main/reports/optimarket-demo-133/OptiMarket-Demo-133.mp4) | [Demo-wallet trade on chain 133](https://testnet-explorer.hskchain.net/tx/0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999) | [Institutional order from the app, settled on chain 133](https://testnet-explorer.hskchain.net/tx/0xfecec824c813df00065ceca58ea2bde002dc21ffe5a144caf95de55ed05e38d4)
 
 Hackathon prototype on a tiny test pool: the figures prove a mechanism, not a saving. Read [Limitations](#limitations) before you judge them.
 
@@ -289,7 +289,7 @@ No, by design. The two markets share the copilot and the fee and price-bound rul
 Needs Python 3.12, Node.js 22, Foundry and solc 0.8.26. Commands assume macOS, Linux or WSL.
 
 ```sh
-git clone https://github.com/THISISMYCOSMOS/hsk-dual-market.git && cd hsk-dual-market
+git clone https://github.com/THISISMYCOSMOS/hsk-optimal-market.git && cd hsk-dual-market
 make setup                                  # venv, npm ci, frontend build
 LLM_PROVIDER=ollama make dev-fork           # backend + web app on a local mainnet fork (needs the local model, see below)
 # open http://127.0.0.1:5189/               # local trade screen
@@ -332,4 +332,4 @@ Verified 2026-12-03 on branch `claude/testnet-retail-deploy`:
 - License: MIT ([LICENSE](LICENSE))
 - Event and track: HSK Chain Horizon Hackathon · Seoul (DoraHacks), AI Agent Trading track
 - Recorded from commit: TODO
-- Repository: https://github.com/THISISMYCOSMOS/hsk-dual-market
+- Repository: https://github.com/THISISMYCOSMOS/hsk-optimal-market
