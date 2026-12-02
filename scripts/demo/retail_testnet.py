@@ -68,11 +68,13 @@ def local_fork(tmp):
 
 
 def keystore(name):
-    data = json.loads((WALLETS / f"{name}.json").read_text())
-    return Account.from_key(Account.decrypt(data, (WALLETS / f"{name}.password").read_text().strip()))
+    # "trader" reads the test group; "demo/trader" reads a sibling group next to it.
+    folder = WALLETS.parent if "/" in name else WALLETS
+    data = json.loads((folder / f"{name}.json").read_text())
+    return Account.from_key(Account.decrypt(data, (folder / f"{name}.password").read_text().strip()))
 
 
-def run(w3, live):
+def run(w3, live, seller_name="trader", buyer_name="trader-2"):
     cfg = networks()["133"]
     contract = w3.eth.contract(
         address=Web3.to_checksum_address(cfg["retailSettlement"]),
@@ -84,7 +86,7 @@ def run(w3, live):
     sent = []
 
     if live:
-        seller, buyer, signer = keystore("trader"), keystore("trader-2"), keystore("deployer")
+        seller, buyer, signer = keystore(seller_name), keystore(buyer_name), keystore("deployer")
         if signer.address != operator:
             raise ValueError("OPERATOR_KEY_MISMATCH")
 
@@ -106,6 +108,9 @@ def run(w3, live):
             sent.append(dict(tx=w3.to_hex(digest), status=receipt.status, block=receipt.blockNumber))
             if receipt.status != 1:
                 raise RuntimeError("TX_FAILED " + w3.to_hex(digest))
+        # tUSDT is test-only and minter-only; the operator (its minter) gives a new buyer 1 tUSDT.
+        if tokens[1].functions.balanceOf(buyer.address).call() < BUY_MAX + 2 * FEE_CAP:
+            send(signer, tokens[1].functions.mint(buyer.address, 10**6))
     else:
         seller, buyer = Account.create(), Account.create()
         for who in (seller, buyer, operator):
@@ -177,9 +182,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="broadcast on testnet 133 (needs approval)")
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--seller", default="trader", help='keystore name, e.g. "demo/trader" (live only)')
+    parser.add_argument("--buyer", default="trader-2", help='keystore name, e.g. "demo/trader-2" (live only)')
     args = parser.parse_args()
     if args.live:
-        result = run(Web3(Web3.HTTPProvider(RPC, request_kwargs={"timeout": 30})), live=True)
+        result = run(Web3(Web3.HTTPProvider(RPC, request_kwargs={"timeout": 30})), live=True,
+                     seller_name=args.seller, buyer_name=args.buyer)
     else:
         with tempfile.TemporaryDirectory() as tmp, local_fork(tmp) as w3:
             result = run(w3, live=False)

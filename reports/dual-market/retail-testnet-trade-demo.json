@@ -1,0 +1,86 @@
+{
+  "evidence": "TESTNET_133",
+  "chainId": 133,
+  "contract": "0xC475AeFe40ce3555135B14F1ff8f2a72D281a695",
+  "operator": "0x82E842F3e91C8d8A29A31fCdd452Dd52733f1Ea4",
+  "seller": "0x09EF4cA0ce17924e7d274f1A4F5a5d374C90256D",
+  "buyer": "0xe40097B59436E77C1b1D9F955aBa8dEb0C7E3985",
+  "setupTxs": [
+    {
+      "tx": "0x5a36e2a787e5996685fde50f7c927e35dca1750b1f38308f253ae32eda1f0c96",
+      "status": 1,
+      "block": 36521124
+    },
+    {
+      "tx": "0x876dbc8e353159d6aaff1db544ddc77b3d4b88a0e591382d27e742c12ef0d9b4",
+      "status": 1,
+      "block": 36521127
+    },
+    {
+      "tx": "0xec9b822784766fa6d478273916fcc4197317cb8bfa3ab383e9acd1f1bb0427da",
+      "status": 1,
+      "block": 36521130
+    },
+    {
+      "tx": "0xd37b312151ae0e2700688bd3f766e2b0b1140d49bab3e36e4a1dc8058194991b",
+      "status": 1,
+      "block": 36521133
+    }
+  ],
+  "settlementTx": "0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999",
+  "receiptStatus": 1,
+  "block": 36521165,
+  "gasUsed": 750980,
+  "operatorDebitWei": "1503512932881415",
+  "route": "DIRECT_MATCH",
+  "estimate": 868249,
+  "report": {
+    "status": "Confirmed",
+    "txHash": "0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999",
+    "block": 36521165,
+    "receiptStatus": 1,
+    "gasUsed": 750980,
+    "l2GasWei": "1503461960000000",
+    "fills": {
+      "0x9a0cd7527cc83d527e7780bd2237642f69ffccdbce7a90a99f4e41e5bf411e76": {
+        "spent": "12000000000000000",
+        "received": "928",
+        "feeUSDT": "36",
+        "cumulativeWHSK": "12000000000000000",
+        "benchmarkUSDT": "906"
+      },
+      "0xd3415e5857596264fc25140e93ff9bd0d459bc8ffe493bea20fc3139e7ed49c6": {
+        "spent": "999",
+        "received": "12000000000000000",
+        "feeUSDT": "35",
+        "cumulativeWHSK": "12000000000000000",
+        "benchmarkUSDT": "1021"
+      }
+    },
+    "realizedSavings": null,
+    "tokenOrder": [
+      "WHSK",
+      "USDT"
+    ],
+    "blockBalancesBefore": [
+      [
+        12000000000000000,
+        0
+      ],
+      [
+        0,
+        1000000
+      ]
+    ],
+    "blockBalancesAfter": [
+      [
+        0,
+        928
+      ],
+      [
+        12000000000000000,
+        999001
+      ]
+    ]
+  }
+}
