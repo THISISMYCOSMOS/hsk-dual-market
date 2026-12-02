@@ -131,7 +131,13 @@ async function main() {
         await page.screenshot({ path: background });
         await renderSegment(out, background, shot, manifestDir);
         clips.push(`file part-${index}.mp4`);
-        subtitles.push(`${index}\n${srtTime(now)} --> ${srtTime(now + shot.duration)}\n${shot.caption ?? scene.caption}\n`);
+        const caption = shot.caption ?? scene.caption ?? "";
+        const previous = subtitles.at(-1);
+        if (previous && previous.caption === caption) {
+          previous.end = now + shot.duration;
+        } else {
+          subtitles.push({ start: now, end: now + shot.duration, caption });
+        }
         now += shot.duration;
       }
     }
@@ -142,7 +148,10 @@ async function main() {
     const target = path.join(output, filename);
     await execFile("ffmpeg", ["-nostdin", "-v", "error", "-y", "-f", "concat", "-safe", "1", "-i", input,
       "-c", "copy", "-movflags", "+faststart", target]);
-    await fs.writeFile(path.join(output, "English.srt"), subtitles.join("\n"));
+    const srt = subtitles.map(({ start, end, caption }, index) =>
+      (index + 1) + "\n" + srtTime(start) + " --> " + srtTime(end) + "\n" + caption + "\n"
+    ).join("\n");
+    await fs.writeFile(path.join(output, "English.srt"), srt);
     const { stdout } = await execFile("ffprobe", ["-v", "error", "-print_format", "json", "-show_entries",
       "stream=codec_name,width,height,r_frame_rate:format=duration,size", target]);
     const encoded = JSON.parse(stdout);

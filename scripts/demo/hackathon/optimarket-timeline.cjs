@@ -27,8 +27,9 @@ assert.equal(institution.unauthorizedRead, "404");
 assert.equal(mcp.result.covered, true);
 assert(chat.overview.modelTools?.includes("get_pool_state") || chat.overview.modelTools?.includes("get_pool_activity"));
 assert(chat.quote.modelTools?.includes("get_price_impact"));
-assert.equal(chat.overview.conversationId, chat.quote.conversationId);
-assert.equal(chat.quote.conversationId, chat.draft.conversationId);
+assert.match(chat.overview.conversationFingerprint, /^[0-9a-f]+$/);
+assert.equal(chat.overview.conversationFingerprint, chat.quote.conversationFingerprint);
+assert.equal(chat.quote.conversationFingerprint, chat.draft.conversationFingerprint);
 assert.equal(chat.orderForm.orderRegistrationRequests, 0);
 assert.equal(chat.orderForm.after.quantity.replaceAll(",", ""), "1000");
 assert.equal(chat.orderForm.after.minimumPrice, "0.08");
@@ -41,6 +42,9 @@ const retailTag = "RETAIL  /  ANVIL FORK 31337";
 const instTag = "INSTITUTIONAL  /  SYNTHETIC PRIVATE ORDERS  /  MOCK LEDGER";
 const mainnet = "LIVE READS  /  HASHKEY CHAIN MAINNET 177";
 const tradeCrop = [1048, 810, 12, 28];
+const ticketCrop = [562, 574, 35, 166];
+const settingsCrop = [562, 460, 35, 422];
+const draftCrop = [374, 460, 1028, 238];
 const instCrop = [1112, 670, 14, 218];
 const withPath = (group, file, duration, caption, extra = {}) => {
   const path = join(group, file);
@@ -97,6 +101,13 @@ const quoteProof = [
   ["Impact excluding pool fee", pick(quote, /impact excl/i)],
   ["Estimated L2 gas", pick(quote, /estimated L2 gas/i)],
 ];
+const choices = chat.draft.markers;
+assert(choices.chooseStart < choices.chooseQuantity && choices.chooseQuantity < choices.choosePrice &&
+  choices.choosePrice < choices.confirmClick && choices.confirmClick < choices.applied, "Missing ordered draft actions");
+const draftStart = choices.chooseStart - 0.2;
+const draftDuration = Math.ceil((choices.applied - draftStart + 0.55) * 10) / 10;
+const draftResultDuration = Number((10 - draftDuration).toFixed(1));
+assert(draftResultDuration >= 2, "Draft selection must leave time to inspect the updated form");
 const scenes = [{
   id: "intro",
   title: "OptiMarket",
@@ -109,29 +120,28 @@ const scenes = [{
   title: "Ask. Analyze. Simulate. Trade.",
   tag: mainnet,
   shots: [
-    motion(chat.overview, "tool", -0.45, 2.6, "Real-time market intelligence powered by on-chain data.", {
+    motion(chat.overview, "tool", -0.45, 2.1, "I ask about the WHSK pool before I trade.", {
       proofTitle: "Qwen3 requests live tools",
       proof: [["Pool", "Verified contract state"], ["Activity", "Actual swap logs"], ["Quote", "HSKSwap Quoter"]],
-      events: ["Native tool calls · live stream", "Long waits shortened in the edit"],
+      events: ["Recorded tool calls · wait shortened"],
     }),
-    still(chat.overview, "pool", 4.6, "Pool state, swap activity and source block come from HashKey Chain.", {
+    still(chat.overview, "pool", 2.9, "I check the pool price and recent swaps.", {
       proofTitle: "Mainnet observation", proof: overviewProof,
     }),
-    motion(chat.quote, "tool", -0.28, 2.4, "Ask what selling 1,000 WHSK would return.", {
+    motion(chat.quote, "send", -1.05, 2, "What would I get for selling 1,000 WHSK?", {
       proofTitle: "Read-only simulation", proof: [["Request", "Sell 1,000 WHSK"], ["Source", "HashKey Mainnet · HSKSwap Quoter"]],
-      events: ["Live tool progress", "Long waits shortened in the edit"],
+      events: ["Mainnet quote · wait shortened"],
     }),
-    still(chat.quote, "quote", 3.6, "See estimated proceeds, price impact and network gas.", {
+    still(chat.quote, "quote", 3, "I review estimated proceeds, price impact and gas.", {
       proofTitle: "Mainnet trade estimate", proof: quoteProof,
     }),
-    motion(chat.draft, "readyToApply", -0.35, 2.8, "Review and apply the proposed quantity and price.", {
-      crop: undefined, tag: retailTag, proofTitle: "Order draft", proof: [["Sell quantity", "1,000 WHSK"], ["Minimum price", "0.08 USDT / WHSK"]],
-      events: ["User confirms form changes"],
+    motion(chat.draft, "chooseStart", -0.2, draftDuration, "I choose which changes to keep and confirm them.", {
+      crop: draftCrop, tag: retailTag, proofTitle: "Review the draft",
+      proof: [["Current → proposed quantity", "750 → 1,000 WHSK"], ["Current → proposed minimum", "0.079 → 0.08 USDT / WHSK"]],
     }),
-    withPath(chatFolder, chat.draft.frames.applied.file, 4, "The draft updates the form. The trader still reviews and signs.", {
-      tag: retailTag, proofTitle: "Draft applied on the local fork",
+    withPath(chatFolder, chat.draft.frames.applied.file, draftResultDuration, "I check both values in my order form.", {
+      crop: ticketCrop, tag: retailTag, proofTitle: "Order form updated",
       proof: [["Quantity", "1,000 WHSK"], ["Limit price", "0.08 USDT / WHSK"], ["Order submissions from chat", "0"]],
-      events: ["Fork execution uses its own quotes"],
     }),
   ],
 }];
@@ -141,6 +151,7 @@ const retailNames = [
   "Direct settlement + HSKSwap",
   "Price and service fee optimization",
 ];
+const inputDurations = [6.8, 6, 7];
 
 for (const [index, row] of retail.cases.entries()) {
   const selected = row.selected;
@@ -157,11 +168,8 @@ for (const [index, row] of retail.cases.entries()) {
   assert.equal(Number(selected.dexWHSK), hybrid ? 400 : 0);
   const fee = row.receipt.participants.reduce((sum, p) => sum + Number(p.serviceFeeUSDT), 0);
 
-  const limits = [["Signed seller floor", row.sellerFloor + " USDT / WHSK"], ["Signed buyer ceiling", row.buyerCeiling + " USDT / WHSK"]];
-  const inputProof = priceCase ? limits.concat([
-    ["Simple midpoint", row.midpointUSDTperWHSK.toFixed(9) + " USDT / WHSK"],
-  ]) : [["Standing buy", fmt(row.buyerQuantity) + " WHSK"], ["Incoming sell", "1,000 WHSK"]];
   const routeProof = priceCase ? [
+    ["Signed price range", row.sellerFloor + "–" + row.buyerCeiling + " USDT / WHSK"],
     ["Simple midpoint", row.midpointUSDTperWHSK.toFixed(9) + " USDT / WHSK"],
     ["Optimized price", row.priceUSDTperWHSK.toFixed(9) + " USDT / WHSK"],
     ["Cost floor + target profit", micro(row.receipt.configuredOperatorCostMicroUSDT) + " + " + micro(row.receipt.configuredOperatorProfitMicroUSDT)],
@@ -179,41 +187,57 @@ for (const [index, row] of retail.cases.entries()) {
     ["Buyer / seller estimated savings", gain(buyer.estimatedNetSavingsUSDT) + " / " + gain(seller.estimatedNetSavingsUSDT)],
     ["Combined estimated net savings", gain(selected.totalEstimatedSavingsUSDT)],
   ];
-  const captions = [
-    priceCase ? "Signed price limits bound the optimizer's search." : hybrid ? "A 600 WHSK buy is available for a 1,000 WHSK sell." : "A signed 1,000 WHSK bid is ready to match.",
-    priceCase ? "The engine selects a price and fee within signed constraints." : "The engine compares eligible routes with the fork's DEX benchmark.",
-    priceCase ? "Both traders meet their signed savings requirements." : hybrid ?
-      "600 WHSK settle directly and 400 through HSKSwap in one transaction." :
-      "Compatible orders settle directly, reducing estimated costs.",
-  ];
-  scenes.push({ id: row.id, title: retailNames[index], tag: retailTag, shots: [
-    withPath("retail", row.video, 3.2, captions[0], {
-      start: Math.max(0, row.markers.buyer.atSeconds - 0.18), proofTitle: "Signed order conditions", proof: inputProof,
-      events: ["Local test wallets · 31337"],
-    }),
-    withPath("retail", row.markers.quote.filename, 3.8, captions[1], {
-      proofTitle: priceCase ? "Price and service fee" : "Read-only route comparison",
-      proof: routeProof, events: [selected.kind + " selected"],
-    }),
-    withPath("retail", row.video, 5, captions[2], {
-      start: row.markers.confirmed.atSeconds, crop: tradeCrop,
-      proofTitle: "Confirmed fork receipt", proof: finalProof,
-      events: ["Receipt status 1 · block " + fmt(row.receipt.blockNumber, 0),
-        ...(priceCase ? ["MCP fee recovery · covered"] : [])],
-    }),
-  ]});
+  const { markers } = row;
+  const at = (name) => markers[name].atSeconds;
+  const inputDuration = inputDurations[index];
+  const inputEnd = at("humanEnd") - 0.04;
+  const inputStart = inputEnd - inputDuration;
+  assert(inputStart <= at("sellChoice") && inputEnd - at("priceEntered") >= 0.8 &&
+    at("priceTyping") - at("priceFocused") >= 0.4, "Keep the full selection, entry and review for " + row.id);
+  const inputCaption = priceCase ? "For this trade, I enter a higher minimum price." : "I select Sell and type my minimum price.";
+  const routeCaption = priceCase ? "I check the execution price against both signed limits." : hybrid ?
+    "I leave HSKSwap enabled to fill the remainder." : "I review the direct route and place the order.";
+  const resultCaption = priceCase ? "Both traders meet their signed savings requirements." : hybrid ?
+    "600 WHSK settle directly and 400 through HSKSwap in one transaction." :
+    "My 1,000 WHSK order fills directly.";
+  const shots = [withPath("retail", row.video, inputDuration, inputCaption, {
+    start: inputStart, crop: ticketCrop, proofTitle: "Enter the sell order",
+    proof: [["Standing buy", fmt(row.buyerQuantity) + " WHSK"], ["Sell quantity", "1,000 WHSK"]],
+  })];
+  if (hybrid) {
+    shots.push(withPath("retail", row.video, 1.3, routeCaption, {
+      start: at("dexChoice") - 0.2, crop: settingsCrop, proofTitle: "Review execution settings",
+      proof: [["Available through direct matching", "600 WHSK"], ["Remaining", "400 WHSK"]],
+    }));
+  }
+  shots.push(withPath("retail", markers.quote.filename, hybrid ? 1.6 : 2, routeCaption, {
+    proofTitle: priceCase ? "Price and service fee" : "Read-only route comparison", proof: routeProof,
+  }));
+  if (index === 0) {
+    assert(at("orderClick") - at("beforeOrder") >= 0.8);
+    shots.push(withPath("retail", row.video, 1.7, routeCaption, {
+      start: at("beforeOrder") - 0.12, crop: ticketCrop, proofTitle: "Place the order",
+      proof: [["Quantity", "1,000 WHSK"], ["Minimum price", row.sellerFloor + " USDT / WHSK"]],
+    }));
+  }
+  shots.push(withPath("retail", markers.confirmed.filename, [3.5, 3.1, 3][index], resultCaption, {
+    crop: tradeCrop, proofTitle: "Confirmed fork receipt", proof: finalProof,
+    events: ["Receipt status 1 · block " + fmt(row.receipt.blockNumber, 0),
+      ...(priceCase ? ["MCP fee recovery · covered"] : [])],
+  }));
+  scenes.push({ id: row.id, title: retailNames[index], tag: retailTag, shots });
 }
 
 const case4Start = Math.max(0, (case4.timestamps?.encryptedOrderAccepted ?? 1) - 0.8);
 scenes.push({
   id: "institution-immediate", title: "Private institutional matching", tag: instTag,
   shots: [
-    withPath("institution", "case4.mp4", 4, "The institution submits a sealed order to the private ledger.", {
+    withPath("institution", "case4.mp4", 3.5, "The institution submits a sealed order to the private ledger.", {
       start: case4Start, proofTitle: "Authorized private order",
       proof: [["Encrypted submission", "Sealed ciphertext"], ["Signature + constraints", "Verified on registration"],
         ["Cross-account lookup", "HTTP " + institution.unauthorizedRead]],
     }),
-    withPath("institution", "case4.png", 8, "Two approved counterparties beat the single-party route and fill the order.", {
+    withPath("institution", "case4.png", 7.5, "Two approved counterparties beat the single-party route and fill the order.", {
       crop: instCrop, proofTitle: "FILLED · 100,000 WHSK lots",
       proof: case4.route.map((leg) => [leg.participant, fmt(leg.lots, 0) + " WHSK lots"]).concat([
         ["Selected net proceeds", micro(case4.sellerNetMicroUSDT)], ["Single-party alternative", micro(case4.alternativeNetMicroUSDT)],
@@ -225,12 +249,12 @@ scenes.push({
 }, {
   id: "institution-auto", title: "Pending orders re-optimize automatically", tag: instTag,
   shots: [
-    withPath("institution", "case5.png", 5, "The order waits. Only 40 of the required 100 lots qualify.", {
+    withPath("institution", "case5.png", 4.5, "The order waits. Only 40 of the required 100 lots qualify.", {
       crop: instCrop, proofTitle: "PENDING",
       proof: [["Required quantity", fmt(case5.remainingLots, 0) + " WETH lots"], ["Authorized quantity", fmt(case5.eligibleLots, 0) + " WETH lots"],
         ["Order fingerprint", case5.orderFingerprint], ["Reason", "All-or-none conditions unmet"]],
     }),
-    withPath("institution", "case6.mp4", 3.5, "A new compatible order triggers re-optimization.", {
+    withPath("institution", "case6.mp4", 3, "A new compatible order triggers re-optimization.", {
       start: Math.max(0, case6.timestamps.authorizedArrival - 0.75), crop: instCrop,
       proofTitle: "An authorized order arrives", proof: [["New compatible liquidity", fmt(case6.addedLots, 0) + " WETH lots"],
         ["Existing order fingerprint", case6.orderFingerprint]], events: ["Engine re-evaluates existing order"],

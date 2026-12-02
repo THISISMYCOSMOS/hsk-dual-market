@@ -59,6 +59,57 @@ async function newTrader(context, traders, manifest) {
   return { page, sell: () => { role = 'seller'; } };
 }
 
+async function installRecordedCursor(page) {
+  await page.addInitScript(() => {
+    window.addEventListener('DOMContentLoaded', () => {
+      // Chromium's screencast omits the system cursor. Draw it at the real pointer position.
+      const cursor = document.createElement('div');
+      cursor.setAttribute('aria-hidden', 'true');
+      cursor.setAttribute('data-recorded-pointer', '');
+      Object.assign(cursor.style, {
+        position: 'fixed', top: '0', left: '0', width: '16px', height: '23px',
+        pointerEvents: 'none', zIndex: '2147483647', visibility: 'hidden',
+        background: '#f7fafd', filter: 'drop-shadow(1px 1px 2px #101617)',
+        clipPath: 'polygon(0 0, 0 82%, 30% 57%, 55% 100%, 70% 90%, 46% 53%, 92% 53%)',
+      });
+      document.body.append(cursor);
+      window.addEventListener('pointermove', (event) => {
+        cursor.style.visibility = 'visible';
+        cursor.style.transform = `translate(${event.clientX}px, ${event.clientY}px)`;
+        cursor.dataset.x = event.clientX;
+        cursor.dataset.y = event.clientY;
+      }, { passive: true });
+    }, { once: true });
+  });
+}
+
+function recordedPointer(page) {
+  let position = { x: 0, y: 0 };
+  return {
+    async moveTo(target) {
+      await target.scrollIntoViewIfNeeded();
+      const bounds = await target.boundingBox();
+      assert(bounds, 'Cannot move the pointer to an offscreen control');
+      const next = { x: bounds.x + bounds.width * 0.48, y: bounds.y + bounds.height * 0.54 };
+      const start = await page.locator('[data-recorded-pointer]').evaluate((cursor) => ({
+        x: Number(cursor.dataset.x ?? 0), y: Number(cursor.dataset.y ?? 0),
+      }));
+      // Small steps keep the movement visible in the recording at normal speed.
+      for (let i = 1; i <= 14; i++) {
+        const progress = i / 14;
+        const eased = progress * progress * (3 - 2 * progress);
+        await page.mouse.move(
+          start.x + (next.x - start.x) * eased,
+          start.y + (next.y - start.y) * eased + 8 * Math.sin(progress * Math.PI),
+        );
+        await page.waitForTimeout(25);
+      }
+      position = next;
+    },
+    click: () => page.mouse.click(position.x, position.y, { delay: 65 }),
+  };
+}
+
 function response(page, path, method) {
   return page.waitForResponse((reply) => reply.url().endsWith(path) && reply.request().method() === method, { timeout: 30000 });
 }
@@ -97,23 +148,38 @@ function candidate(row, roles) {
 async function capture(browser, traders, manifest, item) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const { page, sell } = await newTrader(context, traders, manifest);
+  await installRecordedCursor(page);
+  const pointer = recordedPointer(page);
   const recorder = await recordViewport(page, path.join(out, `${item.id}.mp4`));
   const markers = {};
   let summary;
+  function mark(label) {
+    markers[label] = { atSeconds: Number(recorder.time().toFixed(3)) };
+  }
   async function scene(label) {
     const filename = `${item.id}-${label}.png`;
-    markers[label] = { atSeconds: Number(recorder.time().toFixed(3)), filename };
+    mark(label);
+    markers[label].filename = filename;
     await page.screenshot({ path: path.join(out, filename), animations: 'disabled' });
     await page.waitForTimeout(450);
   }
   try {
     await page.goto(origin);
+    await page.getByRole('group', { name: 'Order side' }).getByRole('button', { name: 'Buy', exact: true }).click();
     const limit = page.getByRole('button', { name: 'Limit', exact: true });
     await limit.click();
     const buyer = page.getByRole('region', { name: 'Retail pre-order' });
     await buyer.getByLabel('Side', { exact: true }).selectOption('BUY');
     await buyer.getByLabel('Quantity (WHSK)', { exact: true }).fill(item.buyerQuantity);
-    await buyer.getByLabel(/^Maximum purchase price/).fill(item.buyerCeiling);
+    const buyerPrice = buyer.getByLabel(/^Maximum purchase price/);
+    await pointer.moveTo(buyerPrice);
+    await pointer.click();
+    await buyerPrice.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+    mark('buyerPriceTyping');
+    await buyerPrice.pressSequentially(item.buyerCeiling, { delay: 220 });
+    await expect(buyerPrice).toHaveValue(item.buyerCeiling);
+    mark('buyerPriceEntered');
+    await page.waitForTimeout(650);
     await buyer.getByText('Execution settings', { exact: true }).click();
     await buyer.getByLabel('Maximum service fee (USDT)', { exact: true }).fill(item.buyerFeeCap);
     await buyer.getByLabel('Maximum cost (USDT)', { exact: true }).fill('0.05');
@@ -132,15 +198,50 @@ async function capture(browser, traders, manifest, item) {
     await expect(page.getByRole('region', { name: 'Your conditional orders' })).toContainText('Pending');
 
     sell();
-    await page.getByRole('button', { name: 'Market', exact: true }).click();
-    await page.getByLabel('WHSK quantity', { exact: true }).fill('1000');
-    await page.getByLabel(/^Minimum sale price/).fill(item.sellerFloor);
+    const market = page.getByRole('button', { name: 'Market', exact: true });
     const seller = page.getByRole('region', { name: 'Order entry' });
+    mark('humanStart');
+    await pointer.moveTo(market);
+    await page.waitForTimeout(200);
+    await pointer.click();
+    mark('marketSelected');
+    await expect(seller.getByRole('button', { name: 'Buy', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(450);
+    const sellButton = seller.getByRole('button', { name: 'Sell', exact: true });
+    mark('sellChoice');
+    await pointer.moveTo(sellButton);
+    await page.waitForTimeout(190);
+    await pointer.click();
+    await expect(sellButton).toHaveAttribute('aria-pressed', 'true');
+    mark('sellSelected');
+    await expect(seller.getByLabel('WHSK quantity', { exact: true })).toHaveValue('1,000');
+    await page.waitForTimeout(700);
+    const sellerPrice = seller.getByLabel(/^Minimum sale price/);
+    await pointer.moveTo(sellerPrice);
+    await page.waitForTimeout(200);
+    await pointer.click();
+    await expect(sellerPrice).toBeFocused();
+    mark('priceFocused');
+    await page.waitForTimeout(280);
+    await sellerPrice.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+    await sellerPrice.press('Backspace');
+    await page.waitForTimeout(440);
+    mark('priceTyping');
+    await sellerPrice.pressSequentially(item.sellerFloor, { delay: 260 });
+    await expect(sellerPrice).toHaveValue(item.sellerFloor);
+    mark('priceEntered');
+    await page.waitForTimeout(1250);
+    mark('humanEnd');
     await seller.getByText('Execution settings', { exact: true }).click();
     await seller.getByLabel('Maximum cost (USDT)', { exact: true }).fill('0.05');
     await seller.getByLabel('Minimum savings (USDT)', { exact: true }).fill('0.01');
     const residual = seller.getByRole('checkbox', { name: 'Allow residual HSKSwap trade' });
+    await pointer.moveTo(residual);
+    mark('dexChoice');
+    await page.waitForTimeout(550);
     await residual.setChecked(item.residual);
+    mark('dexSelected');
+    await page.waitForTimeout(450);
     await seller.getByText('Execution settings', { exact: true }).click();
     await scene('seller');
     const preview = await json('/retail/route-preview', post({
@@ -157,8 +258,16 @@ async function capture(browser, traders, manifest, item) {
       .toBeVisible({ timeout: 30000 });
     await scene('quote');
     const result = page.getByRole('region', { name: 'Trade result' });
+    const order = seller.getByRole('button', { name: 'Order', exact: true });
+    await expect(order).toBeEnabled();
+    await pointer.moveTo(order);
+    mark('beforeOrder');
+    await page.waitForTimeout(1050);
     const [sellerResponse] = await Promise.all([
-      response(page, '/orders', 'POST'), seller.getByRole('button', { name: 'Order', exact: true }).click(),
+      response(page, '/orders', 'POST'), (async () => {
+        mark('orderClick');
+        await pointer.click();
+      })(),
     ]);
     assert.equal(sellerResponse.ok(), true);
     const sellerOrder = await sellerResponse.json();

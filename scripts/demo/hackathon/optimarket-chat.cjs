@@ -60,6 +60,26 @@ function installStreamCapture() {
   };
 }
 
+function installRecordingPointer() {
+  const pointer = document.createElement("div");
+  const arrow = document.createElement("div");
+  Object.assign(pointer.style, {
+    position: "fixed", top: "0", left: "0", width: "18px", height: "25px", zIndex: "2147483647",
+    pointerEvents: "none", filter: "drop-shadow(0 1px 2px #000)", visibility: "hidden",
+  });
+  Object.assign(arrow.style, {
+    width: "100%", height: "100%", background: "#fff",
+    clipPath: "polygon(0 0, 94% 63%, 55% 65%, 78% 92%, 61% 100%, 38% 72%, 16% 95%)",
+  });
+  pointer.setAttribute("aria-hidden", "true");
+  pointer.append(arrow);
+  addEventListener("DOMContentLoaded", () => document.body.append(pointer), { once: true });
+  addEventListener("pointermove", (event) => {
+    pointer.style.transform = `translate(${event.clientX}px, ${event.clientY}px)`;
+    pointer.style.visibility = "visible";
+  }, { passive: true });
+}
+
 function summarize(batch) {
   const done = batch.find(({ event }) => event.type === "completed").event.reply;
   const init = batch.find(({ event }) => event.type === "request_started").event;
@@ -98,6 +118,7 @@ async function main() {
     });
     page.setDefaultTimeout(90000);
     await page.addInitScript(installStreamCapture);
+    await page.addInitScript(installRecordingPointer);
     let registrationRequests = 0;
     page.on("request", (request) => {
       if (request.method() === "POST" && new URL(request.url()).pathname === "/engine/orders") registrationRequests++;
@@ -107,6 +128,26 @@ async function main() {
     const qty = page.getByLabel("WHSK quantity", { exact: true });
     const price = page.getByLabel(/Minimum sale price/);
     const delay = (ms) => page.waitForTimeout(ms);
+    let pointer = { x: 720, y: 450 };
+    const glideTo = async (target) => {
+      await target.scrollIntoViewIfNeeded();
+      const bounds = await target.boundingBox();
+      assert(bounds && bounds.width && bounds.height, "Pointer target hidden");
+      const destination = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+      const start = pointer;
+      const steps = 14;
+      for (let step = 1; step <= steps; step++) {
+        const progress = step / steps;
+        const eased = progress * progress * (3 - 2 * progress);
+        pointer = {
+          x: start.x + (destination.x - start.x) * eased,
+          y: start.y + (destination.y - start.y) * eased,
+        };
+        await page.mouse.move(pointer.x, pointer.y);
+        await delay(32);
+      }
+    };
+    const clickPointer = () => page.mouse.click(pointer.x, pointer.y);
     const still = (file) => page.screenshot({ path: path.join(directory, file + ".png") });
     const summary = () => assistant.getByRole("textbox", { name: /Ask about your order/ });
     await assistant.waitFor();
@@ -154,12 +195,13 @@ async function main() {
       try {
         const offset = await page.evaluate(() => window.capturedCopilot.length);
         mark("typing");
-        await summary().pressSequentially(question, { delay: 17 });
+        await summary().pressSequentially(question, { delay: 36 });
         mark("question");
         await delay(800);
         frames.question = await shots(key, "question");
+        await glideTo(assistant.getByRole("button", { name: "Send", exact: true }));
         mark("send");
-        await assistant.getByRole("button", { name: "Send", exact: true }).click();
+        await clickPointer();
         await page.waitForFunction((offset) =>
           window.capturedCopilot.slice(offset).some(({ event }) => event.type === "completed" || event.type === "error"), offset);
         const batch = await page.evaluate((offset) => window.capturedCopilot.slice(offset), offset);
@@ -219,6 +261,7 @@ async function main() {
       const quote = report.results.find((item) => item.tool === "get_price_impact");
       assert(quote?.state === "AVAILABLE" && report.sources.some((source) => source.chainId === 177),
         "Quoter did not produce a real mainnet quote.");
+      assert(report.modelTools.includes("get_price_impact"), "The quote requires an actual model-selected price impact tool.");
       await shown("quote", resultReview.locator(".assistant-question"));
       await delay(3300);
       const source = resultReview.getByText("Sources", { exact: true });
@@ -232,18 +275,34 @@ async function main() {
     await turn("draft", QUESTIONS[2], async ({ report, shown, mark }) => {
       assert.deepEqual(report.proposals, { side: "SELL", amount: "1000", price: "0.08" });
       const draft = assistant.locator(".assistant-draft");
+      const useProposal = (name) => draft.getByRole("group", { name, exact: true })
+        .getByRole("radio", { name: "Use proposal", exact: true });
+      const quantityChoice = useProposal("Quantity");
+      const priceChoice = useProposal("Limit price");
       const confirm = assistant.getByRole("button", { name: "Confirm selected changes", exact: true });
       await shown("review", draft);
       await delay(1700);
-      const choices = await assistant.getByRole("radio", { name: "Use proposal", exact: true }).all();
-      assert.equal(choices.length, 2, "Capture needs both requested terms to visibly change.");
-      for (const choice of choices) {
-        await choice.check();
-        await delay(450);
-      }
-      await shown("readyToApply", confirm);
-      await delay(800);
-      await confirm.click();
+      assert.equal(await quantityChoice.isChecked(), false);
+      assert.equal(await priceChoice.isChecked(), false);
+      assert(await confirm.isDisabled(), "Draft needs both choices before confirming.");
+      mark("chooseStart");
+      await glideTo(quantityChoice.locator(".."));
+      await delay(390);
+      await clickPointer();
+      assert(await quantityChoice.isChecked(), "The quantity radio should reflect the click.");
+      mark("chooseQuantity");
+      await delay(1180);
+      await glideTo(priceChoice.locator(".."));
+      await delay(530);
+      await clickPointer();
+      assert(await priceChoice.isChecked(), "The price radio should reflect the click.");
+      mark("choosePrice");
+      await shown("readyToApply");
+      await delay(1020);
+      await glideTo(confirm);
+      await delay(700);
+      mark("confirmClick");
+      await clickPointer();
       await assistant.getByText("Changes applied to the order form. Review the order before signing.").waitFor();
       assert.equal(await qty.inputValue(), "1,000");
       assert.equal(await price.inputValue(), "0.08");

@@ -17,20 +17,62 @@
         "residual": false,
         "sellerQuantity": "1000",
         "markers": {
+          "buyerPriceTyping": {
+            "atSeconds": 2.397
+          },
+          "buyerPriceEntered": {
+            "atSeconds": 3.527
+          },
           "buyer": {
-            "atSeconds": 1.676,
+            "atSeconds": 4.727,
             "filename": "case1-buyer.png"
           },
+          "humanStart": {
+            "atSeconds": 8.396
+          },
+          "marketSelected": {
+            "atSeconds": 11.464
+          },
+          "sellChoice": {
+            "atSeconds": 11.956
+          },
+          "sellSelected": {
+            "atSeconds": 12.753
+          },
+          "priceFocused": {
+            "atSeconds": 14.234
+          },
+          "priceTyping": {
+            "atSeconds": 14.991
+          },
+          "priceEntered": {
+            "atSeconds": 16.35
+          },
+          "humanEnd": {
+            "atSeconds": 17.601
+          },
+          "dexChoice": {
+            "atSeconds": 18.157
+          },
+          "dexSelected": {
+            "atSeconds": 18.751
+          },
           "seller": {
-            "atSeconds": 2.958,
+            "atSeconds": 19.227,
             "filename": "case1-seller.png"
           },
           "quote": {
-            "atSeconds": 3.676,
+            "atSeconds": 20.387,
             "filename": "case1-quote.png"
           },
+          "beforeOrder": {
+            "atSeconds": 21.58
+          },
+          "orderClick": {
+            "atSeconds": 22.632
+          },
           "confirmed": {
-            "atSeconds": 8.081,
+            "atSeconds": 27.298,
             "filename": "case1-confirmed.png"
           }
         },
@@ -57,7 +99,7 @@
         },
         "round": {
           "block": "30592081",
-          "hash": "0xe0e2ba9df3a83f1240513e56c7b09c9058957580d21a12aa627bcd4b4bbece58",
+          "hash": "0x1a3c955afd505f679735ea51ee6134c9e8a738896c5e5430c07677fa7a1891fb",
           "evidence": "FORK_SIMULATION"
         },
         "dexBenchmark": {
@@ -244,13 +286,13 @@
         "midpointUSDTperWHSK": 0.081,
         "receipt": {
           "chainId": 31337,
-          "transactionHash": "0x2b00a471ff3b90551c7957afc5b0fc022ca24ac6aa32c6807ac4ccf54f7235a1",
+          "transactionHash": "0x351b03662f845599438459913e3730c2acfc1967a3c71376203431e514ae071b",
           "status": 1,
           "blockNumber": 30592082,
-          "blockHash": "0x36d398f516687a013c785df81a06523935edf0780f73d61986da1bec96b0ce1f",
-          "gasUsed": 535676,
-          "effectiveGasPriceWei": "603531922418",
-          "gasPaidWei": "323297566073184568",
+          "blockHash": "0x4807b12539ee71415bb6c7887b3a20b2082c3e92ba72e3a88716b7d698b2b618",
+          "gasUsed": 535640,
+          "effectiveGasPriceWei": "603532056828",
+          "gasPaidWei": "323275910919349920",
           "balancesBefore": {
             "seller": {
               "WHSK_raw": "10000000000000000000000",
@@ -312,20 +354,62 @@
         "residual": true,
         "sellerQuantity": "1000",
         "markers": {
+          "buyerPriceTyping": {
+            "atSeconds": 2.601
+          },
+          "buyerPriceEntered": {
+            "atSeconds": 3.78
+          },
           "buyer": {
-            "atSeconds": 2.339,
+            "atSeconds": 5.02,
             "filename": "case2-buyer.png"
           },
+          "humanStart": {
+            "atSeconds": 5.803
+          },
+          "marketSelected": {
+            "atSeconds": 6.745
+          },
+          "sellChoice": {
+            "atSeconds": 7.203
+          },
+          "sellSelected": {
+            "atSeconds": 7.963
+          },
+          "priceFocused": {
+            "atSeconds": 9.451
+          },
+          "priceTyping": {
+            "atSeconds": 10.225
+          },
+          "priceEntered": {
+            "atSeconds": 11.587
+          },
+          "humanEnd": {
+            "atSeconds": 12.838
+          },
+          "dexChoice": {
+            "atSeconds": 13.381
+          },
+          "dexSelected": {
+            "atSeconds": 13.957
+          },
           "seller": {
-            "atSeconds": 3.362,
+            "atSeconds": 14.439,
             "filename": "case2-seller.png"
           },
           "quote": {
-            "atSeconds": 4.103,
+            "atSeconds": 15.051,
             "filename": "case2-quote.png"
           },
+          "beforeOrder": {
+            "atSeconds": 16.044
+          },
+          "orderClick": {
+            "atSeconds": 17.096
+          },
           "confirmed": {
-            "atSeconds": 7.652,
+            "atSeconds": 19.706,
             "filename": "case2-confirmed.png"
           }
         },
@@ -356,7 +440,7 @@
         },
         "round": {
           "block": "30592082",
-          "hash": "0x36d398f516687a013c785df81a06523935edf0780f73d61986da1bec96b0ce1f",
+          "hash": "0x4807b12539ee71415bb6c7887b3a20b2082c3e92ba72e3a88716b7d698b2b618",
           "evidence": "FORK_SIMULATION"
         },
         "dexBenchmark": {
@@ -543,13 +627,13 @@
         "midpointUSDTperWHSK": 0.081,
         "receipt": {
           "chainId": 31337,
-          "transactionHash": "0xac3d698361a23621cf6c6c2aa54a60f890c3855bfb8fa722c58b10426cf40551",
+          "transactionHash": "0x2225d09782b1d8d185cbe886c35eab3982c80aef82f9b5b7051bd6aa7a9ec19b",
           "status": 1,
           "blockNumber": 30592083,
-          "blockHash": "0xcb9dcd9ee60ffe88d79f55fa8086180206af264b5fd8404c03fc921d934e5c6f",
-          "gasUsed": 669678,
-          "effectiveGasPriceWei": "603531922418",
-          "gasPaidWei": "404172050741041404",
+          "blockHash": "0x7d9370fdc9f2bf08fb2e80adab1a0968bcc206673e95912a937695c5d92027aa",
+          "gasUsed": 669712,
+          "effectiveGasPriceWei": "603532056828",
+          "gasPaidWei": "404192660842393536",
           "balancesBefore": {
             "seller": {
               "WHSK_raw": "9000000000000000000000",
@@ -615,20 +699,62 @@
         "residual": false,
         "sellerQuantity": "1000",
         "markers": {
+          "buyerPriceTyping": {
+            "atSeconds": 1.628
+          },
+          "buyerPriceEntered": {
+            "atSeconds": 3.209
+          },
           "buyer": {
-            "atSeconds": 1.228,
+            "atSeconds": 4.336,
             "filename": "case3-buyer.png"
           },
+          "humanStart": {
+            "atSeconds": 5.237
+          },
+          "marketSelected": {
+            "atSeconds": 6.277
+          },
+          "sellChoice": {
+            "atSeconds": 6.735
+          },
+          "sellSelected": {
+            "atSeconds": 7.532
+          },
+          "priceFocused": {
+            "atSeconds": 9.005
+          },
+          "priceTyping": {
+            "atSeconds": 9.743
+          },
+          "priceEntered": {
+            "atSeconds": 11.615
+          },
+          "humanEnd": {
+            "atSeconds": 12.867
+          },
+          "dexChoice": {
+            "atSeconds": 13.444
+          },
+          "dexSelected": {
+            "atSeconds": 14.245
+          },
           "seller": {
-            "atSeconds": 2.346,
+            "atSeconds": 14.728,
             "filename": "case3-seller.png"
           },
           "quote": {
-            "atSeconds": 3.051,
+            "atSeconds": 15.423,
             "filename": "case3-quote.png"
           },
+          "beforeOrder": {
+            "atSeconds": 16.442
+          },
+          "orderClick": {
+            "atSeconds": 17.496
+          },
           "confirmed": {
-            "atSeconds": 6.53,
+            "atSeconds": 20.028,
             "filename": "case3-confirmed.png"
           }
         },
@@ -655,7 +781,7 @@
         },
         "round": {
           "block": "30592083",
-          "hash": "0xcb9dcd9ee60ffe88d79f55fa8086180206af264b5fd8404c03fc921d934e5c6f",
+          "hash": "0x7d9370fdc9f2bf08fb2e80adab1a0968bcc206673e95912a937695c5d92027aa",
           "evidence": "FORK_SIMULATION"
         },
         "dexBenchmark": {
@@ -842,13 +968,13 @@
         "midpointUSDTperWHSK": 0.08124999999999999,
         "receipt": {
           "chainId": 31337,
-          "transactionHash": "0x8ea2ffaea261a0b4a9d2bb052583254e498ab12f9c7b8decada3d4b2aa460bd6",
+          "transactionHash": "0x42018df902b6ddfdac351c60e68b200c4364a06e2a323cd359ab44dc12635a5f",
           "status": 1,
           "blockNumber": 30592084,
-          "blockHash": "0x1172f99c4501b94016c2c541fd6ac3569b914064eb63b9d982a7565aa285b228",
-          "gasUsed": 484444,
-          "effectiveGasPriceWei": "603531922418",
-          "gasPaidWei": "292377418623865592",
+          "blockHash": "0x2b201e59ee81032c76f5f23cb24923af0e3af23f877dff8d1ce4dfc79cba9a4b",
+          "gasUsed": 484420,
+          "effectiveGasPriceWei": "603532056828",
+          "gasPaidWei": "292362998968619760",
           "balancesBefore": {
             "seller": {
               "WHSK_raw": "8000000000000000000000",
@@ -987,17 +1113,17 @@
       "video": "overview.mp4",
       "question": "How is the WHSK/USDT pool doing right now?",
       "markers": {
-        "typing": 0.002,
-        "question": 0.837,
-        "send": 1.986,
-        "response": 9.608,
-        "tool": 5.236,
-        "results": 8.282,
-        "firstText": 9.237,
-        "pool": 9.816,
-        "activity": 12.721,
-        "sources": 15.649,
-        "end": 18.367
+        "typing": 0.011,
+        "question": 2.25,
+        "send": 4.088,
+        "response": 26.343,
+        "tool": 11.316,
+        "results": 22.841,
+        "firstText": 24.832,
+        "pool": 26.653,
+        "activity": 30.642,
+        "sources": 33.946,
+        "end": 36.996
       },
       "frames": {
         "question": {
@@ -1050,31 +1176,45 @@
       "llmCalls": 2,
       "tokens": 1047,
       "fallback": null,
-      "latencyMs": 7457,
+      "latencyMs": 21045,
+      "conversationFingerprint": "8fe6cb7aa872b91d",
       "sources": [
         {
           "network": "HashKey Chain Mainnet",
           "chainId": 177,
           "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
-          "block": "30933992",
-          "observedAt": 1796215119,
-          "fetchedAt": 1796215120,
+          "block": "30934652",
+          "observedAt": 1796216439,
+          "fetchedAt": 1796216442,
           "status": "LIVE",
           "explorer": "https://hsk.blockscout.com",
           "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
-          "blockExplorer": "https://hsk.blockscout.com/block/30933992"
+          "blockExplorer": "https://hsk.blockscout.com/block/30934652"
         },
         {
           "network": "HashKey Chain Mainnet",
           "chainId": 177,
           "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
-          "block": "30933992",
-          "observedAt": 1796215119,
-          "fetchedAt": 1796215120,
+          "block": "30934652",
+          "observedAt": 1796216439,
+          "fetchedAt": 1796216442,
           "status": "LIVE",
           "explorer": "https://hsk.blockscout.com",
           "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
-          "blockExplorer": "https://hsk.blockscout.com/block/30933992",
+          "blockExplorer": "https://hsk.blockscout.com/block/30934652",
+          "anchorStatus": "CACHED"
+        },
+        {
+          "network": "HashKey Chain Mainnet",
+          "chainId": 177,
+          "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+          "block": "30934652",
+          "observedAt": 1796216439,
+          "fetchedAt": 1796216443,
+          "status": "LIVE",
+          "explorer": "https://hsk.blockscout.com",
+          "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+          "blockExplorer": "https://hsk.blockscout.com/block/30934652",
           "anchorStatus": "CACHED"
         }
       ],
@@ -1095,13 +1235,13 @@
             "network": "HashKey Chain Mainnet",
             "chainId": 177,
             "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
-            "block": "30933992",
-            "observedAt": 1796215119,
-            "fetchedAt": 1796215120,
+            "block": "30934652",
+            "observedAt": 1796216439,
+            "fetchedAt": 1796216442,
             "status": "LIVE",
             "explorer": "https://hsk.blockscout.com",
             "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
-            "blockExplorer": "https://hsk.blockscout.com/block/30933992"
+            "blockExplorer": "https://hsk.blockscout.com/block/30934652"
           },
           "message": "Balances show tokens held by the pool. Active liquidity uses the pool's internal L units.",
           "data": {
@@ -1109,7 +1249,7 @@
             "token0": "0xb210d2120d57b758ee163cffb43e73728c471cf1",
             "token1": "0xf1b50ed67a9e2cc94ad3c477779e2d4cbfff9029",
             "fee": 3000,
-            "block_timestamp": 1796215119,
+            "block_timestamp": 1796216439,
             "active_liquidity": "1475813786831558685",
             "sqrt_price_x96": "22466317737922392923168",
             "tick": -301532,
@@ -1125,9 +1265,9 @@
               "0xb210d2120d57b758ee163cffb43e73728c471cf1": "5206266.514038610888305069",
               "0xf1b50ed67a9e2cc94ad3c477779e2d4cbfff9029": "418564.991247"
             },
-            "block_number": 30933992,
-            "block_hash": "0xe889ccba4743eead52c440b9959933d336a9e085833880c40e77f789e7bcfe60",
-            "fetched_at": 1796215120,
+            "block_number": 30934652,
+            "block_hash": "0xc9677bd87b7921ac4d573febe443e55e88b9f4adc768ec5794a4603c73344ed3",
+            "fetched_at": 1796216442,
             "data_source": "HashKey Chain Mainnet",
             "chain_id": 177
           }
@@ -1137,10 +1277,10 @@
           "state": "AVAILABLE",
           "facts": {
             "Analysis window": "24 hours",
-            "Window start (UTC)": "2026-12-01T12:38:39+00:00",
-            "Window end (UTC)": "2026-12-02T12:38:39+00:00",
-            "Requested blocks": "30890792–30933992",
-            "Verified blocks": "30890792–30933992",
+            "Window start (UTC)": "2026-12-01T13:00:39+00:00",
+            "Window end (UTC)": "2026-12-02T13:00:39+00:00",
+            "Requested blocks": "30891452–30934652",
+            "Verified blocks": "30891452–30934652",
             "Coverage": "Complete",
             "Swaps": "28",
             "WHSK buys": "20",
@@ -1151,30 +1291,30 @@
             "Buy share of classified turnover": "67.5455%",
             "Sell share of classified turnover": "32.4545%",
             "Last observed swap (UTC)": "2026-12-02T11:56:25+00:00",
-            "Seconds since last observed swap": "2534"
+            "Seconds since last observed swap": "3854"
           },
           "source": {
             "network": "HashKey Chain Mainnet",
             "chainId": 177,
             "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
-            "block": "30933992",
-            "observedAt": 1796215119,
-            "fetchedAt": 1796215120,
+            "block": "30934652",
+            "observedAt": 1796216439,
+            "fetchedAt": 1796216442,
             "status": "LIVE",
             "explorer": "https://hsk.blockscout.com",
             "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
-            "blockExplorer": "https://hsk.blockscout.com/block/30933992",
+            "blockExplorer": "https://hsk.blockscout.com/block/30934652",
             "anchorStatus": "CACHED"
           },
           "message": "Buy and sell turnover describe swaps in this pool during the verified interval.",
           "data": {
             "hours": 24,
             "complete": true,
-            "start_block": 30890792,
-            "end_block": 30933992,
-            "covered_end_block": 30933992,
-            "requested_at": 1796128719,
-            "end_timestamp": 1796215119,
+            "start_block": 30891452,
+            "end_block": 30934652,
+            "covered_end_block": 30934652,
+            "requested_at": 1796130039,
+            "end_timestamp": 1796216439,
             "swaps": 28,
             "buys": 20,
             "sells": 8,
@@ -1182,7 +1322,7 @@
             "sell_turnover_usdt": "118.341511",
             "total_turnover_usdt": "364.638369",
             "last_swap_at": 1796212585,
-            "last_swap_age": 2534
+            "last_swap_age": 3854
           }
         },
         {
@@ -1203,13 +1343,13 @@
             "network": "HashKey Chain Mainnet",
             "chainId": 177,
             "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
-            "block": "30933992",
-            "observedAt": 1796215119,
-            "fetchedAt": 1796215120,
+            "block": "30934652",
+            "observedAt": 1796216439,
+            "fetchedAt": 1796216443,
             "status": "LIVE",
             "explorer": "https://hsk.blockscout.com",
             "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
-            "blockExplorer": "https://hsk.blockscout.com/block/30933992",
+            "blockExplorer": "https://hsk.blockscout.com/block/30934652",
             "anchorStatus": "CACHED"
           },
           "message": "Mainnet Quoter amounts include the swap fee. L2 cost estimates multiply Quoter gas units by the current suggested gas price. Fee-adjusted impact is approximate. Gas estimates exclude L1 data, approval and settlement costs.",
@@ -1236,90 +1376,93 @@
       "proposals": {},
       "events": [
         {
-          "elapsedMs": 15,
+          "elapsedMs": 39,
           "type": "request_started"
         },
         {
-          "elapsedMs": 3250,
+          "elapsedMs": 7228,
           "type": "tool_started",
           "tool": "get_pool_state",
           "selectedBy": "model"
         },
         {
-          "elapsedMs": 3250,
+          "elapsedMs": 7228,
           "type": "tool_started",
           "tool": "get_pool_activity",
           "selectedBy": "model"
         },
         {
-          "elapsedMs": 3250,
+          "elapsedMs": 7228,
           "type": "tool_started",
           "tool": "get_price_impact",
           "selectedBy": "model"
         },
         {
-          "elapsedMs": 4637,
+          "elapsedMs": 11679,
           "type": "tool_completed",
           "tool": "get_pool_state",
           "state": "AVAILABLE"
         },
         {
-          "elapsedMs": 6074,
+          "elapsedMs": 15703,
           "type": "tool_completed",
           "tool": "get_price_impact",
           "state": "AVAILABLE"
         },
         {
-          "elapsedMs": 6294,
+          "elapsedMs": 18753,
           "type": "tool_completed",
           "tool": "get_pool_activity",
           "state": "AVAILABLE"
         },
         {
-          "elapsedMs": 6296,
+          "elapsedMs": 18753,
           "type": "structured_result"
         },
         {
-          "elapsedMs": 6296,
+          "elapsedMs": 18753,
           "type": "source_metadata"
         },
         {
-          "elapsedMs": 6296,
+          "elapsedMs": 18753,
           "type": "source_metadata"
         },
         {
-          "elapsedMs": 7251,
+          "elapsedMs": 18753,
+          "type": "source_metadata"
+        },
+        {
+          "elapsedMs": 20744,
           "type": "text_delta"
         },
         {
-          "elapsedMs": 7341,
+          "elapsedMs": 20855,
           "type": "text_delta"
         },
         {
-          "elapsedMs": 7440,
+          "elapsedMs": 21052,
           "type": "text_delta"
         },
         {
-          "elapsedMs": 7466,
+          "elapsedMs": 21252,
           "type": "completed"
         }
-      ],
-      "conversationFingerprint": "14d4ba0953d85110"
+      ]
     },
     "quote": {
       "video": "quote.mp4",
       "question": "What happens if I sell 1,000 WHSK?",
       "markers": {
-        "typing": 0.001,
-        "question": 0.827,
-        "send": 2.009,
-        "response": 8.17,
-        "tool": 4.28,
-        "results": 7.245,
-        "firstText": 8.066,
-        "quote": 8.377,
-        "sources": 12.32,
-        "end": 15.014
+        "typing": 0.007,
+        "question": 1.688,
+        "send": 3.526,
+        "response": 16.97,
+        "tool": 5.408,
+        "results": 15.843,
+        "firstText": 16.868,
+        "quote": 17.18,
+        "sources": 21.564,
+        "end": 24.278
       },
       "frames": {
         "question": {
@@ -1360,19 +1503,20 @@
       "llmCalls": 2,
       "tokens": 552,
       "fallback": null,
-      "latencyMs": 6072,
+      "latencyMs": 13330,
+      "conversationFingerprint": "8fe6cb7aa872b91d",
       "sources": [
         {
           "network": "HashKey Chain Mainnet",
           "chainId": 177,
           "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
-          "block": "30934001",
-          "observedAt": 1796215137,
-          "fetchedAt": 1796215139,
+          "block": "30934670",
+          "observedAt": 1796216475,
+          "fetchedAt": 1796216481,
           "status": "LIVE",
           "explorer": "https://hsk.blockscout.com",
           "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
-          "blockExplorer": "https://hsk.blockscout.com/block/30934001",
+          "blockExplorer": "https://hsk.blockscout.com/block/30934670",
           "anchorStatus": "LIVE"
         }
       ],
@@ -1395,13 +1539,13 @@
             "network": "HashKey Chain Mainnet",
             "chainId": 177,
             "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
-            "block": "30934001",
-            "observedAt": 1796215137,
-            "fetchedAt": 1796215139,
+            "block": "30934670",
+            "observedAt": 1796216475,
+            "fetchedAt": 1796216481,
             "status": "LIVE",
             "explorer": "https://hsk.blockscout.com",
             "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
-            "blockExplorer": "https://hsk.blockscout.com/block/30934001",
+            "blockExplorer": "https://hsk.blockscout.com/block/30934670",
             "anchorStatus": "LIVE"
           },
           "message": "Mainnet Quoter amounts include the swap fee. L2 cost estimates multiply Quoter gas units by the current suggested gas price. Fee-adjusted impact is approximate. Gas estimates exclude L1 data, approval and settlement costs.",
@@ -1428,55 +1572,58 @@
       "proposals": {},
       "events": [
         {
-          "elapsedMs": 15,
+          "elapsedMs": 33,
           "type": "request_started"
         },
         {
-          "elapsedMs": 2271,
+          "elapsedMs": 1882,
           "type": "tool_started",
           "tool": "get_price_impact",
           "selectedBy": "model"
         },
         {
-          "elapsedMs": 5236,
+          "elapsedMs": 12317,
           "type": "tool_completed",
           "tool": "get_price_impact",
           "state": "AVAILABLE"
         },
         {
-          "elapsedMs": 5236,
+          "elapsedMs": 12317,
           "type": "structured_result"
         },
         {
-          "elapsedMs": 5236,
+          "elapsedMs": 12317,
           "type": "source_metadata"
         },
         {
-          "elapsedMs": 6057,
+          "elapsedMs": 13342,
           "type": "text_delta"
         },
         {
-          "elapsedMs": 6085,
+          "elapsedMs": 13371,
           "type": "completed"
         }
-      ],
-      "conversationFingerprint": "14d4ba0953d85110"
+      ]
     },
     "draft": {
       "video": "draft.mp4",
       "question": "Set up a sell order for 1,000 WHSK at a minimum price of 0.08 USDT.",
       "markers": {
-        "typing": 0.001,
-        "question": 1.641,
-        "send": 2.782,
-        "response": 5.196,
-        "tool": 5.097,
-        "firstText": 5.097,
-        "review": 5.428,
-        "readyToApply": 8.666,
-        "applied": 10.043,
-        "verified": 10.38,
-        "end": 14.581
+        "typing": 0.002,
+        "question": 2.879,
+        "send": 4.691,
+        "response": 6.069,
+        "tool": 6.005,
+        "firstText": 6.03,
+        "review": 6.293,
+        "chooseStart": 8.739,
+        "chooseQuantity": 9.844,
+        "choosePrice": 12.271,
+        "readyToApply": 12.472,
+        "confirmClick": 15.258,
+        "applied": 15.527,
+        "verified": 15.951,
+        "end": 20.154
       },
       "frames": {
         "question": {
@@ -1525,7 +1672,8 @@
       "llmCalls": 1,
       "tokens": 245,
       "fallback": "MODEL_TOOL_SELECTION_UNAVAILABLE",
-      "latencyMs": 2311,
+      "latencyMs": 1324,
+      "conversationFingerprint": "8fe6cb7aa872b91d",
       "sources": [],
       "results": [],
       "proposals": {
@@ -1535,31 +1683,30 @@
       },
       "events": [
         {
-          "elapsedMs": 15,
+          "elapsedMs": 16,
           "type": "request_started"
         },
         {
-          "elapsedMs": 2315,
+          "elapsedMs": 1314,
           "type": "tool_started",
           "tool": "prepare_order",
           "selectedBy": "server"
         },
         {
-          "elapsedMs": 2315,
+          "elapsedMs": 1329,
           "type": "tool_completed",
           "tool": "prepare_order",
           "state": "AVAILABLE"
         },
         {
-          "elapsedMs": 2315,
+          "elapsedMs": 1339,
           "type": "text_delta"
         },
         {
-          "elapsedMs": 2328,
+          "elapsedMs": 1339,
           "type": "completed"
         }
-      ],
-      "conversationFingerprint": "14d4ba0953d85110"
+      ]
     },
     "orderForm": {
       "before": {
