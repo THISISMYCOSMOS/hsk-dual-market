@@ -1,0 +1,76 @@
+{
+  "evidence": "TESTNET_133",
+  "chainId": 133,
+  "contract": "0xC475AeFe40ce3555135B14F1ff8f2a72D281a695",
+  "operator": "0x82E842F3e91C8d8A29A31fCdd452Dd52733f1Ea4",
+  "seller": "0xe40097B59436E77C1b1D9F955aBa8dEb0C7E3985",
+  "buyer": "0x09EF4cA0ce17924e7d274f1A4F5a5d374C90256D",
+  "setupTxs": [
+    {
+      "tx": "0xdbd8347808a0ec2f997bbbc6736f65bd03123fecb9527135d5d594cdac375fd6",
+      "status": 1,
+      "block": 36528940
+    },
+    {
+      "tx": "0x8dceeafcb47d350c65cfbebbb12ccc4489232ff9193965b63c546f9efd551193",
+      "status": 1,
+      "block": 36528943
+    }
+  ],
+  "settlementTx": "0xaca6a2bc79942f557f3b8116b0c32ee0cfa7d5bb26e0abf3e086b4b152212532",
+  "receiptStatus": 1,
+  "block": 36528968,
+  "gasUsed": 738680,
+  "operatorDebitWei": "1478846907572561",
+  "route": "DIRECT_MATCH",
+  "estimate": 851195,
+  "report": {
+    "status": "Confirmed",
+    "txHash": "0xaca6a2bc79942f557f3b8116b0c32ee0cfa7d5bb26e0abf3e086b4b152212532",
+    "block": 36528968,
+    "receiptStatus": 1,
+    "gasUsed": 738680,
+    "l2GasWei": "1478837360000000",
+    "fills": {
+      "0xde79b020b2149a035491223c106873df59082aa107996290dbf84d0ad36dda6c": {
+        "spent": "12000000000000000",
+        "received": "928",
+        "feeUSDT": "35",
+        "cumulativeWHSK": "12000000000000000",
+        "benchmarkUSDT": "906"
+      },
+      "0x9daccf979153433c65f9cf291b9b71e633e8af8d2f6cbbe9b9ee0f9b23a3e233": {
+        "spent": "998",
+        "received": "12000000000000000",
+        "feeUSDT": "35",
+        "cumulativeWHSK": "12000000000000000",
+        "benchmarkUSDT": "1021"
+      }
+    },
+    "realizedSavings": null,
+    "tokenOrder": [
+      "WHSK",
+      "USDT"
+    ],
+    "blockBalancesBefore": [
+      [
+        24000000000000000,
+        997590
+      ],
+      [
+        0,
+        1001443
+      ]
+    ],
+    "blockBalancesAfter": [
+      [
+        12000000000000000,
+        998518
+      ],
+      [
+        12000000000000000,
+        1000445
+      ]
+    ]
+  }
+}
