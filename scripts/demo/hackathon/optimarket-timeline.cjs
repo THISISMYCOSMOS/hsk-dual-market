@@ -21,6 +21,11 @@ assert(case4.sellerNetMicroUSDT > case4.alternativeNetMicroUSDT);
 assert.equal(case5.status, "PENDING");
 assert.equal(case6.status, "FILLED");
 assert.equal(case5.orderFingerprint, case6.orderFingerprint);
+assert.match(case5.orderFingerprint, /^[0-9a-f]{10}$/);
+assert(case5.eligibleLots < case5.remainingLots);
+assert.equal(case5.eligibleLots + case6.addedLots, case6.fillLots);
+assert.equal(case5.remainingLots, case6.fillLots);
+assert.equal(case6.remainingLots, 0);
 assert.equal(institution.manualSettlements, 0);
 assert.equal(institution.externalRequests, 0);
 assert.equal(institution.unauthorizedRead, "404");
@@ -143,6 +148,7 @@ for (const [index, row] of retail.cases.entries()) {
   ] });
 }
 
+const demoOrderTag = "INSTITUTIONAL · MOCK LEDGER · DEMO ORDER " + case5.orderFingerprint.toUpperCase();
 scenes.push({
   id: "institution-immediate", title: "Private institutional matching", tag: instTag,
   shots: [
@@ -154,11 +160,15 @@ scenes.push({
 }, {
   id: "institution-auto", title: "Pending orders re-optimize automatically", tag: instTag,
   shots: [
-    shot("institution", "case5.png", 5, "Only 40 of the required 100 WETH lots qualify, so the order stays Pending."),
-    shot("institution", "case6.mp4", 3.6, "A new approved order adds the missing 60 WETH lots.",
-      { start: Math.max(0, case6.timestamps.authorizedArrival - 0.9) }),
+    shot("institution", "case5.png", 5,
+      "All " + fmt(case5.remainingLots) + " WETH lots must fill together. Only " + fmt(case5.eligibleLots) + " qualify, so none are filled.",
+      { tag: demoOrderTag + " · PENDING" }),
+    shot("institution", "case6.mp4", 3.6,
+      "A second approved buyer adds " + fmt(case6.addedLots) + " lots. The engine checks the same order again.",
+      { start: Math.max(0, case6.timestamps.authorizedArrival - 0.9), tag: demoOrderTag }),
     shot("institution", "case6.png", 5.4,
-      "The same order fills automatically. The mock ledger records " + micro(case6.sellerNetMicroUSDT) + " in net proceeds."),
+      "All " + fmt(case6.fillLots) + " WETH lots fill automatically, with no manual settlement.",
+      { tag: demoOrderTag + " · FILLED" }),
   ],
 }, {
   id: "closing", title: "OptiMarket", tag: "HASHKEY CHAIN · HSKSWAP · QWEN3 · MCP",

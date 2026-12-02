@@ -8,7 +8,7 @@
 | 00:55–01:12 | Direct settlement + HSKSwap | 600 WHSK fill directly and 400 through HSKSwap in one transaction. |
 | 01:12–01:28 | Price and service fee optimization | The engine selects 0.080720996 vs. the 0.08125 midpoint. The service fee is 0.0012 USDT. |
 | 01:28–01:41 | Private institutional matching | The two-party route returns 8,599.997 USDT, 449.999 USDT more than the single-party route. |
-| 01:41–01:55 | Pending orders re-optimize automatically | The same order fills automatically. The mock ledger records 8.527 USDT in net proceeds. |
+| 01:41–01:55 | Pending orders re-optimize automatically | All 100 WETH lots fill automatically, with no manual settlement. |
 | 01:55–02:00 | OptiMarket | OptiMarket for retail and institutional trading. |
 
 The two-minute film shows the full browser viewport. English.srt contains the same timings as the captions below the app.
