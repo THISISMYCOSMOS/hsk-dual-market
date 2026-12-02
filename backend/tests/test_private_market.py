@@ -568,3 +568,41 @@ def test_signed_official_limit_api_validates_and_matches_exact_btc_cash(app):
         assert buy_receipt["fills"][0]["notional"] == "12.000002"
         assert client.get(depth).json()["asks"] == []
         assert client.get(depth).json()["bids"] == []
+
+
+def test_failed_delivery_start_leaves_the_book_untouched():
+    market, owner, order, now = fixture()
+
+    class Refusing:
+        network = "Mock"
+
+        def check(self, taker):
+            raise ValueError("ONE_SHOT_SCOPE")
+
+        def start(self, taker, plan, keys, summary):
+            raise ValueError("ONE_SHOT_SCOPE")
+
+    env = encrypted(market, owner, order)
+    remaining = market.book.remaining.copy()
+    with pytest.raises(ValueError, match="ONE_SHOT_SCOPE"):
+        market.route(env, now, delivery=Refusing())
+    assert {k: v for k, v in market.book.remaining.items() if k in remaining} == remaining
+    assert market.book.remaining[order.id] == order.qty
+    assert not market.adapter.accepted
+
+
+def test_relay_releases_the_side_only_when_nothing_settled():
+    from fastapi import HTTPException
+    from backend.app.institutional.relay import DemoRelay
+
+    def boom(*args):
+        raise RuntimeError("rpc down")
+
+    relay = DemoRelay("Local EVM", boom, lambda side: None, ["Sell"])
+    market, owner, order, now = fixture()
+    delivery = relay.authorize(relay.code, "t1")
+    taker = type("T", (), dict(side="Sell", qty=10000, asset="USD", quoteCurrency="HKD"))
+    delivery.start(taker, None, {}, {"side": "Sell", "details": {}})
+    relay.jobs["t1"][1].exception()
+    assert relay.result("Bearer t1")["status"] == "Failed"
+    assert "Sell" in relay.available_sides

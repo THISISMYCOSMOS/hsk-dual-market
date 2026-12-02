@@ -16,6 +16,7 @@ class DemoRelay:
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.available_sides = set(sides)
         self.jobs = {}
+        self.released = set()
 
     def authorize(self, code, token):
         if not secrets.compare_digest(code, self.code):
@@ -25,18 +26,25 @@ class DemoRelay:
         class Authorized:
             network = relay.network
 
+            def check(self, taker):
+                with relay.lock:
+                    self._check(taker)
+
+            def _check(self, taker):
+                if (
+                    token in relay.jobs
+                    or taker.side not in relay.available_sides
+                    or taker.qty != 10000
+                    or (
+                        relay.network != "Local EVM"
+                        and (taker.asset, taker.quoteCurrency) != ("USD", "HKD")
+                    )
+                ):
+                    raise ValueError("ONE_SHOT_SCOPE")
+
             def start(self, taker, plan, keys, summary):
                 with relay.lock:
-                    if (
-                        token in relay.jobs
-                        or taker.side not in relay.available_sides
-                        or taker.qty != 10000
-                        or (
-                            relay.network != "Local EVM"
-                            and (taker.asset, taker.quoteCurrency) != ("USD", "HKD")
-                        )
-                    ):
-                        raise ValueError("ONE_SHOT_SCOPE")
+                    self._check(taker)
 
                     def settle():
                         with optional_trace(
@@ -70,6 +78,12 @@ class DemoRelay:
                     receipt = self.recover(result["side"]) or {"status": "Failed"}
                 except Exception:
                     receipt = {"status": "Submitting"}
+                if receipt["status"] == "Failed":
+                    # Recovery found nothing on chain: the one-shot side was not spent.
+                    with self.lock:
+                        if authorization[7:] not in self.released:
+                            self.released.add(authorization[7:])
+                            self.available_sides.add(result["side"])
         status = receipt["status"]
         values = (
             {} if status == "Confirmed" else dict(total=None, seller=None, buyer=None)
