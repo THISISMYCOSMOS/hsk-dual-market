@@ -32,6 +32,27 @@ class LegacyRecordError(ValueError):
     pass
 
 
+def key_directory():
+    """Where local storage keys live: never the database folder, so a copy of it reveals nothing."""
+    configured = os.getenv("HSK_PRIVATE_PREORDER_KEY_DIR")
+    if configured:
+        return Path(configured)
+    state = os.getenv("XDG_STATE_HOME") or str(Path.home() / ".local/state")
+    return Path(state) / "hsk-dual-market" / "preorder-keys"
+
+
+def publish_key(path, key):
+    """Publish a complete 0600 key atomically, including across local workers."""
+    with tempfile.NamedTemporaryFile(dir=path.parent) as tmp:
+        tmp.write(key)
+        tmp.flush()
+        os.fsync(tmp.fileno())
+        try:
+            os.link(tmp.name, path)
+        except FileExistsError:
+            pass
+
+
 def storage_key(store):
     configured = os.getenv("HSK_PRIVATE_PREORDER_KEY")
     if configured:
@@ -41,18 +62,22 @@ def storage_key(store):
         raise ValueError("PRIVATE_PREORDER_KEY_REQUIRED")
     if not url.database or url.database == ":memory:":
         return os.urandom(SecretBox.KEY_SIZE)
-    path = Path(url.database + ".preorder-key")
+    database = Path(url.database).resolve()
+    folder = key_directory().resolve()
+    if folder == database.parent or database.parent in folder.parents:
+        raise ValueError("PRIVATE_PREORDER_KEY_BESIDE_DATABASE")
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(folder, 0o700)
+    # One key per database file, named by its absolute path.
+    path = folder / (hashlib.sha256(str(database).encode()).hexdigest() + ".key")
+    legacy = Path(str(database) + ".preorder-key")
     if not path.exists():
-        # Publish the complete 0600 key atomically, including across local workers.
-        with tempfile.NamedTemporaryFile(dir=path.parent) as tmp:
-            tmp.write(os.urandom(SecretBox.KEY_SIZE))
-            tmp.flush()
-            os.fsync(tmp.fileno())
-            try:
-                os.link(tmp.name, path)
-            except FileExistsError:
-                pass
-    return path.read_bytes()
+        # Earlier builds kept the key next to the database. Move it out so open orders still decrypt.
+        publish_key(path, legacy.read_bytes() if legacy.exists() else os.urandom(SecretBox.KEY_SIZE))
+    key = path.read_bytes()
+    if legacy.exists() and legacy.read_bytes() == key:
+        legacy.unlink()
+    return key
 
 
 class Preorders:

@@ -606,3 +606,71 @@ def test_relay_releases_the_side_only_when_nothing_settled():
     relay.jobs["t1"][1].exception()
     assert relay.result("Bearer t1")["status"] == "Failed"
     assert "Sell" in relay.available_sides
+
+
+def resting_preorder(store, now, price=7800000, token="resting"):
+    from backend.app.institutional.preorders import Preorders
+
+    owner = Account.create()
+    market = DemoMarket(owner.address, "direct", now, defer_book=True)
+    order = intent(
+        market.book.scope, "A", "Buy", 10000, price, now + 7200, timing="LIMIT",
+        peers=list(PEERS), routes=["Institution", "Market Maker"],
+    )
+    envelope = seal(signed(order, owner), market.book.descriptor()["publicKey"])
+    preorders = Preorders(store)
+    status = preorders.submit(token, market, envelope, now)["status"]
+    assert status == ("FILLED" if price >= 7810000 else "OPEN")
+    return preorders
+
+
+def test_copied_preorder_folder_does_not_reveal_orders(tmp_path, tmp_path_factory, monkeypatch):
+    import shutil
+    from backend.app.institutional.preorders import Preorders
+    from backend.app.orderbook.store import Store
+
+    data = tmp_path / "state"
+    data.mkdir()
+    now = int(time.time())
+    preorders = resting_preorder(Store("sqlite:///" + str(data / "orders.db")), now, 7810000, "filled")
+    assert preorders.get("filled")["status"] == "FILLED"
+    preorders.store.engine.dispose()
+    copy = tmp_path / "copy"
+    shutil.copytree(data, copy)
+    assert not [p.name for p in copy.iterdir() if "key" in p.name]
+    # Someone holding only the copied folder has no key for the TEE key and envelope stored there.
+    monkeypatch.setenv("HSK_PRIVATE_PREORDER_KEY_DIR", str(tmp_path_factory.mktemp("thief")))
+    # The stored receipt cannot be read without the key kept outside the copied folder.
+    assert Preorders(Store("sqlite:///" + str(copy / "orders.db"))).get("filled") is None
+
+
+def test_preorder_key_moves_out_of_database_folder_and_rechecks(tmp_path, monkeypatch):
+    from backend.app.institutional.preorders import Preorders, storage_key
+    from backend.app.orderbook.store import Store
+
+    monkeypatch.setenv("HSK_ORDER_LOG", str(tmp_path / "orders.jsonl"))
+    data = tmp_path / "state"
+    data.mkdir()
+    legacy = data / "orders.db.preorder-key"
+    key = secrets.token_bytes(32)
+    legacy.write_bytes(key)
+    db = "sqlite:///" + str(data / "orders.db")
+    now = int(time.time())
+    first = resting_preorder(Store(db), now)
+    # The earlier key next to the database is moved, not discarded: existing records still decrypt.
+    assert not legacy.exists()
+    first.store.engine.dispose()
+    resumed = Preorders(Store(db))
+    assert storage_key(resumed.store) == key
+    assert resumed.get("resting") is None  # open orders are served by the shared book, not this receipt reader
+    resumed.step(now + 3605)
+    assert resumed.get("resting")["status"] == "FILLED"
+
+
+def test_storage_key_refuses_the_database_folder(tmp_path, monkeypatch):
+    from backend.app.institutional.preorders import storage_key
+    from backend.app.orderbook.store import Store
+
+    monkeypatch.setenv("HSK_PRIVATE_PREORDER_KEY_DIR", str(tmp_path / "keys"))
+    with pytest.raises(ValueError, match="PRIVATE_PREORDER_KEY_BESIDE_DATABASE"):
+        storage_key(Store("sqlite:///" + str(tmp_path / "orders.db")))

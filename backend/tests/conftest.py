@@ -43,3 +43,9 @@ def actors():
 @pytest.fixture
 def app(tmp_path):
     return create_app("sqlite:///" + str(tmp_path / "hsk.db"), "MOCK", run_worker=False)
+
+
+@pytest.fixture(autouse=True)
+def preorder_keys(tmp_path_factory, monkeypatch):
+    # Storage keys live outside the database folder; keep test keys out of the user's home.
+    monkeypatch.setenv("HSK_PRIVATE_PREORDER_KEY_DIR", str(tmp_path_factory.mktemp("preorder-keys")))
