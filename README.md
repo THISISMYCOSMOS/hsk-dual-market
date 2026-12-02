@@ -2,13 +2,13 @@
 
 *One agent, two markets: retail and institutional. Formerly HSK Dual-Market (OptiMarket); the app header in the screenshots still shows the old name.*
 
-Two traders with opposite orders on WHSK/USDT swap with each other when that beats the DEX quote after costs. Users sign the terms, a local AI copilot only drafts them, and the settlement contract enforces them on HashKey testnet (chain 133). Institutions, which already trade size off-chain through RFQ, place private limit orders; the aim is a matched price better than an RFQ quote for both sides, settled under a signed mandate. The Copilot cannot sign or send.
+HSK OptimalMarket is a trading agent for WHSK/USDT. Instead of sending every order to the HSKSwap pool, it matches opposite orders off-chain and settles them directly on chain only when both sides beat their own DEX quote; the settlement contract re-checks both quotes when the trade lands and reverts otherwise. Institutions, which already trade size off-chain through RFQ, place private limit orders; the aim is a matched price better than an RFQ quote for both sides, settled under a signed mandate. Users sign every order; the local AI Copilot reads the market and drafts orders but cannot sign or send. On HashKey testnet (chain 133): 22 retail and 12 institutional settlements, 9 deliberately broken settlements refused by the contracts, and both settlement contracts source-verified.
 
 ![The Retail testnet settlement receipt panel for tx 0x4513...b999 on chain 133: seller and buyer rows, each fill next to its DEX-only benchmark, and the explorer link](docs/media/01-receipt-133.png)
 
 [Demo video (100 s), plays in the browser](https://cdn.jsdelivr.net/gh/THISISMYCOSMOS/hsk-optimal-market@c834df68470b6fce618dd4f15a541d82ca9196d9/reports/optimarket-demo-133/OptiMarket-Demo-133.mp4) ([file on GitHub](https://github.com/THISISMYCOSMOS/hsk-optimal-market/blob/main/reports/optimarket-demo-133/OptiMarket-Demo-133.mp4)) | [Demo-wallet trade on chain 133](https://testnet-explorer.hskchain.net/tx/0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999) | [Institutional order from the app, settled on chain 133](https://testnet-explorer.hskchain.net/tx/0xfecec824c813df00065ceca58ea2bde002dc21ffe5a144caf95de55ed05e38d4)
 
-Hackathon prototype on a tiny test pool: the figures prove a mechanism, not a saving. Read [Limitations](#limitations) before you judge them.
+Prototype on our own tiny test pool: the figures show the mechanism, not the size of a saving. See [Limitations](#limitations).
 
 **Contents:** [Proof at a glance](#proof-at-a-glance) | [Track fit](#track-fit-ai-agent-trading) | [What it does](#what-it-does) | [User flows](#user-flows) | [How it works](#how-it-works) | [Results on 133](#results-on-133) | [Guards and tests](#guards-and-tests) | [FAQ](#faq) | [Limitations](#limitations) | [Run it](#run-it) | [Status](#status) | [Details](#details) | [Submission info](#submission-info)
 
@@ -279,7 +279,7 @@ Files: `reports/dual-market/institution-refusals-133/`. Test: `backend/tests/tes
 
 ## Guards and tests
 
-Where each guard is enforced and which test shows it refusing. Every refusal below is shown by a Solidity test, a Python test or a fork run, not by an on-chain revert (see [Limitations](#limitations)).
+Where each guard is enforced and which test shows it refusing. Each guard has a test that makes it refuse. Nine were also refused on chain 133 (tables in [Results on 133](#results-on-133)): `QuoteChanged`, `InvalidSignature`, `InactiveOrder`, `FeeLimit`, `Expired`, `CounterpartyNotPermitted`, `LimitPriceBreached`, `Unauthorized`, `InvalidBatch`.
 
 | Guard | Enforced in | Failure | Test |
 |---|---|---|---|
@@ -318,7 +318,7 @@ The Solidity tests are in `contracts/test` (`Settlement.t.sol`, `QuotedRetailSet
 ## FAQ
 
 **Where do the opposite orders come from when volume is low?**
-From other users' signed orders. A signed limit order rests until its expiry, and each new order is checked against the resting ones. A browser test on the local mock engine covers this; it has not been run on 133. If the user allowed it, the unmatched part of an incoming order can go to the DEX in the same transaction (tested on a fork only; the one hybrid attempt on 133 was refused as uneconomic). We have no market makers or order flow lined up, and both 133 trades used wallets we control.
+From other users' signed orders. A signed limit order rests until its expiry, and each new order is checked against the resting ones. A browser test on the local mock engine covers this; it has not been run on 133. If the user allowed it, the unmatched part of an incoming order can go to the DEX in the same transaction (tested on a fork only; the one hybrid attempt on 133 was refused as uneconomic). We have no market makers or order flow lined up, and every 133 settlement used test wallets we control.
 
 **Who is this for, and at what size does it help?**
 WHSK/USDT traders whose orders are large enough that the DEX fee and price impact cost more than one settlement. Read-only quotes on the mainnet 177 pool (sell quotes at block 30942140, buy quotes at block 30942145, `reports/dual-market/mainnet-177-price-impact-20261203.json`) show what a full swap costs against the pool's mid price:
@@ -343,7 +343,7 @@ Less than with a custodial venue, but not nothing.
 - On the retail contract an admin key can pause settlement; it cannot move user funds. On testnet the operator and deployer are one team key.
 
 **How is this different from a DEX aggregator?**
-An aggregator splits one order across pools. This matches two users' opposite orders with each other and uses the pool only for the incoming order's remainder, if the user allowed it. The contract re-reads a DEX quote for each side at inclusion and reverts (`QuoteChanged`) if any differs from the plan's; if either side does not beat its quote by its signed minimum, nothing settles (`NoTrade`). Matching opposite orders is a known idea; we do not claim it is new.
+An aggregator splits one order across pools. This matches two users' opposite orders with each other and uses the pool only for the incoming order's remainder, if the user allowed it. The contract re-reads a DEX quote for each side at inclusion and reverts (`QuoteChanged`) if any differs from the plan's; if either side does not beat its quote by its signed minimum, nothing settles (`NoTrade`). Matching opposite orders is known; what this project adds is the on-chain re-check of both sides' DEX quotes when the trade lands.
 
 **Why an AI copilot, and why a local model?**
 It answers pool questions in plain language with block-pinned numbers and turns a sentence into order fields the user reviews. Its tools are the boundary: none signs, sends or registers anything (see [How it works](#how-it-works)). It runs locally because institutional orders must not be sent to an external model provider.
@@ -371,7 +371,7 @@ No, by design. The two markets share the copilot and the fee and price-bound rul
 Needs Python 3.12, Node.js 22, Foundry and solc 0.8.26. Commands assume macOS, Linux or WSL.
 
 ```sh
-git clone https://github.com/THISISMYCOSMOS/hsk-optimal-market.git && cd hsk-dual-market
+git clone https://github.com/THISISMYCOSMOS/hsk-optimal-market.git && cd hsk-optimal-market
 make setup                                  # venv, npm ci, frontend build
 LLM_PROVIDER=ollama make dev-fork           # backend + web app on a local mainnet fork (needs the local model, see below)
 # open http://127.0.0.1:5189/               # local trade screen
@@ -395,9 +395,9 @@ The Copilot needs Ollama with `qwen3:1.7b` and `qwen2.5:3b` on loopback. Setup, 
 Verified 2026-12-03 on branch `claude/testnet-retail-deploy`:
 
 - Retail: 22 settlements on chain 133, all `DIRECT_MATCH`, status 1, settlement runtime code matches the source build. Institutional: 12 settlements on chain 133 (one script order, one app order, 10 more app-book orders), all status 1, and 5 refusals, all status 0; runtime code matches the source build. Retail refusals: 4, all status 0. Both settlement contracts are source-verified on the 133 explorer.
-- Tests (2026-12-03 04:35 KST, commit 68322ca; summary in `reports/dual-market/test-run-20261203-0435.txt`): backend pytest 360 passed, 0 failed; Playwright 52 of 53 passed (the one left, `institutional-trading`, could not start on the Windows test host because the spec launches a Linux venv path; it is not a code failure); Solidity 54 passed (7 suites, excluding ForkTest), Copilot: 29 refusal checks over 18 phrasings plus 10 checks that allowed requests pass.
+- Tests (2026-12-03 04:35 KST, commit 68322ca; summary in `reports/dual-market/test-run-20261203-0435.txt`): backend pytest 360 passed, 0 failed; Playwright 44 of 45 passed (the one left, `institutional-trading`, could not start on the Windows test host because the spec launches a Linux venv path; it is not a code failure); Solidity 54 passed (7 suites, excluding ForkTest), Copilot: 29 refusal checks over 18 phrasings plus 10 checks that allowed requests pass.
 - `make test-fork` (2 of the 10 fork tests), `make test-authorized-fork`, `make institution-local` and the local rehearsal exit 0.
-- Each testnet fix (token pair, plan validity, 133 snapshot lag, the "DEX 빼고" follow-up, wallet proof for the demo account) has a test that failed before the fix and passed after. The wallet balance display on chain 133 was checked in the browser only.
+- Each testnet fix (token pair, plan validity, 133 snapshot lag, the "DEX 빼고" follow-up, wallet proof for the demo account) has a regression test; before/after runs are recorded for two of them. The wallet balance display on chain 133 was checked in the browser only.
 
 ## Details
 

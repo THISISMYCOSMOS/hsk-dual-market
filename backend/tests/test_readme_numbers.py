@@ -383,6 +383,8 @@ def test_institution_tables_match_the_files():
         has(f"| {i} | {d['side']} | {d['quantity']:,} | {d['limitPrice'] / 1_000_000:.4f} | {d['fillPrice'] / 1_000_000:.4f} | "
             f"[{tx[:6]}...{tx[-4:]}](https://testnet-explorer.hskchain.net/tx/{tx}) | {d['block']} |")
     has(f"Refused on 133: {len(INST_REFUSALS)} institutional settlements were sent with one term broken each.")
+    has(f"On HashKey testnet (chain 133): {len(TRADES) + 2} retail and {len(INST_FILLS) + 2} institutional settlements, "
+        f"{len(REFUSALS) + len(INST_REFUSALS)} deliberately broken settlements refused by the contracts")
     for d in INST_REFUSALS:
         s, r = d["settlement"], d["revert"]
         assert s["status"] == 0 and r["error"] == d["expectedError"] and d["balances"]["before"] == d["balances"]["after"]
@@ -522,8 +524,14 @@ def test_recorded_test_run_summary():
     text = (EV / "test-run-20261203-0435.txt").read_text(encoding="utf-8")
     has("backend pytest 360 passed, 0 failed")
     assert "pytest: 360 passed, 0 failed" in text
-    has("Playwright 52 of 53 passed")
-    assert "42 passed, 3 failed" in text and "10 passed" in text  # 42 + 10 rerun = 52 of 53
+    specs = {name: (int(ok), int(fail)) for name, ok, fail in re.findall(r"^([\w-]+) ok=(\d+) fail=(\d+)$", text, re.M)}
+    total = sum(ok + fail for ok, fail in specs.values())
+    assert sum(ok for ok, _ in specs.values()) == 42 and "rerun guardrail-gaps+testnet-receipts with correct 133 build: 10 passed" in text
+    rerun = specs.pop("guardrail-gaps"), specs.pop("testnet-receipts")
+    assert sum(ok + fail for ok, fail in rerun) == 10  # the rerun covered both specs in full
+    passed = 10 + sum(ok for ok, _ in specs.values())
+    assert (passed, total) == (44, 45)
+    has(f"Playwright {passed} of {total} passed")
     has("Solidity 54 passed (7 suites")
     assert "7 suites, 54 passed, 0 failed" in text
 
