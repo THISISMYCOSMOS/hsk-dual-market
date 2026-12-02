@@ -28,6 +28,7 @@ On chain 133, tx 0x4513...b999 (block 36521165, status 1): the seller received 9
 | 20 more retail direct matches settled on chain 133, 22 retail settlements in all | blocks 36528217 to 36529305, all status 1; in each one both sides beat their own DEX quote after fees | [table](#more-retail-trades-on-133), `reports/dual-market/retail-trades-133/` |
 | The settlement contract refuses broken terms on chain 133 | 4 deliberately broken settlements, all status 0 with the expected contract error and no balance change | [table](#refused-on-133-the-contract-says-no), `reports/dual-market/retail-refusals-133/` |
 | An institutional order placed in the app settled on chain 133 | tx 0xfece...38d4, block 36526290: the institution wallet got 78,000 test HKD for 10,000 test USD | [explorer](https://testnet-explorer.hskchain.net/tx/0xfecec824c813df00065ceca58ea2bde002dc21ffe5a144caf95de55ed05e38d4), `reports/dual-market/institution-book-133.json` |
+| 10 more institutional orders from the app's book settled on chain 133, and 5 broken ones refused | all fills status 1 inside the signed limit; all refusals status 0 with the expected contract error | [table](#more-institutional-settlements-on-133), `reports/dual-market/institution-trades-133/` |
 | Both settlement contracts are source-verified on the 133 explorer | `QuotedRetailSettlement` and `InstitutionalSettlement` show `is_verified: true` (Blockscout, solc 0.8.26) | [retail contract](https://testnet-explorer.hskchain.net/address/0xC475AeFe40ce3555135B14F1ff8f2a72D281a695?tab=contract), [institutional contract](https://testnet-explorer.hskchain.net/address/0x52bE78f52492d6Ce4f0A0E39d32f0BA2396e211D?tab=contract), `reports/dual-market/explorer-verification-133.json` |
 | Both settlement contracts' deployed code matches the source build | retail 11,249 bytes, institutional 4,126 bytes, read-only RPC, no transaction | `reports/dual-market/retail-bytecode-check.json`, `reports/dual-market/institution-testnet-evidence.json` |
 | You can recheck the demo trade without our code | read-only RPC recipe | [Recheck the demo trade](#recheck-the-demo-trade-with-read-only-rpc-calls) |
@@ -243,6 +244,39 @@ Expected output, which matches `blockBalancesBefore` and `blockBalancesAfter` in
 
 The seller gains 928 and the buyer pays 999; the difference of 71 is the service fee (36 + 35). For the receipt, call `eth_getTransactionReceipt` for `0x4513...b999`: `status` is `0x1`, `to` is the settlement contract, `gasUsed` is 750,980. This recipe was run once on 2026-12-03 and returned the values above. A read-only check of the deployment itself (addresses, operator, code hash) is in [on-chain evidence](docs/details/onchain-evidence.md).
 
+<!-- institution-133 -->
+### More institutional settlements on 133
+
+10 more institutional orders were placed in the app's private limit book (through the same code path as the Institutional tab), matched there, and each fill was settled on chain 133 in one delivery-versus-payment transaction under the institution's EIP-712 mandate. Every one has status 1, the fill price is inside the institution's signed limit, and the balance changes of both wallets equal the quantity and quantity x price. USD/HKD test tokens; prices in HKD per USD.
+
+| # | Institution | USD | Signed limit | Fill price | Settlement tx | Block |
+|---|---|---|---|---|---|---|
+| 1 | Buy | 3,000 | 7.8027 | 7.8025 | [0xfa47...79a3](https://testnet-explorer.hskchain.net/tx/0xfa4757f6943b6a3146baca45659ace62b987964f2e3c94c363a347ac0b1e79a3) | 36529868 |
+| 2 | Buy | 5,000 | 7.7991 | 7.7988 | [0x812a...9665](https://testnet-explorer.hskchain.net/tx/0x812afd1b98233b72ef5746572a8d6b6b51df67503fef12e21891bde22b209665) | 36529898 |
+| 3 | Sell | 14,000 | 7.8011 | 7.8012 | [0xe0e2...3c38](https://testnet-explorer.hskchain.net/tx/0xe0e2b159c9f441cace7d65cd768bb03feb867a8ee53e7b1982e5506190933c38) | 36529927 |
+| 4 | Sell | 19,000 | 7.7983 | 7.7986 | [0x4627...d08e](https://testnet-explorer.hskchain.net/tx/0x4627a675fd08c048814aace5e23a549302895a56575423f56d02ee0dd37bd08e) | 36529957 |
+| 5 | Sell | 10,000 | 7.8027 | 7.8029 | [0xd8f9...f157](https://testnet-explorer.hskchain.net/tx/0xd8f9ae44c298e94e50db4410124a8221d2dd3af5ade551f03962c244d925f157) | 36529987 |
+| 6 | Sell | 19,000 | 7.7982 | 7.7983 | [0x0765...4305](https://testnet-explorer.hskchain.net/tx/0x0765d9601a3b2e1f98cc1ff4c7ada2282a9b0571b23ddacb65f1fa78422d4305) | 36530016 |
+| 7 | Sell | 20,000 | 7.7968 | 7.7970 | [0xfa3c...ddbf](https://testnet-explorer.hskchain.net/tx/0xfa3c1a246d1eaf3a473da0014325eb2513400c454bb0f128204e64a454e7ddbf) | 36530045 |
+| 8 | Buy | 11,000 | 7.7995 | 7.7994 | [0xa1d3...f816](https://testnet-explorer.hskchain.net/tx/0xa1d3cfb673ba48c5c5aea8c9e67d98f1f8dc6cf032f76376f31989857c86f816) | 36530074 |
+| 9 | Buy | 11,000 | 7.8003 | 7.8002 | [0xf70b...e55a](https://testnet-explorer.hskchain.net/tx/0xf70b57748a2c1164e9413d958c47236c9b375276361979ed33abf24d60a8e55a) | 36530103 |
+| 10 | Buy | 16,000 | 7.8000 | 7.7997 | [0xd65c...0611](https://testnet-explorer.hskchain.net/tx/0xd65c73c8aebcb2bb10a4e87874f8e5090f786ce774f27776554b173ea6c40611) | 36530132 |
+
+Files: `reports/dual-market/institution-trades-133/`. Test: `backend/tests/test_institution_trades_133.py`.
+
+Refused on 133: 5 institutional settlements were sent with one term broken each. All were mined with status 0, the contract returned the error below (decoded by replaying the call at the block before), and no balance moved.
+
+| # | What was tried | Settlement tx | Block | Status | Contract error |
+|---|---|---|---|---|---|
+| 1 | the mandate's expiry had passed | [0xdfae...dd67](https://testnet-explorer.hskchain.net/tx/0xdfae4e96b868087651dd2a99e76e7fdc00a726d958244633b3d39d682005dd67) | 36530179 | 0 | `Expired` |
+| 2 | a counterparty the mandate does not allow | [0x1f99...b55a](https://testnet-explorer.hskchain.net/tx/0x1f99c18c2cb4f1a1c02c59a59e016f9098d7fc397d5e6517952794718324b55a) | 36530190 | 0 | `CounterpartyNotPermitted` |
+| 3 | a fill price worse than the signed limit | [0xba36...cee6](https://testnet-explorer.hskchain.net/tx/0xba36bec37faf10560f43714a778e28aaf610cb5028b8e73ac2dbf921c23ccee6) | 36530201 | 0 | `LimitPriceBreached` |
+| 4 | a mandate signed by the relayer key instead of the institution | [0x31a9...cfc3](https://testnet-explorer.hskchain.net/tx/0x31a96af3761e40fd8ac373a3cbf82717b413315d979acb8e09bdd21b877fcfc3) | 36530212 | 0 | `Unauthorized` |
+| 5 | the same order settled a second time | [0xe7f8...1d6a](https://testnet-explorer.hskchain.net/tx/0xe7f834d949bc781eb3c3b989d7a954b6a868f41adacdd17203e9e679b4721d6a) | 36530226 | 0 | `InvalidBatch` |
+
+Files: `reports/dual-market/institution-refusals-133/`. Test: `backend/tests/test_institution_refusals_133.py`.
+<!-- /institution-133 -->
+
 ## Guards and tests
 
 Where each guard is enforced and which test shows it refusing. Every refusal below is shown by a Solidity test, a Python test or a fork run, not by an on-chain revert (see [Limitations](#limitations)).
@@ -360,7 +394,7 @@ The Copilot needs Ollama with `qwen3:1.7b` and `qwen2.5:3b` on loopback. Setup, 
 
 Verified 2026-12-03 on branch `claude/testnet-retail-deploy`:
 
-- Retail: 22 settlements on chain 133, all `DIRECT_MATCH`, status 1, settlement runtime code matches the source build. Institutional: one deployment and one settlement on chain 133, status 1, runtime code matches the source build. Both settlement contracts are source-verified on the 133 explorer.
+- Retail: 22 settlements on chain 133, all `DIRECT_MATCH`, status 1, settlement runtime code matches the source build. Institutional: 12 settlements on chain 133 (one script order, one app order, 10 more app-book orders), all status 1, and 5 refusals, all status 0; runtime code matches the source build. Retail refusals: 4, all status 0. Both settlement contracts are source-verified on the 133 explorer.
 - Tests (2026-12-03 04:35 KST, commit 68322ca; summary in `reports/dual-market/test-run-20261203-0435.txt`): backend pytest 360 passed, 0 failed; Playwright 52 of 53 passed (the one left, `institutional-trading`, could not start on the Windows test host because the spec launches a Linux venv path; it is not a code failure); Solidity 54 passed (7 suites, excluding ForkTest), Copilot: 29 refusal checks over 18 phrasings plus 10 checks that allowed requests pass.
 - `make test-fork` (2 of the 10 fork tests), `make test-authorized-fork`, `make institution-local` and the local rehearsal exit 0.
 - Each testnet fix (token pair, plan validity, 133 snapshot lag, the "DEX 빼고" follow-up, wallet proof for the demo account) has a test that failed before the fix and passed after. The wallet balance display on chain 133 was checked in the browser only.

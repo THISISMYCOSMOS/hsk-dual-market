@@ -1,0 +1,78 @@
+{
+  "evidence": "HSK_TESTNET",
+  "chainId": 133,
+  "contract": "0x52bE78f52492d6Ce4f0A0E39d32f0BA2396e211D",
+  "assetToken": "0xa065D72cD7C48e4f8Ad4e65f1EdCA59da7a50F48",
+  "cashToken": "0x1F96Ab284c1a4FD9Cc3B1F261A31416c2dFb48Fa",
+  "what": "An institutional limit order placed and matched in the app's limit book, settled in one delivery-versus-payment transaction under the institution's EIP-712 mandate",
+  "pair": "USD/HKD",
+  "txHash": "0xfa4757f6943b6a3146baca45659ace62b987964f2e3c94c363a347ac0b1e79a3",
+  "block": 36529868,
+  "status": 1,
+  "gasUsed": 122868,
+  "l2FeeWei": "122990868000000",
+  "l1FeeWei": "200109491",
+  "relayer": "0x82E842F3e91C8d8A29A31fCdd452Dd52733f1Ea4",
+  "side": "Buy",
+  "quantity": 3000,
+  "limitPrice": 7802700,
+  "fillPrice": 7802500,
+  "cash": 23407500000,
+  "expiry": 1796249957,
+  "allowedCounterparty": "0x6EA07b55C3d4da4Ec1268EeD95461fCFD09f7403",
+  "allowedCounterparties": [
+    "0x6EA07b55C3d4da4Ec1268EeD95461fCFD09f7403"
+  ],
+  "institution": "0x060710F37Dc3EBD0755d43522828098524911Aa1",
+  "counterparty": "0x6EA07b55C3d4da4Ec1268EeD95461fCFD09f7403",
+  "bookFill": {
+    "id": 1,
+    "takerOrderDigest": "e8b455df82237854f4bbffe51e29055892bc6003da2d642c80173543ce876af9",
+    "makerOrderDigest": "bd24329f663d7f700c34c80f1f95bc2ab752acd50f49edf5926de53b5cae1ad5",
+    "matchedAt": 1796246357,
+    "takerOrderQty": 3000
+  },
+  "units": {
+    "quantity": "USD (test token units)",
+    "price": "micro-HKD per USD",
+    "cash": "micro-HKD (test token units)"
+  },
+  "balances": {
+    "blockBefore": 36529867,
+    "blockAfter": 36529868,
+    "before": {
+      "0x060710F37Dc3EBD0755d43522828098524911Aa1": {
+        "asset": "82000",
+        "cash": "436801400000"
+      },
+      "0x6EA07b55C3d4da4Ec1268EeD95461fCFD09f7403": {
+        "asset": "3000",
+        "cash": "0"
+      }
+    },
+    "after": {
+      "0x060710F37Dc3EBD0755d43522828098524911Aa1": {
+        "asset": "85000",
+        "cash": "413393900000"
+      },
+      "0x6EA07b55C3d4da4Ec1268EeD95461fCFD09f7403": {
+        "asset": "0",
+        "cash": "23407500000"
+      }
+    }
+  },
+  "deltas": {
+    "0x060710F37Dc3EBD0755d43522828098524911Aa1": {
+      "asset": 3000,
+      "cash": -23407500000
+    },
+    "0x6EA07b55C3d4da4Ec1268EeD95461fCFD09f7403": {
+      "asset": -3000,
+      "cash": 23407500000
+    }
+  },
+  "bulkFundingTxs": [
+    "0x8e3164ce722c7b752d19910a6082634918ce4b270572d11290078b54fd053dcd"
+  ],
+  "note": "The demo tokens emit no Transfer events; balances are balanceOf at blocks N-1 and N."
+}

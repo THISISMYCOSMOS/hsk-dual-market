@@ -355,7 +355,8 @@ def test_frontend_institution_evidence_matches():
 def test_all_explorer_links_point_at_recorded_txs():
     hashes = set(re.findall(r"testnet-explorer\.hskchain\.net/tx/(0x[0-9a-fA-F]{64})", README))
     book = load("institution-book-133.json")["settlement"]["txHash"]
-    trades = {t["settlementTx"] for t in TRADES} | {r["settlement"]["tx"] for r in REFUSALS}
+    trades = ({t["settlementTx"] for t in TRADES} | {r["settlement"]["tx"] for r in REFUSALS + INST_REFUSALS}
+              | {f["txHash"] for f in INST_FILLS})
     recorded = {DEMO["settlementTx"], FIRST["settlementTx"], INSTITUTION["settlement"]["transactionHash"], book} | trades
     assert hashes <= recorded and {DEMO["settlementTx"], book} | trades <= hashes
 
@@ -364,6 +365,28 @@ TRADES = [json.loads(f.read_text(encoding="utf-8"))
           for f in sorted((ROOT / "reports/dual-market/retail-trades-133").glob("trade-*.json"))]
 REFUSALS = [json.loads(f.read_text(encoding="utf-8"))
             for f in sorted((ROOT / "reports/dual-market/retail-refusals-133").glob("refusal-*.json"))]
+
+
+INST_FILLS = [json.loads(f.read_text(encoding="utf-8"))
+              for f in sorted((ROOT / "reports/dual-market/institution-trades-133").glob("fill-*.json"))]
+INST_REFUSALS = [json.loads(f.read_text(encoding="utf-8"))
+                 for f in sorted((ROOT / "reports/dual-market/institution-refusals-133").glob("refusal-*.json"))]
+
+
+def test_institution_tables_match_the_files():
+    has(f"{len(INST_FILLS)} more institutional orders were placed in the app's private limit book")
+    for i, d in enumerate(INST_FILLS, 1):
+        assert d["status"] == 1 and d["chainId"] == 133
+        better = d["fillPrice"] <= d["limitPrice"] if d["side"] == "Buy" else d["fillPrice"] >= d["limitPrice"]
+        assert better and d["cash"] == d["quantity"] * d["fillPrice"]
+        tx = d["txHash"]
+        has(f"| {i} | {d['side']} | {d['quantity']:,} | {d['limitPrice'] / 1_000_000:.4f} | {d['fillPrice'] / 1_000_000:.4f} | "
+            f"[{tx[:6]}...{tx[-4:]}](https://testnet-explorer.hskchain.net/tx/{tx}) | {d['block']} |")
+    has(f"Refused on 133: {len(INST_REFUSALS)} institutional settlements were sent with one term broken each.")
+    for d in INST_REFUSALS:
+        s, r = d["settlement"], d["revert"]
+        assert s["status"] == 0 and r["error"] == d["expectedError"] and d["balances"]["before"] == d["balances"]["after"]
+        has(f"[{s['tx'][:6]}...{s['tx'][-4:]}](https://testnet-explorer.hskchain.net/tx/{s['tx']}) | {s['block']} | 0 | `{r['error']}` |")
 
 
 def test_refusals_table_matches_the_refusal_files():

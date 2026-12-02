@@ -57,7 +57,7 @@ def read_fill(db, fill_id=None):
 
 def settle(w3, folder, local, fill):
     """One fill becomes one mandate-checked settlement. A journal per fill prevents a second send."""
-    journal_folder = folder / "fills" / str(fill["id"])
+    journal_folder = folder / "fills" / str(fill.get("journal", fill["id"]))
     journal_folder.mkdir(parents=True, exist_ok=True)
     prior = journal_folder / "submission.json"
     if prior.exists():
@@ -79,7 +79,8 @@ def settle(w3, folder, local, fill):
     cash = fill["fill_qty"] * fill["fill_price"]
     plan = Plan(legs=(Leg(order=fill["maker"], peer="B", qty=fill["fill_qty"], cash=cash),),
                 gross=cash, costs=0, net=cash)
-    keys = {"B": Account.create()}
+    # A caller that pre-funded the counterparty wallet in bulk passes its key; otherwise a fresh one.
+    keys = {"B": fill.get("counterparty") or Account.create()}
     mandate = build_mandate(request, owner.address, deployment.asset.address, deployment.cash.address,
                             {"B": keys["B"].address})
     approval = sign_mandate(owner, w3.eth.chain_id, deployment.settlement.address, mandate)

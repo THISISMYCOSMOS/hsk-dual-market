@@ -1,0 +1,78 @@
+{
+  "case": "already-settled",
+  "expectedError": "InvalidBatch",
+  "evidence": "HSK_TESTNET",
+  "chainId": 133,
+  "contract": "0x52bE78f52492d6Ce4f0A0E39d32f0BA2396e211D",
+  "relayer": "0x82E842F3e91C8d8A29A31fCdd452Dd52733f1Ea4",
+  "assetToken": "0xa065D72cD7C48e4f8Ad4e65f1EdCA59da7a50F48",
+  "cashToken": "0x1F96Ab284c1a4FD9Cc3B1F261A31416c2dFb48Fa",
+  "terms": {
+    "side": "Sell",
+    "quantity": 1000,
+    "limitPrice": 7800000,
+    "fillPrice": 7800500,
+    "expiry": 1796250696,
+    "institution": "0x060710F37Dc3EBD0755d43522828098524911Aa1",
+    "allowedCounterparties": [
+      "0x99EA01C4A1611fAA0cE6B44b85DC2d23775D1552"
+    ],
+    "settlingCounterparty": "0x99EA01C4A1611fAA0cE6B44b85DC2d23775D1552"
+  },
+  "firstSettlement": {
+    "tx": "0xfd959dc9191db183ba714d29d4d640e7696dad7c657f4a863f2e038bf9b4a8fc",
+    "block": 36530223,
+    "status": 1,
+    "gasUsed": 132494
+  },
+  "settlement": {
+    "tx": "0xe7f834d949bc781eb3c3b989d7a954b6a868f41adacdd17203e9e679b4721d6a",
+    "block": 36530226,
+    "status": 0,
+    "gasUsed": 39170,
+    "gasLimit": 800000,
+    "note": "explicit gas limit; estimateGas and eth_call preflight skipped",
+    "relayerDebitWei": "39209204445548"
+  },
+  "revert": {
+    "selector": "0x33b094a1",
+    "error": "InvalidBatch",
+    "replayBlock": 36530225,
+    "replayData": "0x33b094a1"
+  },
+  "balances": {
+    "blockBefore": 36530225,
+    "blockAfter": 36530226,
+    "before": {
+      "0x060710F37Dc3EBD0755d43522828098524911Aa1": {
+        "asset": "47000",
+        "cash": "725336500000"
+      },
+      "0x99EA01C4A1611fAA0cE6B44b85DC2d23775D1552": {
+        "asset": "1000",
+        "cash": "7800500000"
+      },
+      "0x915fEfaDB4c407dA55c82e127Fd00b8fe783fE82": {
+        "asset": "0",
+        "cash": "15601000000"
+      }
+    },
+    "after": {
+      "0x060710F37Dc3EBD0755d43522828098524911Aa1": {
+        "asset": "47000",
+        "cash": "725336500000"
+      },
+      "0x99EA01C4A1611fAA0cE6B44b85DC2d23775D1552": {
+        "asset": "1000",
+        "cash": "7800500000"
+      },
+      "0x915fEfaDB4c407dA55c82e127Fd00b8fe783fE82": {
+        "asset": "0",
+        "cash": "15601000000"
+      }
+    }
+  },
+  "fundingTxs": [
+    "0xe9721c0abddd8e378a22d1fddd1c156ae287dd1085e1be819aa2e34a809e01a8"
+  ]
+}
