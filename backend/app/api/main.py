@@ -540,12 +540,20 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
     def scoped_order_chat(data, browser, *, use_model=True):
         access = has_order_access(data, browser)
         scoped = data if access else data.model_copy(update={"orderId": None})
-        return order_chat_respond(scoped, lookup=order_chat_facts,
+        result = order_chat_respond(scoped, lookup=order_chat_facts,
                                   wallet=lambda request: retail_wallet_facts(request, browser),
                                   funding=(lambda request, target: retail_goal(request, target, browser))
                                   if data.context == "retail" else None,
                                   monitor=configured() if demo_enabled and use_model else None,
                                   pool=pool.view, use_model=demo_enabled and use_model)
+        follow_up = result["continuation"] or {}
+        reads_balance = follow_up.get("topic") == "wallet" or (
+            follow_up.get("topic") == "goal" and follow_up.get("target") is not None
+        )
+        if (data.context == "retail" and result["question"] and reads_balance and data.walletAddress
+                and data.walletAddress.lower() != chat_access.wallet(browser)):
+            result["needsWalletProof"] = True
+        return result
 
     def record_chat_usage(result):
         if result["llmCalls"]:

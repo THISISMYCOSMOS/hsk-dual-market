@@ -99,8 +99,11 @@ def test_read_only_routes_apply_prior_dex_choice_and_protect_signed_orders(app):
         assert first["results"][0]["tool"] == "compare_execution_routes"
         assert first["results"][0]["source"]["status"] == "MOCK"
         assert [row[0] for row in first["results"][0]["table"]["rows"]] == ["DEX", "Direct", "Hybrid"]
-        _, later = send(trader, "DEX를 사용하지 않는다면?", conversationId=first["conversationId"])
-        assert later["simulation"]["quantities"] == ["1000"] and not later["simulation"]["allowDex"]
+        for phrase in ("DEX를 사용하지 않는다면?", "DEX 빼고"):
+            events, later = send(trader, phrase, conversationId=first["conversationId"])
+            assert events[1]["tool"] == "compare_execution_routes"
+            assert later["simulation"]["quantities"] == ["1000"] and not later["simulation"]["allowDex"]
+            assert later["results"][0]["facts"]["DEX enabled"] == "No"
         assert another.post("/orders", json=order).json()["orderId"] == order_id
         _, denied = send(another, "내 주문 상태", orderId=order_id)
         assert denied["needsWalletProof"] and not denied["facts"]

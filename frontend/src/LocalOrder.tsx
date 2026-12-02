@@ -219,7 +219,7 @@ export function LocalOrderForm({
     </>
   );
   const assistant = (
-      <OrderChat context="retail" walletAddress={account ?? undefined} orderId={lastOrder?.account === account ? lastOrder?.id : trackedOrderId}
+      <OrderChat context="retail" walletAddress={demoSigner ? undefined : account ?? undefined} orderId={lastOrder?.account === account ? lastOrder?.id : trackedOrderId}
         current={{ side: terms.side, amount: terms.amount, price: terms.price, hours: terms.hours,
           allowPartial: terms.allowPartial, allowDex: terms.allowDex, fee: terms.fee,
           serviceFee: terms.serviceFee, saving: terms.saving, allowAutoExecution: terms.allowAutoExecution }}

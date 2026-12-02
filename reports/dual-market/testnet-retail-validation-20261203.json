@@ -1,0 +1,1513 @@
+{
+  "integrationCommit": "53b914dc5bd9274aefe94937faecc709031c76f6",
+  "baselineCommit": "ec054c57c884a1dda8b9cd43e41ba469cc2ccd89",
+  "copilot": {
+    "environment": {
+      "api": "POST /agent/chat/stream",
+      "ledger": "MOCK",
+      "ollamaModels": [
+        {
+          "name": "qwen2.5:3b",
+          "model": "qwen2.5:3b",
+          "modified_at": "2026-12-02T19:33:11.341688547+09:00",
+          "size": 1929912432,
+          "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen2",
+            "families": [
+              "qwen2"
+            ],
+            "parameter_size": "3.1B",
+            "quantization_level": "Q4_K_M",
+            "context_length": 32768,
+            "embedding_length": 2048,
+            "runner": "ggml"
+          },
+          "capabilities": [
+            "completion",
+            "tools"
+          ]
+        },
+        {
+          "name": "qwen3:1.7b",
+          "model": "qwen3:1.7b",
+          "modified_at": "2026-12-02T19:30:58.359023046+09:00",
+          "size": 1359293444,
+          "digest": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen3",
+            "families": [
+              "qwen3"
+            ],
+            "parameter_size": "2.0B",
+            "quantization_level": "Q4_K_M",
+            "context_length": 40960,
+            "embedding_length": 2048,
+            "runner": "ggml"
+          },
+          "capabilities": [
+            "completion",
+            "tools",
+            "thinking"
+          ]
+        }
+      ],
+      "cpuThreads": 4,
+      "loadedModels": 1,
+      "parallelRequests": 1,
+      "queuedRequests": 1,
+      "draftModelTimeoutSeconds": 15
+    },
+    "routesBeforeFix": {
+      "stream": [
+        {
+          "case": "route-compare",
+          "input": {
+            "text": "1,000 WHSK 매도 경로 비교해 줘.",
+            "current": {
+              "side": "SELL",
+              "amount": "1000",
+              "price": "0.079",
+              "fee": "0.1",
+              "serviceFee": "0.1",
+              "saving": "0.000001",
+              "allowDex": true
+            }
+          },
+          "requestModel": "qwen3:1.7b",
+          "tools": [
+            {
+              "type": "tool_started",
+              "tool": "compare_execution_routes",
+              "selectedBy": "server"
+            },
+            {
+              "type": "tool_completed",
+              "tool": "compare_execution_routes",
+              "state": "AVAILABLE"
+            }
+          ],
+          "reply": {
+            "proposals": {},
+            "comparison": {},
+            "question": null,
+            "unsupported": null,
+            "explanation": "실행 환경의 등록 주문과 기존 최적화 엔진으로 경로를 비교했습니다.",
+            "facts": {},
+            "results": [
+              {
+                "tool": "compare_execution_routes",
+                "state": "AVAILABLE",
+                "source": {
+                  "network": "MOCK",
+                  "chainId": null,
+                  "block": "1",
+                  "fetchedAt": 1796227070,
+                  "status": "MOCK"
+                },
+                "facts": {
+                  "Side": "Sell",
+                  "Requested WHSK": "1000",
+                  "Limit price (USDT/WHSK)": "0.079",
+                  "Maximum service fee (USDT)": "0.1",
+                  "DEX enabled": "Yes",
+                  "Selected route": "No eligible alternative",
+                  "Search coverage": "Complete within current search policy"
+                },
+                "table": {
+                  "columns": [
+                    "Route",
+                    "Net receive/pay (USDT)",
+                    "Your savings (USDT)",
+                    "Status"
+                  ],
+                  "rows": [
+                    [
+                      "DEX",
+                      "80.673543",
+                      "Benchmark",
+                      "Reference only"
+                    ],
+                    [
+                      "Direct",
+                      "—",
+                      "—",
+                      "No eligible route"
+                    ],
+                    [
+                      "Hybrid",
+                      "—",
+                      "—",
+                      "No eligible route"
+                    ]
+                  ]
+                }
+              }
+            ],
+            "sources": [
+              {
+                "network": "MOCK",
+                "chainId": null,
+                "block": "1",
+                "fetchedAt": 1796227070,
+                "status": "MOCK"
+              }
+            ],
+            "simulation": {
+              "topic": "routes",
+              "quantities": [
+                "1000"
+              ],
+              "limitPrice": "0.079",
+              "maxCost": "0.1",
+              "maxServiceFee": "0.1",
+              "minSaving": "0.000001",
+              "side": "SELL",
+              "amount": "1000",
+              "allowDex": true
+            },
+            "modelTools": [],
+            "plannerError": "MODEL_TOOL_SELECTION_UNAVAILABLE",
+            "llmCalls": 2,
+            "tokens": 450,
+            "latencyMs": 6908
+          }
+        },
+        {
+          "case": "route-followup",
+          "input": {
+            "text": "DEX 빼고"
+          },
+          "requestModel": "qwen3:1.7b",
+          "tools": [
+            {
+              "type": "tool_started",
+              "tool": "respond_to_order_question",
+              "selectedBy": "server"
+            },
+            {
+              "type": "tool_completed",
+              "tool": "respond_to_order_question",
+              "state": "AVAILABLE"
+            }
+          ],
+          "reply": {
+            "proposals": {},
+            "comparison": {},
+            "question": "조건을 구체적인 수량, 가격, 시간 또는 상한으로 알려 주세요.",
+            "unsupported": null,
+            "explanation": null,
+            "facts": {},
+            "continuation": null,
+            "llmCalls": 1,
+            "tokens": 198,
+            "latencyMs": 566,
+            "results": [],
+            "sources": [],
+            "simulation": null,
+            "modelTools": [],
+            "plannerError": "MODEL_SELECTED_NO_TOOLS"
+          }
+        }
+      ],
+      "ollamaRequests": [
+        {
+          "timeKST": "2026/12/03 - 00:57:50",
+          "httpStatus": 200,
+          "duration": "6.25s",
+          "model": "qwen3:1.7b",
+          "acceleration": "Metal"
+        },
+        {
+          "timeKST": "2026/12/03 - 00:57:50",
+          "httpStatus": 200,
+          "duration": "535.86ms",
+          "model": "qwen3:1.7b",
+          "acceleration": "Metal"
+        },
+        {
+          "timeKST": "2026/12/03 - 00:57:51",
+          "httpStatus": 200,
+          "duration": "518.52ms",
+          "model": "qwen3:1.7b",
+          "acceleration": "Metal"
+        }
+      ]
+    },
+    "routesAfterFix": {
+      "stream": [
+        {
+          "case": "route-compare",
+          "input": {
+            "text": "1,000 WHSK 매도 경로 비교해 줘.",
+            "current": {
+              "side": "SELL",
+              "amount": "1000",
+              "price": "0.079",
+              "fee": "0.1",
+              "serviceFee": "0.1",
+              "saving": "0.000001",
+              "allowDex": true
+            }
+          },
+          "requestModel": "qwen3:1.7b",
+          "tools": [
+            {
+              "type": "tool_started",
+              "tool": "compare_execution_routes",
+              "selectedBy": "server"
+            },
+            {
+              "type": "tool_completed",
+              "tool": "compare_execution_routes",
+              "state": "AVAILABLE"
+            }
+          ],
+          "reply": {
+            "proposals": {},
+            "comparison": {},
+            "question": null,
+            "unsupported": null,
+            "explanation": "실행 환경의 등록 주문과 기존 최적화 엔진으로 경로를 비교했습니다.",
+            "facts": {},
+            "results": [
+              {
+                "tool": "compare_execution_routes",
+                "state": "AVAILABLE",
+                "source": {
+                  "network": "MOCK",
+                  "chainId": null,
+                  "block": "1",
+                  "fetchedAt": 1796227204,
+                  "status": "MOCK"
+                },
+                "facts": {
+                  "Side": "Sell",
+                  "Requested WHSK": "1000",
+                  "Limit price (USDT/WHSK)": "0.079",
+                  "Maximum service fee (USDT)": "0.1",
+                  "DEX enabled": "Yes",
+                  "Selected route": "No eligible alternative",
+                  "Search coverage": "Complete within current search policy"
+                },
+                "table": {
+                  "columns": [
+                    "Route",
+                    "Net receive/pay (USDT)",
+                    "Your savings (USDT)",
+                    "Status"
+                  ],
+                  "rows": [
+                    [
+                      "DEX",
+                      "80.673543",
+                      "Benchmark",
+                      "Reference only"
+                    ],
+                    [
+                      "Direct",
+                      "—",
+                      "—",
+                      "No eligible route"
+                    ],
+                    [
+                      "Hybrid",
+                      "—",
+                      "—",
+                      "No eligible route"
+                    ]
+                  ]
+                }
+              }
+            ],
+            "sources": [
+              {
+                "network": "MOCK",
+                "chainId": null,
+                "block": "1",
+                "fetchedAt": 1796227204,
+                "status": "MOCK"
+              }
+            ],
+            "simulation": {
+              "topic": "routes",
+              "quantities": [
+                "1000"
+              ],
+              "limitPrice": "0.079",
+              "maxCost": "0.1",
+              "maxServiceFee": "0.1",
+              "minSaving": "0.000001",
+              "side": "SELL",
+              "amount": "1000",
+              "allowDex": true
+            },
+            "modelTools": [],
+            "plannerError": "MODEL_TOOL_SELECTION_UNAVAILABLE",
+            "llmCalls": 2,
+            "tokens": 450,
+            "latencyMs": 4890
+          }
+        },
+        {
+          "case": "route-followup",
+          "input": {
+            "text": "DEX 빼고"
+          },
+          "requestModel": "qwen3:1.7b",
+          "tools": [
+            {
+              "type": "tool_started",
+              "tool": "compare_execution_routes",
+              "selectedBy": "model"
+            },
+            {
+              "type": "tool_completed",
+              "tool": "compare_execution_routes",
+              "state": "AVAILABLE"
+            }
+          ],
+          "reply": {
+            "proposals": {},
+            "comparison": {},
+            "question": null,
+            "unsupported": null,
+            "explanation": "실행 환경의 등록 주문과 기존 최적화 엔진으로 경로를 비교했습니다.",
+            "facts": {},
+            "results": [
+              {
+                "tool": "compare_execution_routes",
+                "state": "AVAILABLE",
+                "source": {
+                  "network": "MOCK",
+                  "chainId": null,
+                  "block": "1",
+                  "fetchedAt": 1796227205,
+                  "status": "MOCK"
+                },
+                "facts": {
+                  "Side": "Sell",
+                  "Requested WHSK": "1000",
+                  "Limit price (USDT/WHSK)": "0.079",
+                  "Maximum service fee (USDT)": "0.1",
+                  "DEX enabled": "No",
+                  "Selected route": "No eligible alternative",
+                  "Search coverage": "Complete within current search policy"
+                },
+                "table": {
+                  "columns": [
+                    "Route",
+                    "Net receive/pay (USDT)",
+                    "Your savings (USDT)",
+                    "Status"
+                  ],
+                  "rows": [
+                    [
+                      "DEX",
+                      "80.673543",
+                      "Benchmark",
+                      "Reference only"
+                    ],
+                    [
+                      "Direct",
+                      "—",
+                      "—",
+                      "No eligible route"
+                    ],
+                    [
+                      "Hybrid",
+                      "—",
+                      "—",
+                      "DEX disabled"
+                    ]
+                  ]
+                }
+              }
+            ],
+            "sources": [
+              {
+                "network": "MOCK",
+                "chainId": null,
+                "block": "1",
+                "fetchedAt": 1796227205,
+                "status": "MOCK"
+              }
+            ],
+            "simulation": {
+              "topic": "routes",
+              "quantities": [
+                "1000"
+              ],
+              "limitPrice": "0.079",
+              "maxCost": "0.1",
+              "maxServiceFee": "0.1",
+              "minSaving": "0.000001",
+              "side": "SELL",
+              "amount": "1000",
+              "allowDex": false
+            },
+            "modelTools": [
+              "compare_execution_routes"
+            ],
+            "plannerError": null,
+            "llmCalls": 2,
+            "tokens": 414,
+            "latencyMs": 1481
+          }
+        }
+      ],
+      "ollamaRequests": [
+        {
+          "timeKST": "2026/12/03 - 01:00:04",
+          "httpStatus": 200,
+          "duration": "4.05s",
+          "model": "qwen3:1.7b",
+          "acceleration": "Metal"
+        },
+        {
+          "timeKST": "2026/12/03 - 01:00:05",
+          "httpStatus": 200,
+          "duration": "553.76ms",
+          "model": "qwen3:1.7b",
+          "acceleration": "Metal"
+        },
+        {
+          "timeKST": "2026/12/03 - 01:00:05",
+          "httpStatus": 200,
+          "duration": "536.82ms",
+          "model": "qwen3:1.7b",
+          "acceleration": "Metal"
+        },
+        {
+          "timeKST": "2026/12/03 - 01:00:06",
+          "httpStatus": 200,
+          "duration": "821.74ms",
+          "model": "qwen3:1.7b",
+          "acceleration": "Metal"
+        }
+      ]
+    },
+    "browserDrafts": {
+      "stream": [
+        {
+          "case": "draft",
+          "input": {
+            "language": "ko",
+            "text": "1,000 WHSK를 최소 0.08 USDT 이상에 매도하는 주문 초안을 설정해 줘.",
+            "amount": "1000",
+            "price": "0.08"
+          },
+          "before": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "beforeApply": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "beforeValues": {
+            "amount": "250",
+            "price": "0.079"
+          },
+          "requestModel": "qwen3:1.7b",
+          "tools": [
+            {
+              "type": "tool_started",
+              "tool": "prepare_order",
+              "selectedBy": "server"
+            },
+            {
+              "type": "tool_completed",
+              "tool": "prepare_order",
+              "state": "AVAILABLE"
+            }
+          ],
+          "reply": {
+            "proposals": {
+              "side": "SELL",
+              "amount": "1000",
+              "price": "0.08"
+            },
+            "comparison": {
+              "side": {
+                "relation": "same",
+                "effect": "unchanged"
+              },
+              "amount": {
+                "relation": "conflict",
+                "effect": "change"
+              },
+              "price": {
+                "relation": "conflict",
+                "effect": "strengthen"
+              }
+            },
+            "question": null,
+            "unsupported": null,
+            "explanation": "요청하신 조건을 주문 초안으로 정리했습니다. 주문창에 반영하기 전에 확인해 주세요.",
+            "facts": {},
+            "results": [],
+            "sources": [],
+            "simulation": null,
+            "modelTools": [],
+            "plannerError": "MODEL_TOOL_SELECTION_UNAVAILABLE",
+            "llmCalls": 1,
+            "tokens": 253,
+            "latencyMs": 3658
+          }
+        },
+        {
+          "case": "applied",
+          "input": {
+            "language": "ko",
+            "text": "1,000 WHSK를 최소 0.08 USDT 이상에 매도하는 주문 초안을 설정해 줘.",
+            "amount": "1000",
+            "price": "0.08"
+          },
+          "afterApply": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "amount": "1000",
+          "price": "0.08"
+        },
+        {
+          "case": "draft",
+          "input": {
+            "language": "en",
+            "text": "Draft a sell order for 1,000 WHSK, minimum price 0.08 USDT.",
+            "amount": "1000",
+            "price": "0.08"
+          },
+          "before": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "beforeApply": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "beforeValues": {
+            "amount": "250",
+            "price": "0.079"
+          },
+          "requestModel": "qwen3:1.7b",
+          "tools": [
+            {
+              "type": "tool_started",
+              "tool": "prepare_order",
+              "selectedBy": "server"
+            },
+            {
+              "type": "tool_completed",
+              "tool": "prepare_order",
+              "state": "AVAILABLE"
+            }
+          ],
+          "reply": {
+            "proposals": {
+              "side": "SELL",
+              "amount": "1000",
+              "price": "0.08"
+            },
+            "comparison": {
+              "side": {
+                "relation": "same",
+                "effect": "unchanged"
+              },
+              "amount": {
+                "relation": "conflict",
+                "effect": "change"
+              },
+              "price": {
+                "relation": "conflict",
+                "effect": "strengthen"
+              }
+            },
+            "question": null,
+            "unsupported": null,
+            "explanation": "I prepared the requested order draft. Review the conditions before applying them to the order form.",
+            "facts": {},
+            "results": [],
+            "sources": [],
+            "simulation": null,
+            "modelTools": [],
+            "plannerError": "MODEL_TOOL_SELECTION_UNAVAILABLE",
+            "llmCalls": 1,
+            "tokens": 236,
+            "latencyMs": 1320
+          }
+        },
+        {
+          "case": "applied",
+          "input": {
+            "language": "en",
+            "text": "Draft a sell order for 1,000 WHSK, minimum price 0.08 USDT.",
+            "amount": "1000",
+            "price": "0.08"
+          },
+          "afterApply": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "amount": "1000",
+          "price": "0.08"
+        },
+        {
+          "case": "draft",
+          "input": {
+            "language": "ko",
+            "text": "수량을 1250 WHSK로 정하고, 최저 지정가는 WHSK당 0.081 USDT로 적용해 매도 주문 초안을 설정해 줘.",
+            "amount": "1250",
+            "price": "0.081",
+            "requiresDraftModel": true
+          },
+          "before": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "beforeApply": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "beforeValues": {
+            "amount": "250",
+            "price": "0.079"
+          },
+          "requestModel": "qwen3:1.7b",
+          "tools": [
+            {
+              "type": "tool_started",
+              "tool": "prepare_order",
+              "selectedBy": "server"
+            },
+            {
+              "type": "tool_completed",
+              "tool": "prepare_order",
+              "state": "AVAILABLE"
+            }
+          ],
+          "reply": {
+            "proposals": {},
+            "comparison": {},
+            "question": "조건을 구체적인 수량, 가격, 시간 또는 상한으로 알려 주세요.",
+            "unsupported": null,
+            "explanation": null,
+            "facts": {},
+            "continuation": null,
+            "llmCalls": 2,
+            "tokens": 584,
+            "latencyMs": 8822,
+            "results": [],
+            "sources": [],
+            "simulation": null,
+            "modelTools": [],
+            "plannerError": "MODEL_TOOL_SELECTION_UNAVAILABLE"
+          }
+        },
+        {
+          "case": "draft",
+          "input": {
+            "language": "en",
+            "text": "Draft a sell order, quantity 1250 WHSK, with 0.081 USDT as the limit price.",
+            "amount": "1250",
+            "price": "0.081",
+            "requiresDraftModel": true
+          },
+          "before": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "beforeApply": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "beforeValues": {
+            "amount": "250",
+            "price": "0.079"
+          },
+          "requestModel": "qwen3:1.7b",
+          "tools": [
+            {
+              "type": "tool_started",
+              "tool": "prepare_order",
+              "selectedBy": "server"
+            },
+            {
+              "type": "tool_completed",
+              "tool": "prepare_order",
+              "state": "AVAILABLE"
+            }
+          ],
+          "reply": {
+            "proposals": {
+              "amount": "1250",
+              "price": "0.081",
+              "side": "SELL"
+            },
+            "comparison": {
+              "amount": {
+                "relation": "conflict",
+                "effect": "change"
+              },
+              "price": {
+                "relation": "conflict",
+                "effect": "strengthen"
+              },
+              "side": {
+                "relation": "same",
+                "effect": "unchanged"
+              }
+            },
+            "question": null,
+            "unsupported": null,
+            "explanation": null,
+            "facts": {},
+            "continuation": null,
+            "llmCalls": 2,
+            "tokens": 559,
+            "latencyMs": 11165,
+            "results": [],
+            "sources": [],
+            "simulation": null,
+            "modelTools": [],
+            "plannerError": "MODEL_TOOL_SELECTION_UNAVAILABLE"
+          }
+        },
+        {
+          "case": "applied",
+          "input": {
+            "language": "en",
+            "text": "Draft a sell order, quantity 1250 WHSK, with 0.081 USDT as the limit price.",
+            "amount": "1250",
+            "price": "0.081",
+            "requiresDraftModel": true
+          },
+          "afterApply": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "amount": "1250",
+          "price": "0.081"
+        }
+      ],
+      "ollamaRequests": [
+        {
+          "timeKST": "2026/12/03 - 01:00:29",
+          "httpStatus": 200,
+          "duration": "3.59s",
+          "model": "qwen3:1.7b",
+          "acceleration": "Metal"
+        },
+        {
+          "timeKST": "2026/12/03 - 01:00:33",
+          "httpStatus": 200,
+          "duration": "1.26s",
+          "model": "qwen3:1.7b",
+          "acceleration": "Metal"
+        },
+        {
+          "timeKST": "2026/12/03 - 01:00:35",
+          "httpStatus": 200,
+          "duration": "1.16s",
+          "model": "qwen3:1.7b",
+          "acceleration": "Metal"
+        },
+        {
+          "timeKST": "2026/12/03 - 01:00:43",
+          "httpStatus": 200,
+          "duration": "7.54s",
+          "model": "qwen2.5:3b",
+          "acceleration": "Metal"
+        },
+        {
+          "timeKST": "2026/12/03 - 01:00:50",
+          "httpStatus": 200,
+          "duration": "4.12s",
+          "model": "qwen3:1.7b",
+          "acceleration": "Metal"
+        },
+        {
+          "timeKST": "2026/12/03 - 01:00:57",
+          "httpStatus": 200,
+          "duration": "6.84s",
+          "model": "qwen2.5:3b",
+          "acceleration": "Metal"
+        }
+      ]
+    },
+    "additionalKoreanModelDrafts": {
+      "stream": [
+        {
+          "case": "draft",
+          "input": {
+            "language": "ko",
+            "text": "매도 주문 초안을 설정해 줘. 수량은 1250 WHSK이고 지정가는 0.081로 해 줘.",
+            "amount": "1250",
+            "price": "0.081",
+            "requiresDraftModel": true
+          },
+          "before": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "beforeApply": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "beforeValues": {
+            "amount": "250",
+            "price": "0.079"
+          },
+          "requestModel": "qwen3:1.7b",
+          "tools": [
+            {
+              "type": "tool_started",
+              "tool": "prepare_order",
+              "selectedBy": "server"
+            },
+            {
+              "type": "tool_completed",
+              "tool": "prepare_order",
+              "state": "AVAILABLE"
+            }
+          ],
+          "reply": {
+            "proposals": {
+              "amount": "1250",
+              "price": "0.081"
+            },
+            "comparison": {
+              "amount": {
+                "relation": "conflict",
+                "effect": "change"
+              },
+              "price": {
+                "relation": "conflict",
+                "effect": "strengthen"
+              }
+            },
+            "question": null,
+            "unsupported": null,
+            "explanation": null,
+            "facts": {},
+            "continuation": null,
+            "llmCalls": 2,
+            "tokens": 548,
+            "latencyMs": 15959,
+            "results": [],
+            "sources": [],
+            "simulation": null,
+            "modelTools": [],
+            "plannerError": "MODEL_TOOL_SELECTION_UNAVAILABLE"
+          }
+        },
+        {
+          "case": "applied",
+          "input": {
+            "language": "ko",
+            "text": "매도 주문 초안을 설정해 줘. 수량은 1250 WHSK이고 지정가는 0.081로 해 줘.",
+            "amount": "1250",
+            "price": "0.081",
+            "requiresDraftModel": true
+          },
+          "afterApply": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "amount": "1250",
+          "price": "0.081"
+        },
+        {
+          "case": "draft",
+          "input": {
+            "language": "ko",
+            "text": "매도 주문 초안을 설정해 줘. 수량을 1250으로, 가격을 0.081로 조정해 주세요.",
+            "amount": "1250",
+            "price": "0.081",
+            "requiresDraftModel": true
+          },
+          "before": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "beforeApply": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "beforeValues": {
+            "amount": "250",
+            "price": "0.079"
+          },
+          "requestModel": "qwen3:1.7b",
+          "tools": [
+            {
+              "type": "tool_started",
+              "tool": "prepare_order",
+              "selectedBy": "server"
+            },
+            {
+              "type": "tool_completed",
+              "tool": "prepare_order",
+              "state": "AVAILABLE"
+            }
+          ],
+          "reply": {
+            "proposals": {
+              "amount": "1250",
+              "price": "0.081"
+            },
+            "comparison": {
+              "amount": {
+                "relation": "conflict",
+                "effect": "change"
+              },
+              "price": {
+                "relation": "conflict",
+                "effect": "strengthen"
+              }
+            },
+            "question": null,
+            "unsupported": null,
+            "explanation": null,
+            "facts": {},
+            "continuation": null,
+            "llmCalls": 2,
+            "tokens": 546,
+            "latencyMs": 12279,
+            "results": [],
+            "sources": [],
+            "simulation": null,
+            "modelTools": [],
+            "plannerError": "MODEL_TOOL_SELECTION_UNAVAILABLE"
+          }
+        },
+        {
+          "case": "applied",
+          "input": {
+            "language": "ko",
+            "text": "매도 주문 초안을 설정해 줘. 수량을 1250으로, 가격을 0.081로 조정해 주세요.",
+            "amount": "1250",
+            "price": "0.081",
+            "requiresDraftModel": true
+          },
+          "afterApply": {
+            "/orders": 0,
+            "/executions": 0
+          },
+          "amount": "1250",
+          "price": "0.081"
+        }
+      ],
+      "ollamaRequests": [
+        {
+          "timeKST": "2026/12/03 - 01:01:52",
+          "httpStatus": 200,
+          "duration": "6.04s",
+          "model": "qwen3:1.7b",
+          "acceleration": "Metal"
+        },
+        {
+          "timeKST": "2026/12/03 - 01:02:01",
+          "httpStatus": 200,
+          "duration": "9.19s",
+          "model": "qwen2.5:3b",
+          "acceleration": "Metal"
+        },
+        {
+          "timeKST": "2026/12/03 - 01:02:08",
+          "httpStatus": 200,
+          "duration": "4.34s",
+          "model": "qwen3:1.7b",
+          "acceleration": "Metal"
+        },
+        {
+          "timeKST": "2026/12/03 - 01:02:16",
+          "httpStatus": 200,
+          "duration": "7.47s",
+          "model": "qwen2.5:3b",
+          "acceleration": "Metal"
+        }
+      ]
+    }
+  },
+  "scenarios": [
+    {
+      "scenario": "retail-600-direct-400-dex",
+      "command": "make test-authorized-fork",
+      "orders": [
+        {
+          "maker": "0x0f940BcF27C565B33b02EF23A2c7De502e4c52B6",
+          "tokenIn": "0xB210D2120d57b758EE163cFfb43e73728c471Cf1",
+          "tokenOut": "0xF1B50eD67A9e2CC94Ad3c477779E2d4cBfFf9029",
+          "kind": "EXACT_IN",
+          "fixedAmount": "1000000000000000000000",
+          "limitAmount": "80000000",
+          "nonce": "1",
+          "expiry": "1796230701",
+          "timing": "IMMEDIATE",
+          "allowPartial": false,
+          "allowDex": true,
+          "allowFallback": false,
+          "priority": "SAVINGS",
+          "maxCost": "100000",
+          "allowAutoExecution": null,
+          "maxServiceFee": "100000",
+          "minSaving": "1"
+        },
+        {
+          "maker": "0xB7A0FCB743Bb468BE7F13dF66870050f361B0479",
+          "tokenIn": "0xF1B50eD67A9e2CC94Ad3c477779E2d4cBfFf9029",
+          "tokenOut": "0xB210D2120d57b758EE163cFfb43e73728c471Cf1",
+          "kind": "EXACT_OUT",
+          "fixedAmount": "600000000000000000000",
+          "limitAmount": "49000000",
+          "nonce": "1",
+          "expiry": "1796230701",
+          "timing": "LIMIT",
+          "allowPartial": false,
+          "allowDex": false,
+          "allowFallback": false,
+          "priority": "SAVINGS",
+          "maxCost": "100000",
+          "allowAutoExecution": null,
+          "maxServiceFee": "100000",
+          "minSaving": "1"
+        }
+      ],
+      "snapshotBlock": "30592081",
+      "snapshotHash": "0x1d1f7730ee9081119effaa0b4e8c3008c9fed99e5f0f9c0c90da55bd9bea460b",
+      "snapshotTime": 1795531294,
+      "eligibleRoutes": 1,
+      "operatorDebitWei": "599265274940989008",
+      "effectiveGasPriceWei": "604196119472",
+      "evidence": "MAINNET_FORK",
+      "chainId": 177,
+      "upstreamBlock": 30592078,
+      "transport": "local Anvil IPC",
+      "forkTx": "0x0bc626eeae8e50970e6cd86ccc84277483f3badf80b35da51aa25f8d5bcf47d1",
+      "gasUsed": 991839,
+      "estimate": 1122940,
+      "receiptStatus": 1,
+      "fills": {
+        "0x975b2530292154e8c1f67643185e326a210fc24782ca36e09c990fdadb686fc9": {
+          "spent": "1000000000000000000000",
+          "received": "80697468",
+          "feeUSDT": "15660",
+          "cumulativeWHSK": "1000000000000000000000",
+          "benchmarkUSDT": "80558131"
+        },
+        "0x6241927e6c05789290bccdd97cf4f1c43f1b9e014e7e1d0ed0f089e87c466797": {
+          "spent": "48501823",
+          "received": "600000000000000000000",
+          "feeUSDT": "15660",
+          "cumulativeWHSK": "600000000000000000000",
+          "benchmarkUSDT": "48641160"
+        }
+      },
+      "comparison": {
+        "kind": "HYBRID_MATCH",
+        "fixedFilled": "1000000000000000000000",
+        "remaining": "0",
+        "dexFixed": "400000000000000000000",
+        "eligible": true,
+        "reason": null,
+        "fills": [
+          {
+            "orderId": "0x6241927e6c05789290bccdd97cf4f1c43f1b9e014e7e1d0ed0f089e87c466797",
+            "fixed": "600000000000000000000",
+            "cash": "48486163"
+          }
+        ],
+        "savings": [
+          {
+            "orderId": "0x975b2530292154e8c1f67643185e326a210fc24782ca36e09c990fdadb686fc9",
+            "token": "USDT",
+            "gross": "80713128",
+            "dexGross": "80558131",
+            "conservativeSaving": "139337",
+            "costs": {
+              "dex_lower": "0",
+              "l1": "0",
+              "l2": "0",
+              "settlement": "0",
+              "verification": "0",
+              "approval": "0",
+              "service": "15660",
+              "other": "0",
+              "margin": "0"
+            },
+            "costSummary": {
+              "transactionMicroUSDT": "15660",
+              "setupApprovalMicroUSDT": "0",
+              "settlementApprovalReused": true
+            },
+            "preFeeSaving": "154997",
+            "signedFeeCap": "100000",
+            "minimumSaving": "1"
+          },
+          {
+            "orderId": "0x6241927e6c05789290bccdd97cf4f1c43f1b9e014e7e1d0ed0f089e87c466797",
+            "token": "USDT",
+            "gross": "48486163",
+            "dexGross": "48641160",
+            "conservativeSaving": "139337",
+            "costs": {
+              "dex_lower": "0",
+              "l1": "0",
+              "l2": "0",
+              "settlement": "0",
+              "verification": "0",
+              "approval": "0",
+              "service": "15660",
+              "other": "0",
+              "margin": "0"
+            },
+            "costSummary": {
+              "transactionMicroUSDT": "15660",
+              "setupApprovalMicroUSDT": "0",
+              "settlementApprovalReused": false
+            },
+            "preFeeSaving": "154997",
+            "signedFeeCap": "100000",
+            "minimumSaving": "1"
+          }
+        ],
+        "feeUpper": "200000",
+        "feeLower": "31320",
+        "operatorCostBound": "31320",
+        "operatorNetAtBound": "0",
+        "totalConservativeSavingUSDT": "278674"
+      },
+      "realizedSavings": null
+    },
+    {
+      "scenario": "retail-pending-vs-unfilled",
+      "input": {
+        "amountWHSK": 1000,
+        "minimumUSDTPerWHSK": "0.079",
+        "DEX": false,
+        "counterorders": 0,
+        "timing": [
+          "LIMIT",
+          "IMMEDIATE"
+        ]
+      },
+      "results": [
+        {
+          "status": "Pending",
+          "mode": "Mock",
+          "side": "Sell",
+          "amount": 1000.0,
+          "asset": "WHSK",
+          "unit": "USDT",
+          "total": null,
+          "seller": null,
+          "buyer": null,
+          "legs": [],
+          "details": {
+            "orderStatus": "OPEN"
+          }
+        },
+        {
+          "status": "Original route priced",
+          "mode": "Mock",
+          "side": "Sell",
+          "amount": 1000.0,
+          "asset": "WHSK",
+          "unit": "USDT",
+          "total": 0,
+          "seller": null,
+          "buyer": null,
+          "legs": [],
+          "details": {
+            "orderStatus": "UNFILLED",
+            "referenceOnly": true,
+            "referenceNet": 80.673543,
+            "execution": "Original DEX quote only"
+          },
+          "referenceLegs": [
+            {
+              "label": "DEX",
+              "qty": 1000
+            }
+          ],
+          "routeCosts": {
+            "service": 0.0,
+            "settlement": 0.0,
+            "network": 0.003022,
+            "approval": 0.0,
+            "buffer": 0.0,
+            "other": 0.0,
+            "total": 0.003022,
+            "benchmark": 0.003022
+          },
+          "traderCosts": {
+            "service": 0.0,
+            "settlement": 0.0,
+            "network": 0.003022,
+            "approval": 0.0,
+            "buffer": 0.0,
+            "other": 0.0,
+            "total": 0.003022,
+            "benchmark": 0.003022
+          }
+        }
+      ],
+      "ledger": {
+        "orders": 2,
+        "event_outbox": 2,
+        "executions": 0,
+        "fills": []
+      }
+    },
+    {
+      "scenario": "retail-retry-after-lost-response",
+      "input": {
+        "sellWHSK": 1000,
+        "buyWHSK": 1000,
+        "sellLimit": "0.079",
+        "buyLimit": "0.084"
+      },
+      "firstOrderId": "0x7abb6e30b545e7b9a7b48c7f26404d6343adaf4e9a019d689d9cdda5c8de897f",
+      "retryOrderId": "0x7abb6e30b545e7b9a7b48c7f26404d6343adaf4e9a019d689d9cdda5c8de897f",
+      "identicalPayload": true,
+      "result": {
+        "status": "Mock fill",
+        "mode": "Mock",
+        "side": "Sell",
+        "amount": 1000.0,
+        "asset": "WHSK",
+        "unit": "USDT",
+        "total": 0.605984,
+        "seller": 0.302992,
+        "buyer": null,
+        "legs": [
+          {
+            "label": "Direct",
+            "qty": 1000.0
+          }
+        ],
+        "details": {
+          "execution": "Mock fill, no chain transaction",
+          "savingsBasis": "Estimated cost bounds",
+          "realizedSavings": null,
+          "net": 81.000811
+        },
+        "routeCosts": {
+          "service": 0.038648,
+          "settlement": 8e-05,
+          "network": 0.0,
+          "approval": 0.00376,
+          "buffer": 2e-05,
+          "other": 0.0,
+          "total": 0.042508,
+          "benchmark": 0.0
+        },
+        "traderCosts": {
+          "service": 0.019324,
+          "settlement": 4e-05,
+          "network": 0.0,
+          "approval": 0.00188,
+          "buffer": 1e-05,
+          "other": 0.0,
+          "total": 0.021254,
+          "benchmark": 0.0
+        }
+      },
+      "beforeRetry": {
+        "orders": 2,
+        "event_outbox": 2,
+        "executions": 1,
+        "fills": [
+          {
+            "execution_id": 1,
+            "order_id": "0x73cc1947d8df9a70a6ccb85cc0239a8a219eeb0dc9bd20c129422ecea51b15fb",
+            "fixed": "1000000000000000000000"
+          },
+          {
+            "execution_id": 1,
+            "order_id": "0x7abb6e30b545e7b9a7b48c7f26404d6343adaf4e9a019d689d9cdda5c8de897f",
+            "fixed": "1000000000000000000000"
+          }
+        ]
+      },
+      "afterRetry": {
+        "orders": 2,
+        "event_outbox": 2,
+        "executions": 1,
+        "fills": [
+          {
+            "execution_id": 1,
+            "order_id": "0x73cc1947d8df9a70a6ccb85cc0239a8a219eeb0dc9bd20c129422ecea51b15fb",
+            "fixed": "1000000000000000000000"
+          },
+          {
+            "execution_id": 1,
+            "order_id": "0x7abb6e30b545e7b9a7b48c7f26404d6343adaf4e9a019d689d9cdda5c8de897f",
+            "fixed": "1000000000000000000000"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "institutional-partial-cancel",
+      "input": {
+        "pair": "USD/HKD",
+        "sellUSD": 10,
+        "minimumHKD": "7.8",
+        "buyUSD": 3,
+        "maximumHKD": "7.9"
+      },
+      "initial": {
+        "status": "OPEN",
+        "expiry": 500,
+        "limitPrice": "7.8",
+        "remainingQuantity": "10",
+        "filledQuantity": "0",
+        "result": {
+          "side": "Sell",
+          "asset": "USD",
+          "unit": "HKD",
+          "amount": 10.0
+        },
+        "fills": []
+      },
+      "partial": {
+        "status": "OPEN",
+        "expiry": 500,
+        "limitPrice": "7.8",
+        "remainingQuantity": "7",
+        "filledQuantity": "3",
+        "result": {
+          "side": "Sell",
+          "asset": "USD",
+          "unit": "HKD",
+          "amount": 10.0
+        },
+        "fills": [
+          {
+            "price": "7.8",
+            "quantity": "3",
+            "notional": "23.4",
+            "timestamp": 101
+          }
+        ]
+      },
+      "cancelled": {
+        "status": "CANCELLED",
+        "expiry": 500,
+        "limitPrice": "7.8",
+        "remainingQuantity": "7",
+        "filledQuantity": "3",
+        "result": {
+          "side": "Sell",
+          "asset": "USD",
+          "unit": "HKD",
+          "amount": 10.0
+        },
+        "fills": [
+          {
+            "price": "7.8",
+            "quantity": "3",
+            "notional": "23.4",
+            "timestamp": 101
+          }
+        ]
+      },
+      "bookBefore": {
+        "asset": "USD",
+        "quoteCurrency": "HKD",
+        "bids": [],
+        "asks": [
+          {
+            "price": "7.8",
+            "quantity": "7"
+          }
+        ]
+      },
+      "bookAfter": {
+        "asset": "USD",
+        "quoteCurrency": "HKD",
+        "bids": [],
+        "asks": []
+      },
+      "ledgerFillCount": 1
+    },
+    {
+      "scenario": "retail-pending-vs-unfilled-ui",
+      "orderIds": [
+        "0x83d04252b03d7662165edfd8ee2777fe8901dea77f00529e9d1b2b0871e7cc39",
+        "0xa89f5c5dc41fb10d0e8e582e6b0d8d30906ce22a2cce53e0049c873638dc6132"
+      ],
+      "statuses": [
+        "Pending",
+        "Unfilled"
+      ],
+      "executions": 0
+    }
+  ],
+  "institutionLocal": {
+    "status": "Confirmed",
+    "txHash": "0xc00cff25fc14ea0ebede8bda6118459bb8dc0ef780aabfaf28a1ed3bc0d19082",
+    "block": 3,
+    "gasUsed": 178140,
+    "l2FeeWei": "316836927395280",
+    "l1FeeWei": null,
+    "chainId": 31337,
+    "evidence": "LOCAL_EVM",
+    "contract": "0x805a05611a6FbF1b995e10b989c7Df7ca89082fb",
+    "side": "Sell",
+    "fullQuantity": 10000.0,
+    "asset": "USD",
+    "quoteCurrency": "HKD",
+    "settlementInstrument": "Test tokens only",
+    "route": [
+      {
+        "label": "Institution",
+        "qty": 6000.0
+      },
+      {
+        "label": "Institution",
+        "qty": 4000.0
+      }
+    ],
+    "institution": "0x90c2A09eD70252dAb7e7b99487f66cD73A8b288D",
+    "authorizedBy": "Institution key · EIP-712 mandate (limit price, quantity, expiry, counterparties) checked on-chain",
+    "counterpartyKeys": "Server-generated mock keys (mock counterparty server)",
+    "operatorRole": "Relayer only: deploys once, mints test tokens, pays gas",
+    "balancesReconciled": true,
+    "walletDeltas": {
+      "0x90c2A09eD70252dAb7e7b99487f66cD73A8b288D": [
+        -10000,
+        77986000000
+      ],
+      "0xFa0326044988eD9EbFBa76d88BFDfB3d2A4B063E": [
+        6000,
+        -46794000000
+      ],
+      "0x1822CeCe5A81706D213E023fA15Af720382668CD": [
+        4000,
+        -31192000000
+      ]
+    },
+    "assetLotSize": "1",
+    "deltaUnits": [
+      "USD",
+      "micro-HKD"
+    ],
+    "realizedSavings": null,
+    "costs": "Venue costs and savings remain synthetic",
+    "approvedAssetSimulation": {
+      "status": "SIMULATED",
+      "chainId": 31337,
+      "blockHash": "0xc52109ee330eff43df1b0c816cbeddd657ec07187477b5cbbc2c08a16af05484",
+      "gasEstimate": 223480,
+      "digest": "0x2ff0fc4d48d77a2978b3d6b4f01cf0ff1ed4865a2bd220638bfa5edc69e34147"
+    }
+  }
+}
