@@ -1,0 +1,9 @@
+# Full test run, 2026-12-03, commit 1c2e823 (scratch script all_t.sh: forge --offline --no-match-contract ForkTest; pytest -q backend/tests; output filtered to summary lines)
+== forge
+Ran 14 tests for test/QuotedRetailSettlement.t.sol:QuotedRetailSettlementTest
+Ran 7 test suites in 1.48s (2.14s CPU time): 54 tests passed, 0 failed, 0 skipped (54 total tests)
+== pytest
+FAILED backend/tests/test_agent_review.py::test_real_stdio_mcp - BrokenResour...
+1 failed, 310 passed, 2 warnings in 238.94s (0:03:58)
+
+[exited with code 0]

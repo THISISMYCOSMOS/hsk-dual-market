@@ -12,9 +12,9 @@ Hackathon prototype on a tiny test pool: the figures prove a mechanism, not a sa
 
 ## The pitch
 
-Estimate from read-only quotes on mainnet 177 (no trade was made): at 1,000 WHSK the pool's buy and sell quotes differ by 0.514 USDT (80.651032 - 80.137098, 0.64%). One settlement costs about 0.030 USDT of gas (750,980 gas x 5e-7 HSK/gas x 0.0804 USDT/HSK). About 0.48 USDT (94%) would be left to split between the two traders before the service fee. Source: `reports/dual-market/mainnet-177-price-impact-20261203.json`.
+Estimate from read-only quotes on mainnet 177 (no trade was made): at 1,000 WHSK the pool's buy and sell quotes differ by 0.514 USDT (80.651032 - 80.137098, 0.64%). One settlement costs about 0.030 USDT of gas (750,980 gas x 5e-7 HSK/gas x 0.0804 USDT/HSK). If an opposite 1,000 WHSK order exists, about 0.48 USDT (94%) would be left for the two traders after gas; today's service fee only recovers that gas. This assumes the gas units of the 133 settlement, L2 gas only, and buy and sell quotes taken 5 blocks apart (30942140 and 30942145). Source: `reports/dual-market/mainnet-177-price-impact-20261203.json`.
 
-Mechanism proven on chain 133: tx 0x4513...b999 (block 36521165, status 1) matched a 0.012 WHSK seller and a 0.012 WHSK buyer directly. After the service fee the seller received **2.4% more** than the DEX-only quote for the same order (928 against 906 micro-tUSDT) and the buyer paid **2.2% less** (999 against 1,021). Each percentage is against that side's own quote at the quote block. The pool is our own seeded test pool and tUSDT is a test token.
+Mechanism proven on chain 133: tx 0x4513...b999 (block 36521165, status 1) matched a 0.012 WHSK seller and a 0.012 WHSK buyer directly. After the service fee the seller received **2.4% more** than the DEX-only quote for the same order (928 against 906 micro-tUSDT) and the buyer paid **2.2% less** (999 against 1,021). Each percentage is against that side's own quote at the quote block. The pool is our own seeded test pool and tUSDT is a test token. At this tiny size the match was subsidised: the operator paid about 120 micro-tUSDT of gas and collected 71 in fees, more than the whole 115 gap between the two quotes. With a fee that covered gas, neither side would have beaten its quote; at 1,000 WHSK on mainnet, gas is about 6% of the gap (above).
 
 Why it matters: opposite orders on one pair each pay the DEX spread and price impact. A match is only worth settling if it beats the DEX for both sides after fees and gas, so the service checks this off chain and the contract checks it again on chain. An AI assistant in a trading screen is a risk, so the Copilot has no tool that registers, signs, sends or fills an order.
 
@@ -25,12 +25,12 @@ Why it matters: opposite orders on one pair each pay the DEX spread and price im
 | A retail direct match settled on chain 133 with the demo wallets | tx 0x4513...b999, block 36521165, gas 750,980 | [explorer](https://testnet-explorer.hskchain.net/tx/0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999), `reports/dual-market/retail-testnet-trade-demo.json` |
 | The same flow worked once before with other test wallets | tx 0x2c78...f2e0, block 36520077 | [explorer](https://testnet-explorer.hskchain.net/tx/0x2c784ec8d1b18df4538adf70458a911f617dd51ea154d6456fed520c327cf2e0), `reports/dual-market/retail-testnet-trade.json` |
 | An institutional mandate settled on chain 133 | tx 0xb67c...1ac, block 36431008, event `Settled` | [explorer](https://testnet-explorer.hskchain.net/tx/0xb67ca2699f27cdd75376c04f10427541e5b715f94a9b83074e25531121dca1ac), `reports/dual-market/institution-testnet-evidence.json` |
-| Institutional bytecode matches the source build | `runtimeMatches: true`, 4,126 bytes, `transactionsSent: 0` | `reports/dual-market/institution-testnet-evidence.json` |
+| Both settlement contracts' deployed code matches the source build | retail 11,249 bytes, institutional 4,126 bytes, read-only RPC, no transaction | `reports/dual-market/retail-bytecode-check.json`, `reports/dual-market/institution-testnet-evidence.json` |
 | You can recheck the demo trade without our code | read-only RPC recipe | [Recheck the demo trade](#recheck-the-demo-trade-with-read-only-rpc-calls) |
 | Both recorded 133 trades reconcile | a test checks balances at N-1 to N against the fills, each side against its DEX quote, and the two fees | `backend/tests/test_retail_testnet_evidence.py` |
-| Every on-chain guard has a test that makes it refuse | Solidity 54 passed (7 suites, excluding ForkTest), 14 of them on the deployed `QuotedRetailSettlement` | [Guards and tests](#guards-and-tests) |
+| Each guard in the table has a test that makes it refuse, except three branches named there | Solidity 54 passed (7 suites, excluding ForkTest), 14 of them for `QuotedRetailSettlement`, the contract deployed on 133 (run on a local build) | [Guards and tests](#guards-and-tests) |
 | The Copilot cannot act for the user | Copilot: 29 refusal checks over 18 phrasings plus 10 checks that allowed requests pass | `backend/tests/test_copilot_guardrails.py`, [USER-ACTION-GUARDRAILS.md](docs/dual-market/USER-ACTION-GUARDRAILS.md) |
-| Each testnet bug fix is proven | every fix has a test that failed before the fix and passes after | [Status](#status) |
+| Each testnet bug fix has a regression test | before/after runs are recorded for two fixes in `reports/dual-market/testnet-retail-validation-20261203.md`; the others have regression tests | [Status](#status) |
 
 ## What it does
 
@@ -46,7 +46,7 @@ Each image is a scene of the [demo video](reports/optimarket-demo-133/OptiMarket
 
 ![The question is typed into the chat panel; the answer arrives and the Sources block opens: HashKey Chain Mainnet, chain ID 177, pool 0x4ff5...05dc, block 30941311](docs/media/copilot-pool.gif)
 
-**2. Draft an order, confirm the fields (0:18-0:36).** "Sell 1,000 WHSK, minimum 0.08" returns a draft (SELL, 1000, 0.08). After the user confirms, only the form changes. No order is registered and nothing is signed.
+**2. Draft an order, confirm the fields (0:18-0:36).** "Sell 1,000 WHSK, minimum 0.08" returns a draft (SELL, 1000, 0.08). After the user confirms, only the form changes. No order is registered and nothing is signed. In this take the server's rule parser produced the draft; the model returned no tool choice.
 
 ![The draft card lists SELL, 1000, 0.08; the user confirms and the order form's minimum sale price becomes 0.08](docs/media/draft-apply.gif)
 
@@ -183,7 +183,7 @@ forge test --root contracts --offline --no-match-contract ForkTest --match-test 
 .runtime/venv/bin/python -m pytest backend/tests/test_preflight_lag.py backend/tests/test_live_cost_estimate.py backend/tests/test_testnet_market_admission.py backend/tests/test_agent_review.py backend/tests/test_monitor_tools.py -q
 ```
 
-The Solidity tests are in `contracts/test` (`Settlement.t.sol`, `QuotedRetailSettlement.t.sol`, `InstitutionalSettlement.t.sol`, `MandateEnforcement.t.sol`). On 2026-12-03 (Python 3.13, forge 1.5.1) the 23 Solidity tests in the table and the five pytest files (28 passed) pass; not run from a fresh clone.
+The Solidity tests are in `contracts/test` (`Settlement.t.sol`, `QuotedRetailSettlement.t.sol`, `InstitutionalSettlement.t.sol`, `MandateEnforcement.t.sol`). On 2026-12-03 (Python 3.13, forge 1.5.1) the 31 Solidity tests named in the table (part of the full run of 54) and the five pytest files (28 passed) pass; not run from a fresh clone.
 
 ## FAQ
 
@@ -231,7 +231,7 @@ No, by design. The two markets share the copilot and the fee and price-bound rul
 - **`realizedSavings` is `null`.** The 928 against 906 and 999 against 1,021 figures compare two quotes taken at the same block, not what a user would have got on a live DEX.
 - **The operator fee estimate is too low and not fixed.** The service fee (36 + 35 micro-tUSDT) splits an estimate based on a 1 gwei base fee. The demo transaction paid about 2 gwei (operator debit 1,503,512,932,881,415 wei for 750,980 gas), about 120 micro-tUSDT at the test price of 0.08 tUSDT per WHSK, above the 71 collected. The first trade shows the same gap (about 118 against 70).
 - **Quote-to-settlement lag.** From the development PC the quote-to-preflight time was about 9 s (6 blocks of 2 s), so the 133 path allows a 10-block tolerance. It is opt-in in the backend (default 0) and `retail_testnet.py` turns it on by default. Chain 177 is unchanged. `settleQuoted` still reverts on `QuoteChanged` if a benchmark moved.
-- **Source not verified on the explorer.** `QuotedRetailSettlement`, `InstitutionalSettlement` and the pool returned `is_verified: false` on 2026-12-03. Institutional bytecode is compared byte for byte instead. Retail has no such comparison, only a pinned code hash in `admit_market`. TODO: run the comparison or verify the source (details in [on-chain evidence](docs/details/onchain-evidence.md)).
+- **Source not verified on the explorer.** `QuotedRetailSettlement`, `InstitutionalSettlement` and the pool returned `is_verified: false` on 2026-12-03. Instead, the deployed code of both settlement contracts was compared byte for byte with the source build, by read-only RPC, and matches (details in [on-chain evidence](docs/details/onchain-evidence.md)).
 - **No refusal transaction was sent on 133.** Refusals are shown by tests only.
 - **The model rarely picks the tools.** With the local `qwen3:1.7b` the model chose a tool in 1 of 6 turns (source: `reports/dual-market/testnet-retail-validation-20261203.md`); the rule planner chose the rest. Drafts were correct (SELL 1,000 at 0.08) and no order was registered while drafting. No CPU-only timing is recorded.
 - **The institutional side is a prototype.** The order book is a simulated ledger. Counterparties B to E use server-generated test keys. The "Simulated TEE" gives no hardware isolation and no remote attestation. Orders on the institutional page are not settled on chain from the browser.
@@ -266,7 +266,7 @@ The Copilot needs Ollama with `qwen3:1.7b` and `qwen2.5:3b` on loopback. Setup, 
 Verified 2026-12-03 on branch `claude/testnet-retail-deploy`:
 
 - Retail: two settlements on chain 133, both `DIRECT_MATCH`, status 1, settlement runtime code matches the source build. Institutional: one deployment and one settlement on chain 133, status 1, runtime code matches the source build.
-- Tests: backend pytest 310 passed, 1 failed (`test_real_stdio_mcp` timed out at 8 s while importing the MCP package; unrelated code), Playwright 37 of 38, Solidity 54 passed (7 suites, excluding ForkTest), Copilot: 29 refusal checks over 18 phrasings plus 10 checks that allowed requests pass.
+- Tests (summary in `reports/dual-market/test-run-20261203.txt`; the Playwright output was not kept): backend pytest 310 passed, 1 failed (`test_real_stdio_mcp` timed out at 8 s while importing the MCP package; unrelated code), Playwright 37 of 38 (1 not run: it needs the project `.runtime` venv), Solidity 54 passed (7 suites, excluding ForkTest), Copilot: 29 refusal checks over 18 phrasings plus 10 checks that allowed requests pass.
 - `make test-fork` (2 of the 10 fork tests), `make test-authorized-fork`, `make institution-local` and the local rehearsal exit 0. Frontend build count: TODO on the submission commit.
 - Each testnet fix (token pair, plan validity, 133 snapshot lag, the "DEX 빼고" follow-up, wallet proof for the demo account) has a test that failed before the fix and passed after. The wallet balance display on chain 133 was checked in the browser only.
 
@@ -277,7 +277,6 @@ Verified 2026-12-03 on branch `claude/testnet-retail-deploy`:
 - [Local LLM setup](docs/details/local-llm.md)
 - [Network details and the 133 settlement path](docs/details/networks.md)
 - [On-chain evidence in full](docs/details/onchain-evidence.md)
-- [Where each README claim comes from](docs/details/source-map.md)
 - [Earlier Korean overview (the previous README)](docs/README-ko.md)
 
 ## Submission info
