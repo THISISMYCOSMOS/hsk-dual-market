@@ -1,0 +1,87 @@
+1
+00:00:00,000 --> 00:00:04,000
+One Agent. Two Markets. Optimal Execution.
+
+2
+00:00:04,000 --> 00:00:06,600
+Real-time market intelligence powered by on-chain data.
+
+3
+00:00:06,600 --> 00:00:11,200
+Pool state, swap activity and source block come from HashKey Chain.
+
+4
+00:00:11,200 --> 00:00:13,600
+Ask what selling 1,000 WHSK would return.
+
+5
+00:00:13,600 --> 00:00:17,200
+See estimated proceeds, price impact and network gas.
+
+6
+00:00:17,200 --> 00:00:20,000
+Review and apply the proposed quantity and price.
+
+7
+00:00:20,000 --> 00:00:24,000
+The draft updates the form. The trader still reviews and signs.
+
+8
+00:00:24,000 --> 00:00:27,200
+A signed 1,000 WHSK bid is ready to match.
+
+9
+00:00:27,200 --> 00:00:31,000
+The engine compares eligible routes with the fork's DEX benchmark.
+
+10
+00:00:31,000 --> 00:00:36,000
+Compatible orders settle directly, reducing estimated costs.
+
+11
+00:00:36,000 --> 00:00:39,200
+A 600 WHSK buy is available for a 1,000 WHSK sell.
+
+12
+00:00:39,200 --> 00:00:43,000
+The engine compares eligible routes with the fork's DEX benchmark.
+
+13
+00:00:43,000 --> 00:00:48,000
+600 WHSK settle directly and 400 through HSKSwap in one transaction.
+
+14
+00:00:48,000 --> 00:00:51,200
+Signed price limits bound the optimizer's search.
+
+15
+00:00:51,200 --> 00:00:55,000
+The engine selects a price and fee within signed constraints.
+
+16
+00:00:55,000 --> 00:01:00,000
+Both traders meet their signed savings requirements.
+
+17
+00:01:00,000 --> 00:01:04,000
+The institution submits a sealed order to the private ledger.
+
+18
+00:01:04,000 --> 00:01:12,000
+Two approved counterparties beat the single-party route and fill the order.
+
+19
+00:01:12,000 --> 00:01:17,000
+The order waits. Only 40 of the required 100 lots qualify.
+
+20
+00:01:17,000 --> 00:01:20,500
+A new compatible order triggers re-optimization.
+
+21
+00:01:20,500 --> 00:01:26,000
+The same order fills automatically under its signed conditions.
+
+22
+00:01:26,000 --> 00:01:30,000
+Trade smarter. Disclose less. Execute efficiently.

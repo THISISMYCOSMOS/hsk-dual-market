@@ -99,9 +99,14 @@ def explicit_draft(data):
     normalized = re.sub(r"(?i)(DEX)(?=[가-힣])", r"\1 ", normalized)
     normalized += " 매도" if side == "SELL" else " 매수"
     proposals, question, unsupported = validated(normalized, FIELDS, data.current, draft)
+    explanation = (
+        "요청하신 조건을 주문 초안으로 정리했습니다. 주문창에 반영하기 전에 확인해 주세요."
+        if re.search(r"[가-힣]", data.text)
+        else "I prepared the requested order draft. Review the conditions before applying them to the order form."
+    )
     return {**reply_base(), "proposals": proposals, "comparison": compare(data.current, proposals),
             "question": question, "unsupported": unsupported,
-            "explanation": "요청하신 조건을 주문 초안으로 정리했습니다. 주문창에 반영하기 전에 확인해 주세요." if proposals else None}
+            "explanation": explanation if proposals else None}
 
 
 def order_receipt_facts(store, order_id):

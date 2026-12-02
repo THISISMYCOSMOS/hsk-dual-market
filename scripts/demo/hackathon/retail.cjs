@@ -143,17 +143,22 @@ async function capture(browser, traders, manifest, item) {
     await residual.setChecked(item.residual);
     await seller.getByText('Execution settings', { exact: true }).click();
     await scene('seller');
-    const [previewResponse] = await Promise.all([
-      response(page, '/retail/route-preview', 'POST'), seller.getByRole('button', { name: 'Preview route' }).click(),
-    ]);
-    const preview = await previewResponse.json();
-    const result = page.getByRole('region', { name: 'Trade result' });
-    await expect(result.locator('.saving')).toHaveText(/\d/);
-    await scene('quote');
+    const preview = await json('/retail/route-preview', post({
+      side: 'Sell', amount: '1000', limitPrice: item.sellerFloor,
+      maxCost: '0.05', maxServiceFee: '0', minSaving: '0.01', allowDex: item.residual,
+    }));
     assert.equal(preview.status, 'Route Found', JSON.stringify({ status: preview.status, details: preview.details }));
-
+    const assistant = page.getByRole('complementary', { name: 'Order assistant', exact: true });
+    await assistant.getByRole('textbox', { name: /Ask about your order/ })
+      .fill('Compare direct, DEX and hybrid routes for selling 1,000 WHSK.');
+    await assistant.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(assistant.getByText('Selected route', { exact: true }).last()).toBeVisible({ timeout: 30000 });
+    await expect(assistant.getByText(item.residual ? 'HYBRID_MATCH' : 'DIRECT_MATCH', { exact: true }).last())
+      .toBeVisible({ timeout: 30000 });
+    await scene('quote');
+    const result = page.getByRole('region', { name: 'Trade result' });
     const [sellerResponse] = await Promise.all([
-      response(page, '/orders', 'POST'), seller.getByRole('button', { name: 'Sign & execute' }).click(),
+      response(page, '/orders', 'POST'), seller.getByRole('button', { name: 'Order', exact: true }).click(),
     ]);
     assert.equal(sellerResponse.ok(), true);
     const sellerOrder = await sellerResponse.json();

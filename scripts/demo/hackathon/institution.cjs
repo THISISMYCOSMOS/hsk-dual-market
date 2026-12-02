@@ -153,23 +153,6 @@ async function run() {
     const splitMaker = await register(maker, [primary], "BUY", 40000, 95000);
     const alternative = await register(single, [primary], "BUY", 100000, 83000);
     const unapproved = await register(outsider, [primary], "BUY", 100000, 120000);
-    const case4 = await register(primary, [institution, maker, single], "SELL", 100000, 80000, "WHSK", 10000);
-    const outcome4 = await api(`/orders/${case4}`, primary);
-    assert.equal(outcome4.status, "FILLED", "Approved Case 4 split");
-    const plannedTrade4 = outcome4.fills[0].tradeId;
-    for (const [party, id, quantity] of [[institution, splitInstitution, 60000], [maker, splitMaker, 40000]]) {
-      const view = await api(`/orders/${id}`, party);
-      assert.equal(view.status, "FILLED", party.label);
-      assert.equal(view.fills[0].lots, quantity);
-      assert.equal(view.fills[0].tradeId, plannedTrade4);
-      assert(!JSON.stringify(view).includes(case4));
-    }
-    for (const [party, id] of [[single, alternative], [outsider, unapproved]]) {
-      assert.equal((await api(`/orders/${id}`, party)).status, "PENDING");
-    }
-    await api(`/orders/${case4}`, institution, undefined, 404);
-    await api(`/orders/${case4}`, null, undefined, 401);
-
     browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || (existsSync(chrome) ? chrome : undefined) });
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     const externalRequests = [];
@@ -196,23 +179,27 @@ async function run() {
     assert.equal(health[0].network, "MOCK");
     assert.deepEqual(health[1], { status: "ok", settlement: "MOCK" });
 
-    async function loadOrder(id) {
-      await panel.getByLabel("Order ID", { exact: true }).fill(id);
-      await panel.getByRole("button", { name: "Load order", exact: true }).click();
+    async function loadRedactedOrder(id) {
+      // Set the real React input and submit its existing form while the hash stays hidden.
+      await panel.getByLabel("Order ID", { exact: true }).evaluate((input, value) => {
+        const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+        setValue.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }, id);
+      await panel.locator("form.inst-order-lookup").evaluate((form) => form.requestSubmit());
     }
+
     async function redact() {
-      const style = await page.addStyleTag({ content: `
-        .inst-id, .inst-order-lookup, label:has(select[aria-label="Recent orders"]),
-        .inst-management .trade-card .inst-facts, .inst-management .trade-card .inst-metric {
-          visibility: hidden !important;
-        }
-        .inst-management .trade-card .inst-facts, .inst-management .trade-card .inst-metric {
+      await page.addStyleTag({ content: `
+        .inst-id { visibility: hidden !important; }
+        .inst-order-lookup, label:has(select[aria-label="Recent orders"]),
+        .inst-management .trade-card .inst-facts, .inst-management .trade-card .inst-metric,
+        .inst-management .order-assistant [aria-label="Live order status"] {
           display: none !important;
         }
       ` });
       await panel.scrollIntoViewIfNeeded();
       await page.evaluate(() => document.activeElement?.blur());
-      return style;
     }
     async function capture(name, action) {
       const video = await recordViewport(page, resolve(output, name + ".mp4"));
@@ -225,11 +212,35 @@ async function run() {
         await video.finish();
       }
     }
-    await loadOrder(case4);
-    await expect(panel.getByText("Filled", { exact: true })).toBeVisible();
-    await expect(panel.getByRole("heading", { name: "Fill receipt" })).toBeVisible();
-    const firstMask = await redact();
-    await capture("case4", async () => { await sleep(1800); });
+    await redact();
+    let case4;
+    const immediateTimestamps = await capture("case4", async (video) => {
+      await expect(panel.getByRole("heading", { name: "Account orders" })).toBeVisible();
+      await page.screenshot({ path: resolve(output, "case4-start.png"), animations: "disabled", caret: "hide" });
+      await sleep(1150);
+      case4 = await register(primary, [institution, maker, single], "SELL", 100000, 80000, "WHSK", 10000);
+      const encryptedOrderAccepted = video.time();
+      await loadRedactedOrder(case4);
+      await expect(panel.getByText("Filled", { exact: true })).toBeVisible();
+      await expect(panel.getByRole("heading", { name: "Fill receipt" })).toBeVisible();
+      await panel.scrollIntoViewIfNeeded();
+      return { encryptedOrderAccepted, filledVisible: video.time() };
+    });
+    const outcome4 = await api(`/orders/${case4}`, primary);
+    assert.equal(outcome4.status, "FILLED", "Approved Case 4 split");
+    const plannedTrade4 = outcome4.fills[0].tradeId;
+    for (const [party, id, quantity] of [[institution, splitInstitution, 60000], [maker, splitMaker, 40000]]) {
+      const view = await api(`/orders/${id}`, party);
+      assert.equal(view.status, "FILLED", party.label);
+      assert.equal(view.fills[0].lots, quantity);
+      assert.equal(view.fills[0].tradeId, plannedTrade4);
+      assert(!JSON.stringify(view).includes(case4));
+    }
+    for (const [party, id] of [[single, alternative], [outsider, unapproved]]) {
+      assert.equal((await api(`/orders/${id}`, party)).status, "PENDING");
+    }
+    await api(`/orders/${case4}`, institution, undefined, 404);
+    await api(`/orders/${case4}`, null, undefined, 401);
 
     const initialPeer = await register(institution, [primary], "BUY", 40, 90000, "WETH");
     const filtered = await register(outsider, [primary], "BUY", 100, 120000, "WETH");
@@ -238,13 +249,41 @@ async function run() {
     assert.equal(pendingBefore.status, "PENDING");
     assert.equal(pendingBefore.remaining, 100);
     assert.deepEqual(pendingBefore.fills, []);
-    await firstMask.evaluate((node) => node.remove());
-    await loadOrder(pending);
+    await loadRedactedOrder(pending);
     await expect(panel.getByText("Pending", { exact: true })).toBeVisible();
     await panel.getByRole("button", { name: "Preview settlement" }).click();
     await expect(panel.getByText("No eligible match meets the signed terms.")).toBeVisible();
-    await redact();
-    await capture("case5", async () => { await sleep(1800); });
+    await panel.scrollIntoViewIfNeeded();
+    const pendingAssistant = panel.getByRole("complementary", { name: "Private order assistant", exact: true });
+    let pendingChat;
+    const pendingTimestamps = await capture("case5", async (video) => {
+      await sleep(550);
+      const completed = page.waitForResponse((response) =>
+        response.url().endsWith("/institution-api/agent/chat/stream") && response.request().method() === "POST");
+      await pendingAssistant.getByRole("textbox", { name: "Ask about your order", exact: true }).fill("Why is my order pending?");
+      await pendingAssistant.getByRole("button", { name: "Send", exact: true }).click();
+      const asked = video.time();
+      const response = await completed;
+      assert.equal(response.status(), 200);
+      assert.match(response.headers()["content-type"], /^application\/x-ndjson/);
+      await expect(pendingAssistant.getByText("PENDING", { exact: true }).first()).toBeVisible();
+      const proof = await fetch(institutionBase + "/agent/chat/stream", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + primary.token, "Content-Type": "application/json" },
+        body: JSON.stringify({ context: "institution", orderId: pending, current: {}, text: "Why is my order pending?" }),
+      });
+      assert.equal(proof.status, 200);
+      const events = (await proof.text()).trim().split("\n").map(JSON.parse);
+      assert.equal(events.at(-1).type, "completed");
+      assert.equal(events.at(-1).reply.facts["Order status"], "PENDING");
+      const tool = events.find(({ type }) => type === "tool_completed");
+      assert.equal(tool?.tool, "get_private_order_status");
+      pendingChat = { request: "Why is my order pending?", tool: tool.tool, state: tool.state };
+      await panel.scrollIntoViewIfNeeded();
+      return { asked, answerVisible: video.time() };
+    });
+    await pendingAssistant.getByRole("button", { name: "New chat", exact: true }).click();
+    await panel.scrollIntoViewIfNeeded();
     let newPeer;
     const timestamps = await capture("case6", async (video) => {
       await expect(panel.getByText("Pending", { exact: true })).toBeVisible();
@@ -253,6 +292,7 @@ async function run() {
       const authorizedArrival = video.time();
       await expect(panel.getByText("Filled", { exact: true })).toBeVisible();
       await expect(panel.getByRole("heading", { name: "Fill receipt" })).toBeVisible();
+      await panel.scrollIntoViewIfNeeded();
       return { authorizedArrival, filledVisible: video.time() };
     });
     const pendingAfter = await api(`/orders/${pending}`, primary);
@@ -275,8 +315,8 @@ async function run() {
       health: { execution: health[0].network, privateLedger: health[1].settlement },
       signedRequests: { bodyFields: ["ciphertext"], count: operations.filter(({ method, kind }) => method === "POST" && kind === "/orders/encrypted").length },
       unauthorizedRead: "404", unauthenticatedRead: "401", externalRequests: 0, manualSettlements: 0,
-      case4: { status: outcome4.status, asset: "WHSK", route: [{ participant: institution.label, lots: 60000 }, { participant: maker.label, lots: 40000 }], ...receiptMetrics(outcome4.fills[0]), alternativeNetMicroUSDT: audit.alternativeNetMicroUSDT, gainVsSingleMicroUSDT: outcome4.fills[0].cashDelta - audit.alternativeNetMicroUSDT },
-      case5: { status: pendingBefore.status, remainingLots: pendingBefore.remaining, eligibleLots: 40, reason: "Allocated orders require an all-or-none authorized fill; 40 of 100 lots available", orderFingerprint: sha(pending).slice(0, 10) },
+      case4: { status: outcome4.status, asset: "WHSK", route: [{ participant: institution.label, lots: 60000 }, { participant: maker.label, lots: 40000 }], ...receiptMetrics(outcome4.fills[0]), alternativeNetMicroUSDT: audit.alternativeNetMicroUSDT, gainVsSingleMicroUSDT: outcome4.fills[0].cashDelta - audit.alternativeNetMicroUSDT, timestamps: immediateTimestamps },
+      case5: { status: pendingBefore.status, remainingLots: pendingBefore.remaining, eligibleLots: 40, reason: "Allocated orders require an all-or-none authorized fill; 40 of 100 lots available", orderFingerprint: sha(pending).slice(0, 10), copilot: pendingChat, timestamps: pendingTimestamps },
       case6: { status: pendingAfter.status, asset: "WETH", remainingLots: pendingAfter.remaining, addedLots: 60, ...receiptMetrics(pendingAfter.fills[0]), orderFingerprint: sha(pending).slice(0, 10), reconciled: audit.valid, timestamps },
     };
     await fs.writeFile(resolve(output, "evidence.json"), JSON.stringify(proof, null, 2) + "\n", { mode: 0o600 });

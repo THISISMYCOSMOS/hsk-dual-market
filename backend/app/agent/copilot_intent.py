@@ -12,7 +12,7 @@ AMOUNT = r"(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]{1,18})?"
 QUANTITIES = re.compile(rf"(?<![-\d.,])({AMOUNT})\s*(WHSK(?![A-Za-z0-9])|개)", re.I)
 UPDATES = r"다시|갱신|새로고침|\brefresh\b"
 ROUTES = r"직접\s*체결|최적|효율|경로\s*비교|서비스\s*수수료.*(?:까지|가능)|\b(?:routes?\b|optimi[sz])"
-TRADE = r"얼마나\s*받|얼마\s*받|얼마.*(?:나와|들어|받아)|예상|시뮬레이션|\b(?:simulate|quote|receive|pay)\b"
+TRADE = r"얼마나\s*받|얼마\s*받|얼마.*(?:나와|들어|받아)|예상|시뮬레이션|\bwhat happens if\b|\b(?:simulate|quote|receive|pay)\b"
 IMPACT = r"가격\s*충격|슬리피지|\b(?:price impact|slippage)\b"
 ACTIVITY = r"거래량|거래대금|스왑\s*건수|마지막\s*(?:거래|스왑)|\b(?:volume|activity|swaps?)\b"
 RISK = r"위험|유동성.*충분|유동성.*부족|\brisk\b|\benough liquidity\b"
@@ -23,7 +23,7 @@ DEX_ON = r"(?:(?<![A-Za-z0-9])DEX(?![A-Za-z0-9])|덱스).{0,14}(?:포함|허용)
 FORM_TERMS = {"limitPrice": "price", "maxCost": "fee", "maxServiceFee": "serviceFee",
               "minSaving": "saving", "allowPartial": "allowPartial"}
 CASH_PATTERNS = {
-    "limitPrice": r"(?:지정가|최소|최대|limit(?: price)?)\s*(?:를|을|to)?\s*({amount})\s*USDT",
+    "limitPrice": r"(?:지정가|최소|최대|\b(?:limit|minimum|maximum)(?: price)?)\s*(?:를|을|to|of)?\s*({amount})\s*USDT",
     "maxServiceFee": r"(?:최대\s*)?서비스\s*수수료(?:\s*한도)?\s*(?:를|을|to)?\s*({amount})",
     "maxCost": r"(?:최대\s*비용|max(?:imum)? cost)\s*(?:를|을|to)?\s*({amount})",
     "minSaving": r"(?:최소\s*(?:순)?절감액|min(?:imum)? savings)\s*(?:를|을|to)?\s*({amount})",
@@ -104,7 +104,7 @@ def plan(data, previous=None):
     route_request = matches(ROUTES, text) or dex_change is not None and bool(amount)
     follow_up = prior.get("topic") in {"routes", "quote"} and (bool(requested) or refresh or dex_change is not None)
     draft_request = matches(BODY_CHANGE, text) and (explicit_side or matches(r"지정가|부분\s*체결|수량|만료", text))
-    new_draft = bool(cash_terms(text).get("limitPrice") and matches(r"설정|주문\s*초안|등록", text))
+    new_draft = bool(cash_terms(text).get("limitPrice") and matches(r"설정|주문\s*초안|등록|\b(?:draft|set up|prepare)\b", text))
     if draft_request and not (matches(TRADE, text) or route_request or follow_up and not new_draft):
         return Turn({"prepare_order": {}})
     if route_request or (matches(TRADE, text) and (requested or explicit_side)) or matches(IMPACT, text) or follow_up:
@@ -128,7 +128,7 @@ def plan(data, previous=None):
         if pool_follow_up and prior.get("topic") == "activity" and refresh:
             return Turn({"get_pool_activity": {"hours": prior["hours"], "refresh": refresh}}, prior)
         tools = {"get_pool_state": {"refresh": refresh}}
-        if matches(r"상황|풀\s*상태|요약|\boverview\b|\bconditions\b", text):
+        if matches(r"상황|풀\s*상태|요약|\bdoing right now\b|\boverview\b|\bconditions\b", text):
             tools["get_pool_activity"] = {"hours": 24, "refresh": refresh}
             tools["get_price_impact"] = {"side": side or "SELL", "quantities": ["1000"], "refresh": refresh}
         return Turn(tools, {"topic": "pool"})

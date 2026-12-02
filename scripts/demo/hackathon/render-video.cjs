@@ -17,7 +17,7 @@ const encode = (value) => String(value).replace(/[&<>"']/g, (c) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 })[c]);
 
-function room(scene, shot) {
+function room(scene, shot, film) {
   const frame = shot.path
     ? `<div class="screen"></div>`
     : `<div class="hero"><div class="mark">HSK</div><p>${encode(shot.headline ?? scene.title)}</p><span>${encode(shot.subtitle ?? "")}</span></div>`;
@@ -31,6 +31,11 @@ function room(scene, shot) {
   .accent { position: absolute; top: 0; width: 100%; height: 6px; background: #6be4c9; }
   header { position: absolute; left: 56px; right: 56px; top: 31px; }
   .tags { display: flex; align-items: center; justify-content: space-between; color: #9edbce; font-size: 20px; font-weight: 650; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-icon { position: relative; display: inline-block; width: 26px; height: 26px; }
+  .brand-icon::before, .brand-icon::after { content: ''; position: absolute; width: 12px; height: 12px; border: 2px solid #8de7d3; border-radius: 3px; }
+  .brand-icon::before { top: 1px; right: 1px; }
+  .brand-icon::after { bottom: 1px; left: 1px; }
   h1 { font-size: 48px; letter-spacing: -1.2px; font-weight: 680; margin: 11px 0 0; }
   .screen,.hero { position: absolute; left: 55px; top: 178px; width: 1202px; height: 754px; overflow: hidden; background: #111820; border: 1px solid #293a45; }
   .hero { padding: 100px 98px; display: grid; align-content: center; }
@@ -45,9 +50,15 @@ function room(scene, shot) {
   dd { font-size: 28px; line-height: 1.22; font-weight: 680; margin: 4px 0 0; overflow-wrap: anywhere; }
   ul { padding: 0; margin: 24px 0 0; list-style: none; color: #9cded0; font: 19px/1.62 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
   li::before { content: '› '; }
-  .subtitle { position: absolute; bottom: 30px; left: 56px; right: 56px; padding: 11px 20px; background: #080e15; color: #f3f7f9; text-align: center; font-size: 30px; line-height: 1.22; font-weight: 580; }
-</style><body><div class="accent"></div>
-<header><div class="tags"><span>HSK DUAL-MARKET</span><span>${encode(shot.tag ?? scene.tag ?? "")}</span></div><h1>${encode(scene.title)}</h1></header>
+  .subtitle { position: absolute; bottom: 30px; left: 56px; right: 56px; padding: 11px 20px; background: #080e15; color: #f3f7f9; text-align: center; font-size: 30px; line-height: 1.22; font-weight: 580; white-space: pre-line; }
+  .optimarket { background: #101a18; }
+  .optimarket aside { background: #172723; border-color: #2b4840; border-radius: 12px; }
+  .optimarket .screen { border-color: #2b4840; border-radius: 12px; }
+  .optimarket dl > div { padding: 13px 0; border-color: #2b4840; }
+  .optimarket .subtitle { background: #0a1512; border-radius: 8px; }
+  .optimarket .tags { letter-spacing: .03em; }
+</style><body class="${film.brand ? "optimarket" : ""}"><div class="accent"></div>
+<header><div class="tags"><span class="brand">${film.brand ? '<i class="brand-icon" aria-hidden="true"></i>' : ''}${encode(film.brand ?? "HSK DUAL-MARKET")}</span><span>${encode(shot.tag ?? scene.tag ?? "")}</span></div><h1>${encode(scene.title)}</h1></header>
 ${frame}<aside aria-label="Technical evidence"><p class="proof-title">${encode(shot.proofTitle ?? scene.proofTitle ?? "Execution evidence")}</p><dl>${metrics}</dl>${events ? `<ul>${events}</ul>` : ""}</aside>
 <div class="subtitle">${encode(shot.caption ?? scene.caption ?? "")}</div></body></html>`;
 }
@@ -89,7 +100,8 @@ async function main() {
       throw Error(`Missing capture ${shot.path}`);
     return elapsed + shot.duration;
   }, 0), 0);
-  if (Math.abs(duration - 85) > 0.01) throw Error(`Expected 85 seconds, got ${duration}`);
+  const expectedSeconds = manifest.expectedSeconds ?? 85;
+  if (!Number.isFinite(expectedSeconds) || expectedSeconds <= 0 || Math.abs(duration - expectedSeconds) > 0.01) throw Error(`Unexpected running time ${duration}`);
   const output = path.resolve(outPath);
   await fs.mkdir(output, { recursive: true });
   const scratch = await fs.mkdtemp(path.join(os.tmpdir(), "hsk-video-edit-"));
@@ -106,7 +118,16 @@ async function main() {
         const index = clips.length + 1;
         const background = path.join(scratch, `text-${index}.png`);
         const out = path.join(scratch, `part-${index}.mp4`);
-        await page.setContent(room(scene, shot));
+        await page.setContent(room(scene, shot, manifest));
+        if (manifest.brand) {
+          const overflow = await page.evaluate(() => {
+            const caption = document.querySelector(".subtitle");
+            const lineHeight = Number.parseFloat(getComputedStyle(caption).lineHeight);
+            const proof = document.querySelector("aside");
+            return caption.offsetHeight > (2 * lineHeight + 24) || proof.scrollHeight > proof.clientHeight + 1;
+          });
+          if (overflow) throw Error("Evidence or subtitles overflow on " + scene.id + " shot " + index);
+        }
         await page.screenshot({ path: background });
         await renderSegment(out, background, shot, manifestDir);
         clips.push(`file part-${index}.mp4`);
@@ -116,14 +137,16 @@ async function main() {
     }
     const input = path.join(scratch, "clips.txt");
     await fs.writeFile(input, clips.join("\n") + "\n");
-    const target = path.join(output, "HSK-Dual-Market-Demo.mp4");
+    const filename = manifest.filename ?? "HSK-Dual-Market-Demo.mp4";
+    if (!/^[a-zA-Z0-9-]+\.mp4$/.test(filename)) throw Error("Invalid film filename");
+    const target = path.join(output, filename);
     await execFile("ffmpeg", ["-nostdin", "-v", "error", "-y", "-f", "concat", "-safe", "1", "-i", input,
       "-c", "copy", "-movflags", "+faststart", target]);
     await fs.writeFile(path.join(output, "English.srt"), subtitles.join("\n"));
     const { stdout } = await execFile("ffprobe", ["-v", "error", "-print_format", "json", "-show_entries",
       "stream=codec_name,width,height,r_frame_rate:format=duration,size", target]);
     const encoded = JSON.parse(stdout);
-    if (Math.abs(Number(encoded.format.duration) - 85) > 0.1) throw Error("Wrong duration after encoding");
+    if (Math.abs(Number(encoded.format.duration) - expectedSeconds) > 0.1) throw Error("Wrong duration after encoding");
     console.log(JSON.stringify(encoded));
   } finally {
     if (browser) await browser.close();
