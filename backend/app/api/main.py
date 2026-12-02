@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager, suppress
 import json
 import os
 import time
+from typing import Literal
 from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import func, or_, select
@@ -20,6 +21,11 @@ from ..agent.orchestrator import Review, configured, review
 from ..agent.mcp_client import verify as mcp_verify
 from ..agent.intent import Intent, parse_user_intent
 from ..agent.order_chat import OrderRef, Request as OrderChatRequest, monitor_view, respond as order_chat_respond
+from ..agent.copilot import MARKET_TOOLS, reply_base, run_turn
+from ..agent.copilot_access import BrowserAccess, WalletChallenge, WalletProof
+from ..agent.copilot_market import MarketTools
+from ..agent.copilot_retail import compare_routes, explicit_draft, fulfilled_source, order_receipt_facts
+from ..agent.copilot_sessions import ConversationRequest, ConversationStore, event as chat_event
 from ..agent.pool_monitor import PoolMonitor, PoolView
 from ..agent.worker import Worker
 from ..agent.wallet_status import snapshot as wallet_snapshot, units
@@ -45,7 +51,7 @@ from ..schemas.results import (
 )
 
 
-def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution=None, planner=None, institutional_relay=None, institutional_url=None, *, model_client=None):
+def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution=None, planner=None, institutional_relay=None, institutional_url=None, *, model_client=None, copilot_model=None):
     prepare_order_log()
     profile = configuration(mode, adapter=bool(fork_execution), custom_market=market is not None)
     mode = profile.engine
@@ -55,6 +61,7 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
     use_default_reads = profile.name == "MAINNET" and market is None
     use_monitor = use_default_reads and run_worker
     usage = Usage()
+    chat_access, conversations, live_tools = BrowserAccess(), ConversationStore(), MarketTools()
     pool = PoolMonitor(
         (lambda: usage.provider(timeout=2, attempts=1))
         if profile.name in {"MAINNET", "MAINNET_FORK"} else None
@@ -158,7 +165,9 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
             provider=usage.provider,
         )
     @app.post("/agent/ask")
-    def ask_tools(ask: Ask):
+    def ask_tools(ask: Ask, http: Request, response: Response):
+        if ask.orderId and not has_order_access(OrderRef(context="retail", orderId=ask.orderId), chat_access.session(http, response)):
+            raise HTTPException(404, "NOT_FOUND")
         result = route_tools(ask, agent_handlers(ask), planner)
         if result["llmCalls"]:
             with store.write() as conn:
@@ -206,7 +215,7 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
         return fork_execution.typed(order)
 
     @app.post("/orders", response_model=OrderView)
-    async def register(request: Registration):
+    async def register(request: Registration, http: Request, response: Response):
         if mode == "READ_ONLY":
             raise HTTPException(403, "ORDER_REGISTRATION_DISABLED")
         proof = None
@@ -216,7 +225,9 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
             proof = fork_execution.authorization(request.order, request.settlementSignature)
         elif request.settlementSignature:
             raise ValueError("UNEXPECTED_SETTLEMENT_SIGNATURE")
-        digest = await asyncio.to_thread(store.register, request, int(time.time()), proof)
+        digest, created = await asyncio.to_thread(store.register, request, int(time.time()), proof, report_new=True)
+        if created:
+            chat_access.registered(chat_access.session(http, response), digest)
         if mode == "FORK":
             with optional_trace("FORK_SIMULATION", digest):
                 emit("ORDER_REGISTERED")
@@ -474,10 +485,21 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
                     remaining=f"{units(order['remaining'], 18)} WHSK",
                     partiallyFilled=int(order["remaining"]) < int(order["order"]["fixedAmount"]))
 
+    def has_order_access(data, browser):
+        if data.context == "institution" or not data.orderId:
+            return True
+        with store.engine.connect() as conn:
+            try:
+                maker = store.one(conn, data.orderId)["maker"]
+            except KeyError:
+                return False
+        return chat_access.can_read(browser, data.orderId, maker)
+
     @app.post("/agent/order-monitor")
-    def order_monitor(data: OrderRef, response: Response):
+    def order_monitor(data: OrderRef, http: Request, response: Response):
         response.headers["Cache-Control"] = "no-store"
-        return monitor_view(order_chat_facts(data))
+        browser = chat_access.session(http, response)
+        return monitor_view(order_chat_facts(data) if has_order_access(data, browser) else None)
 
     def retail_wallet(data):
         if data.context != "retail" or profile.name not in {"MAINNET", "MAINNET_FORK", "MOCK"}:
@@ -512,17 +534,114 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
         response.headers["Cache-Control"] = "no-store"
         return pool.view()
 
-    @app.post("/agent/order-chat")
-    def order_chat(data: OrderChatRequest):
-        result = order_chat_respond(data, lookup=order_chat_facts,
-                                   wallet=retail_wallet_facts,
-                                   funding=retail_goal if data.context == "retail" else None,
-                                   monitor=configured() if demo_enabled else None,
-                                   pool=pool.view, use_model=demo_enabled)
+    def scoped_order_chat(data, browser, *, use_model=True):
+        access = has_order_access(data, browser)
+        scoped = data if access else data.model_copy(update={"orderId": None})
+        return order_chat_respond(scoped, lookup=order_chat_facts,
+                                  wallet=retail_wallet_facts,
+                                  funding=retail_goal if data.context == "retail" else None,
+                                  monitor=configured() if demo_enabled and use_model else None,
+                                  pool=pool.view, use_model=demo_enabled and use_model)
+
+    def record_chat_usage(result):
         if result["llmCalls"]:
             with store.write() as conn:
-                store.emit(conn, "AI_CALL", {k: result[k] for k in ("llmCalls", "tokens", "latencyMs")})
+                keys = ("llmCalls", "tokens", "latencyMs", "modelTools", "plannerError")
+                store.emit(conn, "AI_CALL", {key: result[key] for key in keys if key in result})
+
+    @app.post("/agent/order-chat")
+    def order_chat(data: OrderChatRequest, http: Request, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        browser = chat_access.session(http, response)
+        result = scoped_order_chat(data, browser, use_model=data.context == "retail")
+        record_chat_usage(result)
         return result
+
+    @app.post("/agent/wallet/challenge")
+    def wallet_challenge(data: WalletChallenge, http: Request, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        browser = chat_access.session(http, response)
+        return {"message": chat_access.challenge(browser, data.walletAddress)}
+
+    @app.post("/agent/wallet/verify")
+    def wallet_verify(data: WalletProof, http: Request, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        browser = chat_access.session(http, response)
+        if not chat_access.verify(browser, data.walletAddress, data.signature):
+            raise HTTPException(401, "WALLET_PROOF_INVALID")
+        return {"verified": True}
+
+    @app.get("/agent/conversations")
+    def chat_list(http: Request, response: Response, context: Literal["retail", "institution"] = "retail"):
+        response.headers["Cache-Control"] = "no-store"
+        return {"conversations": conversations.list(chat_access.session(http, response), context)}
+
+    @app.get("/agent/conversations/{identity}")
+    def chat_get(identity: str, http: Request, response: Response, context: Literal["retail", "institution"] = "retail"):
+        response.headers["Cache-Control"] = "no-store"
+        return conversations.get(chat_access.session(http, response), context, identity)
+
+    @app.delete("/agent/conversations/{identity}", status_code=204)
+    def chat_delete(identity: str, http: Request, context: Literal["retail", "institution"] = "retail"):
+        response = Response(status_code=204, headers={"Cache-Control": "no-store"})
+        conversations.delete(chat_access.session(http, response), context, identity)
+        return response
+
+    @app.post("/agent/chat/stream")
+    async def chat_stream(data: ConversationRequest, http: Request):
+        session_response = Response()
+        browser = chat_access.session(http, session_response)
+        context = data.context
+        conversation = conversations.open(browser, context, data.conversationId)
+        previous = next((turn["reply"] for turn in reversed(conversation["messages"])), {})
+        if not data.continuation and previous.get("continuation"):
+            data = data.model_copy(update={
+                "continuation": OrderChatRequest.model_validate({"context": context, "text": data.text,
+                     "continuation": previous["continuation"]}).continuation,
+            })
+        private = context == "institution"
+        model = None if private else (copilot_model or (lambda: configured(kind="copilot")))()
+
+        def execute(name, arguments, turn_data):
+            if name in MARKET_TOOLS:
+                return live_tools.call(name, arguments)
+            if name == "compare_execution_routes":
+                return compare_routes(arguments, profile, worker, chat_access.wallet(browser) or turn_data.walletAddress)
+            if name == "read_order" and turn_data.orderId and not has_order_access(turn_data, browser):
+                return {"state": "NOT_AVAILABLE", "facts": {}, "reply": {
+                    **reply_base(), "question": "주문 소유 지갑을 확인한 뒤 체결 내역을 조회할 수 있습니다.",
+                    "needsWalletProof": True,
+                }}
+            if name == "read_order":
+                view = monitor_view(order_chat_facts(turn_data))
+                facts = view["facts"]
+                if turn_data.orderId and context == "retail" and view["state"] != "ORDER_UNAVAILABLE":
+                    facts.update(order_receipt_facts(store, turn_data.orderId))
+                reply = {**reply_base(), "explanation": view["explanation"], "facts": facts}
+                return {"state": "NOT_AVAILABLE" if view["state"] == "ORDER_UNAVAILABLE" else "AVAILABLE",
+                        "facts": {}, "source": fulfilled_source(profile), "reply": reply}
+            reply = explicit_draft(turn_data) if name == "prepare_order" and not private else None
+            reply = reply or scoped_order_chat(turn_data, browser, use_model=not private and name == "prepare_order")
+            return {"state": "AVAILABLE", "facts": {}, "reply": reply}
+
+        async def body():
+            yield chat_event("request_started", conversationId=conversation["id"], model=getattr(model, "model", None))
+            try:
+                async for entry in run_turn(data, previous.get("simulation"), model, execute, private=private):
+                    kind = entry.pop("type")
+                    if kind == "completed":
+                        reply = entry["reply"]
+                        reply["conversationId"] = conversation["id"]
+                        conversations.append(browser, context, conversation["id"], data.text, reply)
+                        await asyncio.to_thread(record_chat_usage, reply)
+                    yield chat_event(kind, **entry)
+            except (KeyError, OSError, RuntimeError, ValueError, TypeError):
+                yield chat_event("error", message="The conversation could not be completed.")
+
+        response = StreamingResponse(body(), media_type="application/x-ndjson",
+                                     headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+        response.raw_headers.extend((key, val) for key, val in session_response.raw_headers if key == b"set-cookie")
+        return response
 
     @app.post("/agent/intent")
     def intent(request: Intent):

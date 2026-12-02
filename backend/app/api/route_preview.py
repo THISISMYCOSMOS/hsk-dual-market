@@ -34,9 +34,11 @@ class RoutePreview(Model):
     maxCost: Cash
     minSaving: Cash
     allowDex: bool
+    allowPartial: bool = False
+    maxServiceFee: Cash | None = None
 
 
-def _preview_order(terms: RoutePreview, now: int) -> Order:
+def _preview_order(terms: RoutePreview, now: int, maker=None) -> Order:
     selling = terms.side == "Sell"
     quantity = Fraction(terms.amount)
     fixed = int(quantity * WAD)
@@ -44,7 +46,7 @@ def _preview_order(terms: RoutePreview, now: int) -> Order:
     if limit <= 0:
         raise HTTPException(422, "INVALID_LIMIT_PRICE")
     return Order(
-        maker="0x" + "0" * 39 + "1",  # Quote-only placeholder. It is never registered or signed.
+        maker=maker or "0x" + "0" * 39 + "1",  # Quote-only placeholder. It is never registered or signed.
         tokenIn=WHSK if selling else USDT,
         tokenOut=USDT if selling else WHSK,
         kind="EXACT_IN" if selling else "EXACT_OUT",
@@ -53,11 +55,12 @@ def _preview_order(terms: RoutePreview, now: int) -> Order:
         nonce="0",
         expiry=str(now + 60),
         timing="IMMEDIATE",
-        allowPartial=False,
+        allowPartial=terms.allowPartial,
         allowDex=terms.allowDex,
         allowFallback=False,
         priority="SAVINGS",
         maxCost=str(int(Decimal(terms.maxCost) * US)),
+        maxServiceFee=str(int(Decimal(terms.maxServiceFee or "0") * US)),
         minSaving=str(int(Decimal(terms.minSaving) * US)),
     )
 
@@ -107,6 +110,17 @@ def _preview_result(terms: RoutePreview, comparison, mode: str):
     return result
 
 
+def compare_preview(store, worker, terms, maker=None):
+    now = int(time.time())
+    draft = _preview_order(terms, now, maker)
+    with store.engine.connect() as conn:
+        others = [entry for entry in store.active(conn, now) if entry.order.allowAutoExecution is not False]
+    entry = Entry("indicative", draft, int(draft.fixedAmount), 0)
+    search = Search()
+    market = collect(worker.market, entry, others, now, search, trace=False)
+    return _compare(entry, others, market, int(time.time()), search)
+
+
 def route_preview_api(store, worker):
     router = APIRouter()
     preview_slots = threading.BoundedSemaphore(4)
@@ -119,17 +133,7 @@ def route_preview_api(store, worker):
             raise HTTPException(429, "QUOTE_CAPACITY_REACHED")
         response.headers["Cache-Control"] = "no-store"
         try:
-            now = int(time.time())
-            draft = _preview_order(terms, now)
-            with store.engine.connect() as conn:
-                others = [
-                    entry for entry in store.active(conn, now)
-                    if entry.order.allowAutoExecution is not False
-                ]
-            entry = Entry("indicative", draft, int(draft.fixedAmount), 0)
-            search = Search()
-            market = collect(worker.market, entry, others, now, search, trace=False)
-            comparison = _compare(entry, others, market, int(time.time()), search)
+            comparison = compare_preview(store, worker, terms)
             return _preview_result(terms, comparison, worker.mode)
         except QuoteUnavailable as exc:
             raise HTTPException(503, str(exc)) from exc

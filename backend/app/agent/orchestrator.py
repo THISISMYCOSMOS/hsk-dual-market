@@ -1,4 +1,5 @@
 """Bounded read-only tool loop. Model-visible data is constructed from status enums."""
+import asyncio
 import hashlib
 import json
 import os
@@ -27,7 +28,7 @@ _model_slot = BoundedSemaphore(1)
 
 
 def loopback_url():
-    url = os.getenv("HSK_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+    url = (os.getenv("HSK_OLLAMA_URL") or os.getenv("LLM_BASE_URL") or "http://127.0.0.1:11434").rstrip("/")
     return url if loopback_url_for(url) else None
 
 
@@ -104,6 +105,43 @@ class Chat:
                 for index, call in enumerate(calls)
             ]}
         return message, {"total_tokens": int(data.get("prompt_eval_count") or 0) + int(data.get("eval_count") or 0)}
+
+
+    async def stream_native(self, messages, *, tools=(), timeout=30, schema=None, max_tokens=150):
+        """Yield native Ollama chunks; the caller decides what is safe to publish."""
+        if self.compatible:
+            raise ValueError("NATIVE_OLLAMA_REQUIRED")
+        deadline = time.monotonic() + min(1, timeout)
+        while not _model_slot.acquire(blocking=False):
+            if time.monotonic() >= deadline:
+                raise TimeoutError("LOCAL_MODEL_BUSY")
+            await asyncio.sleep(0.04)
+        try:
+            payload = dict(
+                model=self.model, messages=native_messages(messages), stream=True, think=False,
+                keep_alive="5m", options={"num_ctx": 2048, "num_predict": max_tokens, "temperature": 0},
+            )
+            if tools:
+                payload["tools"] = tools
+            if schema is not None:
+                payload["format"] = schema
+            async with asyncio.timeout(timeout), httpx.AsyncClient(trust_env=False) as client:
+                async with client.stream("POST", self.url + "/api/chat", json=payload, timeout=timeout) as response:
+                    response.raise_for_status()
+                    async for line in response.aiter_lines():
+                        if not line:
+                            continue
+                        if len(line) > 65536:
+                            raise ValueError("MODEL_CHUNK_LIMIT")
+                        chunk = json.loads(line)
+                        if not isinstance(chunk, dict) or chunk.get("error"):
+                            raise ValueError("INVALID_LOCAL_MODEL_RESPONSE")
+                        yield chunk
+                        if chunk.get("done") is True:
+                            return
+                    raise ValueError("INCOMPLETE_MODEL_STREAM")
+        finally:
+            _model_slot.release()
 
 
 def loopback_url_for(url):

@@ -3,6 +3,10 @@
 from collections import OrderedDict
 from copy import deepcopy
 import time
+
+from eth_abi import decode
+from eth_abi.exceptions import DecodingError
+
 from backend.app.blockchain.rpc import (
     A,
     CONFIG,
@@ -70,7 +74,7 @@ class MarketData:
             ),
         )
 
-    def get_pool_state(self, pool_address, block_ref="latest"):
+    def get_pool_state(self, pool_address, block_ref="latest", *, include_tokens=False):
         def read(n, h):
             results = self.rpc.batch(
                 [
@@ -100,7 +104,7 @@ class MarketData:
             )
             if addr_word(words(resolved)[0]) != address(pool_address):
                 raise ValueError("factory does not resolve pool")
-            return dict(
+            result = dict(
                 pool=address(pool_address),
                 token0=addr_word(t0[0]),
                 token1=addr_word(t1[0]),
@@ -110,8 +114,45 @@ class MarketData:
                 sqrt_price_x96=str(slot[0]),
                 tick=signed(slot[1]),
             )
+            if include_tokens:
+                token0, token1 = result["token0"], result["token1"]
+                values = self.rpc.batch([
+                    call(token0, "313ce567", block=n),
+                    call(token1, "313ce567", block=n),
+                    call(token0, "70a08231", pool_address, block=n),
+                    call(token1, "70a08231", pool_address, block=n),
+                ])
+                decimals0, decimals1, balance0, balance1 = (words(value)[0] for value in values)
+                if not 0 <= decimals0 <= 36 or not 0 <= decimals1 <= 36:
+                    raise ValueError("unexpected token precision")
+                result.update(
+                    token_decimals={token0: decimals0, token1: decimals1},
+                    token0_balance=str(balance0), token1_balance=str(balance1),
+                )
+            return result
 
-        return self._read(block_ref, read, ("pool", pool_address))
+        return self._read(block_ref, read, ("pool", pool_address, include_tokens))
+
+    def get_pool_twap(self, seconds, block_ref):
+        def read(n, _):
+            if type(seconds) is not int or not 0 < seconds < 2**32:
+                raise ValueError("invalid TWAP period")
+            encoded = self.rpc.one(*call(A["pool"], "883bdbfd", 32, 2, seconds, 0, block=n))
+            if not isinstance(encoded, str) or not encoded.startswith("0x"):
+                raise ValueError("invalid oracle result")
+            try:
+                cumulative, liquidity = decode(("int56[]", "uint160[]"), bytes.fromhex(encoded[2:]))
+            except (ValueError, OverflowError, DecodingError) as exc:
+                raise ValueError("invalid oracle result") from exc
+            if len(cumulative) != 2 or len(liquidity) != 2:
+                raise ValueError("missing oracle observations")
+            # Floor division implements the V3 oracle rule for negative mean ticks.
+            tick = (cumulative[1] - cumulative[0]) // seconds
+            if not -887272 <= tick <= 887272:
+                raise ValueError("oracle tick out of range")
+            return {"mean_tick": tick, "seconds": seconds}
+
+        return self._read(block_ref, read, ("twap", seconds))
 
     def get_token_metadata(self, token_address, block_ref="latest"):
         def read(n, h):

@@ -2,6 +2,11 @@ const { createRequire } = require("node:module");
 const path = require("node:path");
 const local = createRequire(path.resolve(__dirname, "../../frontend/package.json"));
 const { test, expect } = local("@playwright/test");
+const streamPath = "**/engine/agent/chat/stream";
+const frames = (...events) => ({
+  contentType: "application/x-ndjson",
+  body: events.map((event) => JSON.stringify(event) + "\n").join(""),
+});
 
 async function send(assistant, text) {
   await assistant.getByRole("textbox", { name: /^Ask about your order/ }).fill(text);
@@ -42,8 +47,9 @@ test("retail order chat requires conflict resolution before changing the signed 
   await expect(assistant.locator(".assistant-thread").getByText(/대기 중입니다/)).toBeVisible();
   await expect(assistant.getByRole("region", { name: "Live order status" }).getByText("Last matching scan", { exact: true })).toBeVisible();
   await send(assistant, "지갑 잔액 알려줘");
-  await expect(assistant.getByText("WHSK balance", { exact: true })).toBeVisible();
-  await expect(assistant.getByText("MOCK", { exact: true })).toBeVisible();
+  const walletReply = assistant.locator(".assistant-exchange").filter({ hasText: "지갑 잔액 알려줘" });
+  await expect(walletReply.getByText("WHSK balance", { exact: true })).toBeVisible();
+  await expect(walletReply.getByText("MOCK", { exact: true })).toBeVisible();
   await send(assistant, "목표 100,001 USDT까지 얼마 필요해?");
   await expect(assistant.getByText("Shortfall (USDT)", { exact: true })).toBeVisible();
   await expect(assistant.getByText("1", { exact: true })).toBeVisible();
@@ -80,7 +86,7 @@ test("institutional order chat marks a loosened price and uses it in the submitt
   await expect(assistant.locator(".assistant-thread").getByText(/대기 중입니다/)).toBeVisible();
   const chatRequests = [];
   page.on("request", (request) => {
-    if (request.url().endsWith("/engine/agent/order-chat")) chatRequests.push(request);
+    if (request.url().endsWith("/engine/agent/chat/stream")) chatRequests.push(request);
   });
   const history = page.getByRole("region", { name: "Your orders" });
   await history.getByRole("button", { name: "Cancel order" }).click();
@@ -106,11 +112,11 @@ test("chat supports follow-ups, new conversations and stopping a pending reply",
 
   let release;
   const held = new Promise((resolve) => { release = resolve; });
-  await page.route("**/engine/agent/order-chat", async (route) => {
+  await page.route(streamPath, async (route) => {
     await held;
-    await route.fulfill({ json: { proposals: {}, comparison: {}, explanation: "Late reply" } }).catch(() => {});
+    await route.fulfill(frames({ type: "completed", reply: { proposals: {}, comparison: {}, explanation: "Late reply" } })).catch(() => {});
   });
-  const request = page.waitForRequest("**/engine/agent/order-chat");
+  const request = page.waitForRequest(streamPath);
   await send(assistant, "지갑 잔액 다시 알려줘");
   expect((await request).postDataJSON()).not.toHaveProperty("continuation");
   await expect(assistant.getByRole("status").filter({ hasText: "Checking…" })).toBeVisible();
@@ -135,15 +141,18 @@ test("the retail assistant refreshes the pool while collapsed and can explain it
       facts: reads <= 2 ? { "Active liquidity": String(100 * reads) } : {},
     } });
   });
-  await page.route("**/engine/agent/order-chat", (route) => {
+  await page.route(streamPath, (route) => {
     expect(route.request().postDataJSON().text).toContain("WHSK/USDT 풀");
-    return route.fulfill({ json: {
-      explanation: "The pool has active liquidity available for swaps.",
-      facts: { "Pool": "WHSK / USDT" },
-      proposals: {},
-      comparison: {},
-      continuation: { topic: "pool" },
-    } });
+    return route.fulfill(frames(
+      { type: "text_delta", text: "The pool has active liquidity available for swaps." },
+      { type: "completed", reply: {
+        explanation: "The pool has active liquidity available for swaps.",
+        facts: { "Pool": "WHSK / USDT" },
+        proposals: {},
+        comparison: {},
+        continuation: { topic: "pool" },
+      } },
+    ));
   });
 
   await page.goto("/");
@@ -176,4 +185,94 @@ test("the retail assistant refreshes the pool while collapsed and can explain it
   await page.clock.fastForward(15_000);
   await expect(pool.getByRole("status")).toHaveText("Pool data unavailable");
   await expect(pool.getByText("200", { exact: true })).toHaveCount(0);
+});
+
+test("the copilot renders actual progress and content before the stream finishes", async ({ page }) => {
+  await page.addInitScript(() => {
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      if (input !== "/engine/agent/chat/stream") return realFetch(input, init);
+      window.copilotRequest = JSON.parse(init.body);
+      const body = new ReadableStream({
+        start(controller) {
+          window.publishChatChunk = (text) => controller.enqueue(new TextEncoder().encode(text));
+          window.finishChat = () => controller.close();
+          init.signal.addEventListener("abort", () => controller.error(new DOMException("Stopped", "AbortError")));
+        },
+      });
+      return Promise.resolve(new Response(body, { headers: { "Content-Type": "application/x-ndjson" } }));
+    };
+  });
+  await page.goto("/");
+  const assistant = page.getByRole("complementary", { name: "Order assistant" });
+  await send(assistant, "How is the HashKey Chain pool doing?");
+  await expect.poll(() => page.evaluate(() => typeof window.publishChatChunk)).toBe("function");
+
+  await page.evaluate(() => {
+    window.publishChatChunk('{"type":"tool_started","tool":');
+    window.publishChatChunk('"get_pool_state"}\n');
+  });
+  await expect(assistant.getByRole("status")).toHaveText("Fetching live market data…");
+
+  await page.evaluate(() => window.publishChatChunk(JSON.stringify({ type: "text_delta", text: "**Observed** live pool." }) + "\n"));
+  await expect(assistant.getByText("Observed", { exact: true })).toBeVisible();
+  await expect(assistant.getByRole("button", { name: "Stop response" })).toBeVisible();
+
+  await page.evaluate(() => {
+    const source = {
+      network: "HashKey Chain mainnet", chainId: 177, status: "LIVE", block: "30947612",
+      fetchedAt: 1796202000, poolExplorer: "https://explorer.hsk.xyz/address/demo",
+      blockExplorer: "https://explorer.hsk.xyz/block/30947612",
+    };
+    const structured = { tool: "compare_execution_routes", state: "AVAILABLE", facts: { "Price impact": "0.25%" },
+      table: { columns: ["Route", "Net"], rows: [["DEX", "1.25 USDT"]] } };
+    const events = [
+      { type: "structured_result", result: [structured] },
+      { type: "source_metadata", source },
+      { type: "completed", reply: {
+        explanation: "**Observed** live pool. <img src='https://invalid.test/untrusted.png' />",
+        proposals: {}, comparison: {},
+      } },
+    ];
+    window.publishChatChunk(events.map((event) => JSON.stringify(event) + "\n").join(""));
+    window.finishChat();
+  });
+  await expect(assistant.getByRole("button", { name: "Stop response" })).toHaveCount(0);
+  await expect(assistant.getByRole("cell", { name: "1.25 USDT" })).toBeVisible();
+  await expect(assistant.getByText("0.25%", { exact: true })).toBeVisible();
+  await expect(assistant.locator("img")).toHaveCount(0);
+  await assistant.getByText("Sources", { exact: true }).click();
+  await expect(assistant.getByText("30947612", { exact: true })).toBeVisible();
+  await expect(assistant.getByRole("link", { name: "Open pool contract" })).toHaveAttribute("href", "https://explorer.hsk.xyz/address/demo");
+  await expect(assistant.getByRole("link", { name: "Open block" })).toHaveAttribute("href", "https://explorer.hsk.xyz/block/30947612");
+  await assistant.getByRole("button", { name: "Refresh market data" }).click();
+  await expect.poll(() => page.evaluate(() => window.copilotRequest.forceRefresh)).toBe(true);
+  await assistant.getByRole("button", { name: "Stop response" }).click();
+});
+
+test("chat options keep the sidebar compact and restore a saved transcript", async ({ page }) => {
+  const saved = { id: "saved-chat", context: "retail", title: "Pool notes", createdAt: 1796202000, updatedAt: 1796202000 };
+  await page.route("**/engine/agent/conversations", (route) => route.fulfill({ json: { conversations: [saved] } }));
+  await page.route("**/engine/agent/conversations/saved-chat", (route) => route.fulfill({ json: {
+    ...saved, messages: [{ text: "Previous question", reply: { explanation: "Previous answer", proposals: {}, comparison: {} } }],
+  } }));
+  await page.goto("/");
+  const assistant = page.getByRole("complementary", { name: "Order assistant" });
+  await assistant.getByLabel("Chat options").click();
+  await assistant.getByRole("button", { name: "Chat history" }).click();
+  await assistant.getByRole("button", { name: "Pool notes", exact: true }).click();
+  await expect(assistant.getByText("Previous answer")).toBeVisible();
+
+  await assistant.getByLabel("Chat options").click();
+  await assistant.getByRole("button", { name: "Expand chat" }).click();
+  await expect(page.getByRole("dialog", { name: "Order assistant" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Order assistant" })).toHaveCount(0);
+  await expect(assistant.getByText("Previous answer")).toBeVisible();
+
+  await assistant.getByLabel("Chat options").click();
+  await assistant.getByRole("button", { name: "Collapse chat" }).click();
+  await expect(assistant.getByRole("textbox")).toHaveCount(0);
+  await assistant.getByRole("button", { name: "Open chat" }).click();
+  await expect(assistant.getByText("Previous answer")).toBeVisible();
 });

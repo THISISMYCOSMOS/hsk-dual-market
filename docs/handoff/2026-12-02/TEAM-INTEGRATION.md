@@ -4,6 +4,10 @@
 
 GitHub `main` `31f3226`을 포함한 `origin/codex/integrated-20261202` `8f5fe21`에서 분기했다. 개인 `e8c68c0`, 기관 `2f0feb5`, 주문 대화창 `24bcae4` 순서로 반영했다. 기준 문서와 이전 진행 상황은 팀 인계 브랜치에 있다. [기준 인계문](https://github.com/THISISMYCOSMOS/hsk-dual-market/blob/claude/handoff-2026-12-02/docs/handoff/2026-12-02/TEAM-HANDOFF.md)
 
+## 후속 변경 · OptiMarket AI Copilot
+
+기존 개인·기관 대화창에 도구 결과와 출처를 스트리밍했다. 개인은 메인넷 풀·스왑·Quoter를 읽고 별도 로컬 포크의 최적화 엔진과 비교한다. 기관 Account는 기존 인증을 사용해 본인 주문과 모의 원장만 조회한다. 실행, 데이터 근거, 실제 Qwen3 추적, 성능과 한계는 별도 문서에 기록했다. [OptiMarket Copilot 실행과 검증](../../dual-market/OPTIMARKET-AI-COPILOT.md)
+
 ## 후속 변경 · HashKey Chain 풀 대화
 
 개인 거래 오른쪽에 HSKSwap WHSK/USDT 풀 상태를 추가했다. 풀 정보는 기본으로 접혀 있으며 제목을 눌러 확인한다. 메인넷 `177`의 검증된 관측값을 15초마다 조회해 현물 비율, 풀 수수료, 활성 유동성, 블록 및 관측 시각을 표시한다. 같은 화면의 거래는 별도 로컬 포크를 사용한다. 공개 풀 조회에 지갑 연결은 필요 없다.

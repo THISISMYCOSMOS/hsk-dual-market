@@ -54,7 +54,7 @@ class Store:
         conn.execute(db.orders.update().where(db.orders.c.digest == digest).values(status=status, **kw))
         conn.execute(db.history.insert().values(order_id=digest, status=status, at=int(time.time())))
 
-    def register(self, signed, now, settlement=None):
+    def register(self, signed, now, settlement=None, *, report_new=False):
         o = signed.order
         digest = recover(typed_data(o), signed.signature, o.maker)
         with self.write() as conn:
@@ -62,7 +62,7 @@ class Store:
                 select(db.orders.c.digest).where(db.orders.c.maker == o.maker, db.orders.c.nonce == o.nonce)
             ).scalar()
             if existing == digest:
-                return digest
+                return (digest, False) if report_new else digest
             if existing:
                 raise ValueError("NONCE_ALREADY_USED")
             if int(o.expiry) < now:
@@ -81,7 +81,7 @@ class Store:
             )
             self.status(conn, digest, "OPEN")
             self.emit(conn, "ORDER_CREATED", {"orderId": digest}, work=True)
-        return digest
+        return (digest, True) if report_new else digest
 
     def cancel(self, digest, signature, onchain=None):
         """Owner-signed cancel.

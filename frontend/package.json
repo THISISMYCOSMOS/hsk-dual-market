@@ -9,9 +9,14 @@
     "test": "playwright test"
   },
   "dependencies": {
+    "katex": "0.16.27",
     "libsodium-wrappers": "^0.7.15",
     "react": "19.2.6",
     "react-dom": "19.2.6",
+    "react-markdown": "10.1.0",
+    "rehype-katex": "7.0.1",
+    "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0",
     "viem": "^2.38.0"
   },
   "devDependencies": {

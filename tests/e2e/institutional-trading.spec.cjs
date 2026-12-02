@@ -185,6 +185,16 @@ test("unified institutional limit desk reviews and settles existing account orde
       seller.getByText("Model unavailable", { exact: false }),
     ).toBeVisible();
     await seller.getByRole("button", { name: "Orders", exact: true }).click();
+    const privateAssistant = seller.getByRole("complementary", { name: "Private order assistant" });
+    const privateStream = seller.waitForResponse("**/institution-api/agent/chat/stream");
+    await privateAssistant.getByRole("textbox").fill("Why is my order waiting?");
+    await privateAssistant.getByRole("button", { name: "Send", exact: true }).click();
+    const privateReply = await privateStream;
+    expect(privateReply.ok()).toBe(true);
+    expect(privateReply.headers()["content-type"]).toContain("application/x-ndjson");
+    await expect(privateAssistant.locator(".assistant-thread").getByText("Filled quantity", { exact: true })).toBeVisible();
+    await privateAssistant.getByText("Sources", { exact: true }).click();
+    await expect(privateAssistant.getByText("Private institutional ledger", { exact: true })).toBeVisible();
     await seller.getByRole("button", { name: "Preview settlement" }).click();
     await seller.getByRole("button", { name: "Confirm settlement" }).click();
     await expect(

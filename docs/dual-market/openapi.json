@@ -1285,6 +1285,253 @@
         }
       }
     },
+    "/agent/chat/stream": {
+      "post": {
+        "summary": "Chat Stream",
+        "operationId": "chat_stream_agent_chat_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Ordered NDJSON events for request, tool progress, source, text and completion",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/conversations": {
+      "get": {
+        "summary": "Chat List",
+        "operationId": "chat_list_agent_conversations_get",
+        "parameters": [
+          {
+            "name": "context",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "retail",
+                "institution"
+              ],
+              "type": "string",
+              "default": "retail",
+              "title": "Context"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/conversations/{identity}": {
+      "get": {
+        "summary": "Chat Get",
+        "operationId": "chat_get_agent_conversations__identity__get",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "context",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "retail",
+                "institution"
+              ],
+              "type": "string",
+              "default": "retail",
+              "title": "Context"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Chat Delete",
+        "operationId": "chat_delete_agent_conversations__identity__delete",
+        "parameters": [
+          {
+            "name": "identity",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identity"
+            }
+          },
+          {
+            "name": "context",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "retail",
+                "institution"
+              ],
+              "type": "string",
+              "default": "retail",
+              "title": "Context"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/wallet/challenge": {
+      "post": {
+        "summary": "Wallet Challenge",
+        "operationId": "wallet_challenge_agent_wallet_challenge_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletChallenge"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent/wallet/verify": {
+      "post": {
+        "summary": "Wallet Verify",
+        "operationId": "wallet_verify_agent_wallet_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletProof"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/agent/order-chat": {
       "post": {
         "summary": "Order Chat",
@@ -2775,6 +3022,247 @@
           "text"
         ],
         "title": "Request"
+      },
+      "ConversationRequest": {
+        "properties": {
+          "context": {
+            "type": "string",
+            "enum": [
+              "retail",
+              "institution"
+            ],
+            "title": "Context"
+          },
+          "orderId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^0x[0-9a-fA-F]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orderid"
+          },
+          "orderToken": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{32,64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordertoken"
+          },
+          "continuation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Continuation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "current": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "type": "object",
+            "maxProperties": 14,
+            "title": "Current"
+          },
+          "walletAddress": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^0x[0-9a-fA-F]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Walletaddress"
+          },
+          "goalTarget": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{1,18}(?:\\.\\d{1,6})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goaltarget"
+          },
+          "goalDeadline": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMaximum": 9007199254740992.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goaldeadline"
+          },
+          "conversationId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{24,64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversationid"
+          },
+          "forceRefresh": {
+            "type": "boolean",
+            "title": "Forcerefresh",
+            "default": false
+          },
+          "pair": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 48,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pair"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "context",
+          "text"
+        ],
+        "title": "ConversationRequest"
+      },
+      "WalletChallenge": {
+        "properties": {
+          "walletAddress": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
+            "title": "Walletaddress"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "walletAddress"
+        ],
+        "title": "WalletChallenge"
+      },
+      "WalletProof": {
+        "properties": {
+          "walletAddress": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$",
+            "title": "Walletaddress"
+          },
+          "signature": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{130}$",
+            "title": "Signature"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "walletAddress",
+          "signature"
+        ],
+        "title": "WalletProof"
+      },
+      "RoutePreview": {
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "Buy",
+              "Sell"
+            ],
+            "title": "Side"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,6})(\\.[0-9]{1,18})?$",
+            "title": "Amount"
+          },
+          "limitPrice": {
+            "type": "string",
+            "pattern": "^\\d{1,10}(\\.\\d{1,18})?$",
+            "title": "Limitprice"
+          },
+          "maxCost": {
+            "type": "string",
+            "pattern": "^\\d{1,10}(\\.\\d{1,6})?$",
+            "title": "Maxcost"
+          },
+          "minSaving": {
+            "type": "string",
+            "pattern": "^\\d{1,10}(\\.\\d{1,6})?$",
+            "title": "Minsaving"
+          },
+          "allowDex": {
+            "type": "boolean",
+            "title": "Allowdex"
+          },
+          "allowPartial": {
+            "type": "boolean",
+            "title": "Allowpartial",
+            "default": false
+          },
+          "maxServiceFee": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{1,10}(\\.\\d{1,6})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maxservicefee"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "side",
+          "amount",
+          "limitPrice",
+          "maxCost",
+          "minSaving",
+          "allowDex"
+        ],
+        "title": "RoutePreview"
       }
     }
   }

@@ -703,7 +703,7 @@ export function DualMarket() {
   );
 
   const institutionalAssistant = (
-    <OrderChat context="institution" orderToken={receipts.institution[0]}
+    <OrderChat context="institution" pair={selectedPair} orderToken={receipts.institution[0]}
           current={{amount, price, hours: expiryHours, side: side.toUpperCase()}}
           disabled={ticketBusy || !!limitSubmission} apply={(values) => {
           clear(false);
@@ -716,9 +716,27 @@ export function DualMarket() {
   const marketNotice = error ? { status, detail: error }
     : marketWallet.error ? { status: "Wallet setup required", detail: marketWallet.error }
     : undefined;
-  const marketAssistant = <OrderChat key="market" context="retail" current={{ side: side.toUpperCase(), amount }}
+  const marketAssistant = <OrderChat key="market" context="retail"
+    current={{
+      side: side.toUpperCase(), amount, price: retailPrice, allowDex: dex,
+      ...(mode === "fork" ? { hours: "1", allowPartial: false, fee: maxCost, serviceFee: "0", saving: minSaving } : {}),
+    }}
     walletAddress={marketWallet.account ?? undefined} orderId={pending || lastMarketOrder || undefined}
-    notice={marketNotice}
+    notice={marketNotice} disabled={ticketBusy}
+    applyFields={mode === "fork" ? ["side", "amount", "price", "allowDex", "fee", "saving"] : ["side", "amount", "price", "allowDex"]}
+    apply={(values) => {
+      clear(false);
+      const nextSide = values.side === "BUY" ? "Buy" : values.side === "SELL" ? "Sell" : side;
+      setSide(nextSide);
+      if (typeof values.amount === "string") setAmount(values.amount);
+      if (typeof values.price === "string") {
+        const nextPrice = values.price;
+        setRetailPrices((previous) => ({ ...previous, [nextSide]: nextPrice }));
+      }
+      if (typeof values.allowDex === "boolean") setDex(values.allowDex);
+      if (typeof values.fee === "string") setMaxCost(values.fee);
+      if (typeof values.saving === "string") setMinSaving(values.saving);
+    }}
   />;
 
   const institutionalDesk = pair ? (

@@ -569,7 +569,7 @@ export function InstitutionalTrading({
                           Review with AI
                         </button>
                         <OrderChat title="Private order assistant" context="institution" current={{}} orderId={id}
-                          request={(data, signal) => request(session.token, "/agent/order-chat", data, signal)}
+                          sessionToken={session.token}
                           monitor={(data, signal) => request(session.token, "/agent/order-monitor", data, signal)} />
                       </div>
                       <dl className="inst-facts">
@@ -696,7 +696,7 @@ export function InstitutionalTrading({
                   <OrderChat title="Funding assistant" context="institution" current={{}}
                     goalTarget={/^\d{1,18}(?:\.\d{1,6})?$/.test(target) ? target : undefined}
                     goalDeadline={chatDeadline}
-                    request={(data, signal) => request(session.token, "/agent/order-chat", data, signal)} />
+                    sessionToken={session.token} />
                   <label>
                     Target cash balance (USDT)
                     <input
