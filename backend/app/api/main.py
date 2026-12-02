@@ -20,7 +20,7 @@ from ..agent.plans import proposal, approve
 from ..agent.orchestrator import Review, configured, review
 from ..agent.mcp_client import verify as mcp_verify
 from ..agent.intent import Intent, parse_user_intent
-from ..agent.order_chat import OrderRef, Request as OrderChatRequest, monitor_view, respond as order_chat_respond
+from ..agent.order_chat import OrderRef, Request as OrderChatRequest, changes_registered_order, monitor_view, respond as order_chat_respond
 from ..agent.copilot import MARKET_TOOLS, reply_base, run_turn
 from ..agent.copilot_access import BrowserAccess, WalletChallenge, WalletProof
 from ..agent.copilot_market import MarketTools
@@ -501,10 +501,13 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
         browser = chat_access.session(http, response)
         return monitor_view(order_chat_facts(data) if has_order_access(data, browser) else None)
 
-    def retail_wallet(data):
+    def retail_wallet(data, browser):
         if data.context != "retail" or profile.name not in {"MAINNET", "MAINNET_FORK", "MOCK"}:
             return None
-        wallet = data.walletAddress
+        proven = chat_access.wallet(browser)
+        if data.walletAddress and data.walletAddress.lower() != proven:
+            return None
+        wallet = proven
         if not wallet and data.orderId:
             with store.engine.connect() as conn:
                 try:
@@ -516,12 +519,12 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
         configured_spender = os.getenv("HSK_TEAM_SETTLEMENT")
         return wallet_snapshot(worker, wallet, usage.provider, configured_spender)
 
-    def retail_wallet_facts(data):
-        state = retail_wallet(data)
+    def retail_wallet_facts(data, browser):
+        state = retail_wallet(data, browser)
         return state[0] if state else None
 
-    def retail_goal(data, target):
-        state = retail_wallet(data)
+    def retail_goal(data, target, browser):
+        state = retail_wallet(data, browser)
         if state is None:
             return None
         details, cash = state
@@ -538,8 +541,9 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
         access = has_order_access(data, browser)
         scoped = data if access else data.model_copy(update={"orderId": None})
         return order_chat_respond(scoped, lookup=order_chat_facts,
-                                  wallet=retail_wallet_facts,
-                                  funding=retail_goal if data.context == "retail" else None,
+                                  wallet=lambda request: retail_wallet_facts(request, browser),
+                                  funding=(lambda request, target: retail_goal(request, target, browser))
+                                  if data.context == "retail" else None,
                                   monitor=configured() if demo_enabled and use_model else None,
                                   pool=pool.view, use_model=demo_enabled and use_model)
 
@@ -620,7 +624,9 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
                 reply = {**reply_base(), "explanation": view["explanation"], "facts": facts}
                 return {"state": "NOT_AVAILABLE" if view["state"] == "ORDER_UNAVAILABLE" else "AVAILABLE",
                         "facts": {}, "source": fulfilled_source(profile), "reply": reply}
-            reply = explicit_draft(turn_data) if name == "prepare_order" and not private else None
+            scoped = turn_data if has_order_access(turn_data, browser) else turn_data.model_copy(update={"orderId": None})
+            reply = (explicit_draft(turn_data) if name == "prepare_order" and not private
+                     and not changes_registered_order(scoped) else None)
             reply = reply or scoped_order_chat(turn_data, browser, use_model=not private and name == "prepare_order")
             return {"state": "AVAILABLE", "facts": {}, "reply": reply}
 
@@ -635,6 +641,9 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
                         conversations.append(browser, context, conversation["id"], data.text, reply)
                         await asyncio.to_thread(record_chat_usage, reply)
                     yield chat_event(kind, **entry)
+            except HTTPException as error:
+                # Validation failures raised by tools after the stream started cannot become HTTP errors.
+                yield chat_event("error", message=str(error.detail))
             except (KeyError, OSError, RuntimeError, ValueError, TypeError):
                 yield chat_event("error", message="The conversation could not be completed.")
 

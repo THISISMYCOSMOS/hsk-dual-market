@@ -9,6 +9,7 @@ import { InstitutionalOrderBook } from "./InstitutionalOrderBook";
 import { InstitutionalPairPicker } from "./InstitutionalPairPicker";
 import { api } from "./engine";
 import { useWallet } from "./wallet";
+import { httpUrl } from "./network";
 import type { Manifest } from "./fork";
 import type { SignedPrivateLimit } from "./privateOrder";
 import "./dual.css";
@@ -243,7 +244,7 @@ export function DualMarket() {
   const [institution, setInstitution] = useState(false);
   const [assistantHost, setAssistantHost] = useState<HTMLDivElement | null>(null);
   const marketWallet = useWallet();
-  const [forkRpcPort, setForkRpcPort] = useState<number>();
+  const [forkRpc, setForkRpc] = useState<string>();
   const [lastMarketOrder, setLastMarketOrder] = useState(() => sessionStorage.getItem("hsk-fork-last-order") || "");
   function trackMarketOrder(id: string) {
     sessionStorage.setItem("hsk-fork-last-order", id);
@@ -283,7 +284,10 @@ export function DualMarket() {
     if (engineMode !== "FORK") return;
     const controller = new AbortController();
     api<Manifest>("/integration/fork", undefined, controller.signal).then((manifest) => {
-      if (manifest.chainId === 31337 && Number.isInteger(manifest.rpcPort)) setForkRpcPort(manifest.rpcPort);
+      if (manifest.chainId !== 31337) return;
+      const url = httpUrl(manifest.rpcUrl);
+      if (url) setForkRpc(url);
+      else if (Number.isInteger(manifest.rpcPort)) setForkRpc("http://127.0.0.1:" + manifest.rpcPort);
     }).catch(() => {});
     return () => controller.abort();
   }, [engineMode]);
@@ -902,7 +906,7 @@ export function DualMarket() {
           </form>
           {mode === "fork" && <details className="order-disclosure fork-wallet-setup">
             <summary>Local wallet setup</summary>
-            <p>Chain 31337{forkRpcPort ? " · RPC http://127.0.0.1:" + forkRpcPort : ""}</p>
+            <p>Chain 31337{forkRpc ? " · RPC " + forkRpc : ""}</p>
             <button className="outline" type="button" onClick={() => void marketWallet.toggle()}>
               {marketWallet.account ? "Disconnect wallet" : "Connect wallet"}
             </button>

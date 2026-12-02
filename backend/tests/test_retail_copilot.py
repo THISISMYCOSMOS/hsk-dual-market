@@ -123,3 +123,16 @@ def test_combined_explicit_draft_does_not_grant_unspecified_permissions():
     request = ConversationRequest(context="retail", text="1,000 WHSK를 최소 0.08 USDT 이상에 팔도록 설정해 줘.")
     draft = explicit_draft(request)
     assert draft["proposals"] == {"amount": "1000", "side": "SELL", "price": "0.08"}
+
+
+def test_stream_tool_validation_failure_ends_with_error_event(tmp_path):
+    app = create_app(f"sqlite:///{tmp_path / 'orders.db'}", "MOCK", run_worker=False, copilot_model=lambda: None)
+    form = {"side": "BUY", "price": "0.08", "fee": "0.1", "serviceFee": "0.1", "saving": "0", "allowDex": True}
+    with TestClient(app) as client:
+        response = client.post("/agent/chat/stream", json={
+            "context": "retail", "current": form, "text": "Compare routes to buy 0.000001 WHSK",
+        })
+        assert response.status_code == 200
+        events = [json.loads(line) for line in response.iter_lines()]
+    assert events[0]["type"] == "request_started", events
+    assert events[-1] == {"type": "error", "message": "INVALID_LIMIT_PRICE"}, events

@@ -1,10 +1,11 @@
 import { DualMarket } from "./DualMarket";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { Observations, ForkHistory } from "./Reports";
+import { Observations, ForkHistory, TestnetSettlement } from "./Reports";
 import { Trade } from "./Trade";
 import { Analytics, Simulation, Tag, type Evidence } from "./evidence";
 import { useWallet, message } from "./wallet";
+import { settlementChain } from "./network";
 import { BackendView } from "./backend";
 import "./style.css";
 const tabs = [
@@ -88,6 +89,11 @@ function App() {
             HSK <strong>Smart Execution</strong>
           </span>
         </div>
+        {settlementChain === 133 && (
+          <span data-testid="settlement-chain">
+            Settlement: HashKey Testnet <b>133</b>
+          </span>
+        )}
         <button onClick={wallet.toggle}>
           {wallet.account
             ? wallet.account.slice(0, 6) +
@@ -116,6 +122,7 @@ function App() {
             <i /> {marketPage ? "HashKey Chain" : "Local engine"}{" "}
             <b>{marketPage ? "177" : "31337"}</b>
           </div>
+
         </aside>
         <main>
           <div className="page-head">
@@ -140,7 +147,7 @@ function App() {
               <code>{wallet.account}</code>
               <span>Chain {wallet.chain}</span>
               {wallet.chain !== 177 && page === "Trade" ? (
-                <button onClick={wallet.switchChain}>
+                <button onClick={() => wallet.switchChain(177)}>
                   Switch to HashKey Chain
                 </button>
               ) : wallet.chain === 177 ? (
@@ -151,6 +158,11 @@ function App() {
                     : "Balances pending or unavailable"}
                 </span>
               ) : null}
+              {settlementChain === 133 && page !== "Trade" && wallet.chain !== 133 && (
+                <button onClick={() => wallet.switchChain(133)}>
+                  Switch to HashKey Testnet
+                </button>
+              )}
             </section>
           )}
           {page === "Trade" ? (
@@ -184,7 +196,12 @@ function App() {
                 account={wallet.account}
                 chain={wallet.chain}
               />
-              {page === "Execution History" && <ForkHistory />}
+              {page === "Execution History" && (
+                <>
+                  <ForkHistory />
+                  <TestnetSettlement />
+                </>
+              )}
             </>
           )}
           {error && (

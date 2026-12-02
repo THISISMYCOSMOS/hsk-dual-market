@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { isAddress, type Address, type EIP1193Provider } from "viem";
-import { balances } from "./network";
+import { balances, settlementChain, testnet } from "./network";
 type Provider = EIP1193Provider & {
   on?: (event: string, fn: () => void) => void;
   removeListener?: (event: string, fn: () => void) => void;
@@ -77,17 +77,31 @@ export function useWallet() {
       setError(message(e));
     }
   }
-  async function switchChain() {
+  async function switchChain(target: number = 177) {
+    const chainId = "0x" + target.toString(16);
     try {
       await window.ethereum?.request({
         method: "wallet_switchEthereumChain",
-        params: [{ chainId: "0xb1" }],
+        params: [{ chainId }],
       });
     } catch (e) {
+      // 4902: the wallet does not know this chain yet. Only the testnet is ever added.
+      if ((e as { code?: number })?.code === 4902 && target === 133) {
+        try {
+          await window.ethereum?.request({
+            method: "wallet_addEthereumChain",
+            params: [{ ...testnet, rpcUrls: [...testnet.rpcUrls] }],
+          });
+        } catch (e2) {
+          setError(message(e2));
+        }
+        return;
+      }
       setError(message(e));
     }
   }
   return {
+    settlementChain,
     account: connected ? account : null,
     chain: connected ? chain : null,
     holdings: connected ? holdings : [],

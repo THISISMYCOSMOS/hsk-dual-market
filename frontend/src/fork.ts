@@ -11,9 +11,11 @@ import {
   type TypedDataDomain,
 } from "viem";
 import { api, type LocalOrder } from "./engine";
+import { httpUrl } from "./network";
 export interface Manifest {
   chainId: number;
   rpcPort?: number;
+  rpcUrl?: string;
   anchor: Hex;
   contract: Address;
   operator: Address;
@@ -24,11 +26,16 @@ export class ForkWalletError extends Error {
   override name = "ForkWalletError";
 }
 
-function forkRpc(manifest: Manifest) {
+function forkRpcUrl(manifest: Manifest) {
+  const url = httpUrl(manifest.rpcUrl);
+  if (url) return url;
   const port = manifest.rpcPort;
   return typeof port === "number" && Number.isInteger(port) && port > 0 && port <= 65535
     ? "http://127.0.0.1:" + port
-    : "the RPC in Local wallet setup";
+    : null;
+}
+function forkRpc(manifest: Manifest) {
+  return forkRpcUrl(manifest) ?? "the RPC in Local wallet setup";
 }
 
 type Payload = {
@@ -164,7 +171,7 @@ export async function approveFork(order: LocalOrder, old: ForkReview) {
     id: 31337,
     name: "Local HSK fork",
     nativeCurrency: { name: "HSK", symbol: "HSK", decimals: 18 },
-    rpcUrls: { default: { http: ["http://127.0.0.1:" + (current.manifest.rpcPort ?? 8754)] } },
+    rpcUrls: { default: { http: [forkRpcUrl(current.manifest) ?? "http://127.0.0.1:8754"] } },
   } as const;
   const tx = await wallet.writeContract({
     chain,

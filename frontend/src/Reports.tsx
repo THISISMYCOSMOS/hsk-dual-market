@@ -374,3 +374,85 @@ export function ForkHistory() {
     </section>
   );
 }
+interface TestnetReceipt {
+  evidence: string;
+  verifiedAtUtc: string;
+  chainId: number;
+  settlementContract: string;
+  deployment: { transactionHash: string; blockNumber: number; status: number };
+  settlement: {
+    transactionHash: string;
+    blockNumber: number;
+    status: number;
+    event: string;
+    intentCommitment: string;
+  };
+  runtimeMatches: boolean;
+  verification: { transactionsSent: number };
+}
+const testnetExplorer = "https://testnet-explorer.hskchain.net";
+export function TestnetSettlement() {
+  const { result: r, error } =
+    useReport<TestnetReceipt>("institution-testnet");
+  if (!r) return <p>{error || "Loading testnet receipt…"}</p>;
+  const s = r.settlement;
+  return (
+    <section className="panel">
+      <div className="section-head">
+        <div>
+          <small>INSTITUTIONAL SETTLEMENT · HASHKEY TESTNET</small>
+          <h2>Testnet settlement receipt</h2>
+        </div>
+        <Tag>{r.evidence}</Tag>
+      </div>
+      <dl>
+        <dt>Chain ID</dt>
+        <dd>{r.chainId}</dd>
+        <dt>Settlement transaction</dt>
+        <dd>
+          <a
+            href={testnetExplorer + "/tx/" + s.transactionHash}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <code>{s.transactionHash}</code> ↗
+          </a>
+        </dd>
+        <dt>Block / status</dt>
+        <dd>
+          {s.blockNumber} / {s.status === 1 ? "Success" : "Failed"} ·{" "}
+          {s.event}
+        </dd>
+        <dt>Order commitment</dt>
+        <dd>
+          <code>{s.intentCommitment}</code>
+        </dd>
+        <dt>Settlement contract</dt>
+        <dd>
+          <a
+            href={testnetExplorer + "/address/" + r.settlementContract}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <code>{r.settlementContract}</code> ↗
+          </a>
+        </dd>
+        <dt>Deployed code</dt>
+        <dd>
+          {r.runtimeMatches
+            ? "Matches the compiled source"
+            : "Does not match the compiled source"}
+        </dd>
+        <dt>Receipt checked</dt>
+        <dd>
+          {r.verifiedAtUtc.slice(0, 19).replace("T", " ")} UTC · read-only RPC
+        </dd>
+      </dl>
+      <p>
+        Settled by the operator script (scripts/demo/institution.py) with the
+        institution's signed mandate. Test tokens only; this is not a live
+        institution integration and the order was not placed from this page.
+      </p>
+    </section>
+  );
+}

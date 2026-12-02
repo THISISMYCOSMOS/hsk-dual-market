@@ -22,6 +22,27 @@ export const rpc = createPublicClient({
     retryCount: 0,
   }),
 });
+/**
+ * Settlement chain the wallet is asked to use. Quotes always stay on HashKey mainnet (177,
+ * read-only); only VITE_HSK_SETTLEMENT_CHAIN=133 opts in to the HashKey testnet for settlement.
+ */
+export const settlementChain: 177 | 133 =
+  String(import.meta.env.VITE_HSK_SETTLEMENT_CHAIN || "") === "133" ? 133 : 177;
+export function httpUrl(value: unknown) {
+  if (typeof value !== "string") return null;
+  try {
+    const u = new URL(value);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.href.replace(/\/$/, "") : null;
+  } catch {
+    return null;
+  }
+}
+export const testnet = {
+  chainId: "0x85",
+  chainName: "HashKey Chain Testnet",
+  rpcUrls: [httpUrl(import.meta.env.VITE_HSK_TESTNET_RPC) || "https://testnet.hsk.xyz"],
+  nativeCurrency: { name: "HSK", symbol: "HSK", decimals: 18 },
+} as const;
 const erc20 = parseAbi([
   "function decimals() view returns (uint8)",
   "function balanceOf(address) view returns (uint256)",

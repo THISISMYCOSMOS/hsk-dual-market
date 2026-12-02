@@ -1,0 +1,98 @@
+{
+  "evidence": "HSK_TESTNET",
+  "chainId": 133,
+  "purpose": "Retail test market: test-only tUSDT, WHSK/tUSDT 0.30% pool, QuotedRetailSettlement",
+  "deployer": "0x82E842F3e91C8d8A29A31fCdd452Dd52733f1Ea4",
+  "contracts": {
+    "tUSDT": "0x23f4B4Fe3f83c4d9Bb835bEaAD949d35d8a87640",
+    "pool": "0x7d20253128D0D64260371A38Ec6951eB38C042F1",
+    "settlement": "0xC475AeFe40ce3555135B14F1ff8f2a72D281a695",
+    "seeder": "0x4AFEdA3aADeea628bEE61Bb74f23EEd00c4a86eb",
+    "whsk": "0xCA8aAceEC5Db1e91B9Ed3a344bA026c4a2B3ebF6",
+    "router": "0xa6914E66690c6794244B5f66a09eAEbf66254237",
+    "quoter": "0x73820d9eE5Bf1BfcD429580320FC7A374E8fa1cC"
+  },
+  "settlementRuntimeKeccak": "0x31dd2b4c047051b24f134cd6d89abe42b3f8674ba967b9945ee34e0d093e6a31",
+  "testPrice": "0.08 tUSDT per WHSK (test value)",
+  "seedWhskWei": "40000000000000000",
+  "transactions": [
+    {
+      "hash": "0xd9c57e4f08e0a2cc684c213434f2fbc27ff06c19a36a6cf82dee0b3b12ec45fd",
+      "block": 36518234,
+      "status": 1,
+      "gasUsed": 407675
+    },
+    {
+      "hash": "0x7856a8245f9fe6018173047c902d7e4b3cfa89fb0cf1d2c758693d7039101af4",
+      "block": 36518235,
+      "status": 1,
+      "gasUsed": 349401
+    },
+    {
+      "hash": "0xb138f34038da1866e72978566ba6fa3da17b7f2fffbc0973926c49f4b25c77e1",
+      "block": 36518237,
+      "status": 1,
+      "gasUsed": 68182
+    },
+    {
+      "hash": "0xe57e9463332ef68cdb873c51c35ff8024ec8c05a4ccf689fd4f52578467f9e4d",
+      "block": 36518239,
+      "status": 1,
+      "gasUsed": 51856
+    },
+    {
+      "hash": "0x666f238c22d1eca8ace7bc27246c951692d3084ee5da61629b6996cf4f04ddcf",
+      "block": 36518241,
+      "status": 1,
+      "gasUsed": 4558980
+    },
+    {
+      "hash": "0x1e72f5b349e7a2e0a6889d578cef324f4777026c6069934d17c2ff6fef492269",
+      "block": 36518243,
+      "status": 1,
+      "gasUsed": 70380
+    },
+    {
+      "hash": "0x85757888c91f764c886c9d148c5a25598ea4ab696bd635528e4fca9c190b0e77",
+      "block": 36518245,
+      "status": 1,
+      "gasUsed": 46249
+    },
+    {
+      "hash": "0x738c21ea41ea46e53eadc2ab7730af9b1d40b8a895647c85e323f0b34853a28f",
+      "block": 36518247,
+      "status": 1,
+      "gasUsed": 45913
+    },
+    {
+      "hash": "0x15f2efa47d581586a4d16a88f39a75f6483d9764feb5da722f6abd87c788208e",
+      "block": 36518249,
+      "status": 1,
+      "gasUsed": 315183
+    },
+    {
+      "hash": "0x3c38c6d5a3375e5480705a1ba4764d608dbe78e235f8b6a214c2db287a60a3b7",
+      "block": 36518251,
+      "status": 1,
+      "gasUsed": 51422
+    },
+    {
+      "hash": "0x58bf2d75ed3bc4ae74867bd282075785a79ac31e48411c00af1cd573529807e8",
+      "block": 36518253,
+      "status": 1,
+      "gasUsed": 51422
+    },
+    {
+      "hash": "0xb48456157a035b79e4585c26e75ac53a05c9f59db104fd268d3c59b6a5463d04",
+      "block": 36518255,
+      "status": 1,
+      "gasUsed": 51422
+    },
+    {
+      "hash": "0x1610a093c5dcdc1cd1cb80681785b857f513a6e64fb604be8f2ff449ae3ec5a1",
+      "block": 36518257,
+      "status": 1,
+      "gasUsed": 2525053
+    }
+  ]
+}

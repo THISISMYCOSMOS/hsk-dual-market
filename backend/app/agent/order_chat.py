@@ -50,6 +50,8 @@ UNSUPPORTED = re.compile(r"위험\s*성향|위험도|빈도|대상\s*자산|\b(?
 REMOVE = r"(?:안\s*돼|불가|금지|끄기|하지\s*마|\b(?:off|no)\b)"
 ALLOW = r"(?:허용|켜기|가능|\b(?:on|yes)\b)"
 FOLLOWUP = "조건을 구체적인 수량, 가격, 시간 또는 상한으로 알려 주세요."
+REGISTERED_CHANGE = re.compile(r"등록된 주문|기존 주문|submitted order|existing order", re.I)
+PRICE_UNIT = re.compile(r"\d\s*(USDT|USD|HKD)(?![A-Za-z])", re.I)
 NO_ORDER = "등록된 주문을 선택하거나 제출한 뒤 상태를 질문해 주세요."
 
 
@@ -72,6 +74,7 @@ class Request(OrderRef):
     text: str = Field(min_length=1, max_length=1000)
     current: dict[str, StrictStr | StrictBool] = Field(default_factory=dict, max_length=14)
     walletAddress: Address | None = None
+    pair: str | None = Field(default=None, min_length=1, max_length=48)
     goalTarget: str | None = Field(default=None, pattern=rf"^{MONEY}$")
     goalDeadline: int | None = Field(default=None, gt=0, lt=2**53)
 
@@ -239,7 +242,17 @@ def model_draft(chat, text, context, current):
     return draft, 1, tokens
 
 
-def validated(text, fields, current, parsed):
+def quote_currency(context, pair):
+    if pair and "/" in pair:
+        return pair.rpartition("/")[2].strip().upper() or None
+    return "USDT" if context == "retail" else None
+
+
+def changes_registered_order(request):
+    return bool((request.orderId or request.orderToken) and REGISTERED_CHANGE.search(request.text))
+
+
+def validated(text, fields, current, parsed, quote=None):
     draft = dict(parsed)
     question = draft.pop("question", None)
     unsupported = draft.pop("unsupported", None)
@@ -250,6 +263,12 @@ def validated(text, fields, current, parsed):
         return {}, FOLLOWUP, None
     if re.search(r"(?<!\w)-\s*\d", text):
         return {}, FOLLOWUP, None
+    if "price" in draft or relation:
+        units_stated = {unit.upper() for unit in PRICE_UNIT.findall(text)}
+        if quote is None and units_stated:
+            return {}, "지정가의 통화를 확인할 수 없습니다. 통화 표기 없이 숫자만 알려 주세요.", None
+        if units_stated - {quote}:
+            return {}, f"이 화면의 지정가는 {quote} 기준입니다. {quote} 금액으로 다시 알려 주세요.", None
     numbers = {Decimal(item) for item in re.findall(r"(?<![\d.])\d+(?:\.\d+)?", text)}
     korean_amounts = {Decimal(item) * 10000 for item in re.findall(r"(\d+(?:\.\d+)?)\s*만\s*(?:개|WHSK)", text, re.I)}
     decimal_hours = {Decimal(item) for item in re.findall(r"(\d+\.\d+)\s*시간", text)}
@@ -481,8 +500,7 @@ def respond(request, chat=None, *, lookup=None, wallet=None, funding=None, monit
         if status:
             action, calls, tokens = suggestion(status, monitor)
             facts = order_details(status, action)
-    elif only_reasons or ((request.orderId or request.orderToken) and
-                          re.search(r"등록된 주문|기존 주문|submitted order|existing order", text, re.I)):
+    elif only_reasons or changes_registered_order(request.model_copy(update={"text": text})):
         explanation = "등록된 주문의 조건을 바꾸려면 주문을 취소한 뒤 새 주문을 검토해 주세요."
     elif UNSUPPORTED.search(text):
         unsupported = "이 화면에서 지원하지 않는 조건입니다."
@@ -499,7 +517,7 @@ def respond(request, chat=None, *, lookup=None, wallet=None, funding=None, monit
         if parsed is None:
             question = FOLLOWUP
         else:
-            proposals, question, unsupported = validated(text, fields, current, parsed)
+            proposals, question, unsupported = validated(text, fields, current, parsed, quote_currency(request.context, request.pair))
         if len(proposals) == 1:
             field = next(iter(proposals))
             if field in NUMERIC_FIELDS:

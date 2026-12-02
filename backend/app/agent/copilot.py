@@ -1,6 +1,7 @@
 """Qwen3 selects authorized read tools and orders vetted market observations."""
 
 import asyncio
+from decimal import Decimal, InvalidOperation
 import json
 import re
 import time
@@ -148,13 +149,67 @@ def readable_insights(text, allowed):
     return insights
 
 
+def reader_amount(value, precision):
+    """Round a verified amount for prose while retaining small nonzero prices."""
+    amount, _, unit = value.partition(" ")
+    try:
+        decimal = Decimal(amount)
+    except InvalidOperation:
+        return value
+    if not decimal.is_finite():
+        return value
+    places = min(18, max(precision, 2 - decimal.adjusted())) if decimal else precision
+    rounded = f"{decimal:,.{places}f}".rstrip("0").rstrip(".")
+    return (rounded + " " + unit).strip() if Decimal(rounded.replace(",", "")) or not decimal else value
+
+
+def reader_market_summary(name, facts):
+    if name == "get_pool_state":
+        price, fee = facts.get("Spot price"), facts.get("Pool fee")
+        if price and fee:
+            price_per_whsk = reader_amount(price, 4).removesuffix(" per WHSK")
+            return f"1 WHSK is worth about **{price_per_whsk}** in this pool. The pool charges **{fee}** per trade."
+    elif name == "get_pool_activity":
+        window = facts.get("Analysis window")
+        buys = facts.get("WHSK buys")
+        sells = facts.get("WHSK sells")
+        if window and buys is not None and sells is not None:
+            return f"In the past **{window}**, this pool had **{buys} buys** and **{sells} sells** of WHSK."
+    elif name == "get_price_impact":
+        side = facts.get("Direction")
+        if side not in {"SELL", "BUY"}:
+            return None
+        suffix = " · estimated receive" if side == "SELL" else " · estimated pay"
+        action, outcome = ("selling", "get") if side == "SELL" else ("buying", "pay")
+        lines = []
+        for label, amount in facts.items():
+            if not label.endswith(suffix):
+                continue
+            size = number(label.removesuffix(suffix).removesuffix(" WHSK"))
+            if size:
+                lines.append(f"You would {outcome} about **{reader_amount(amount, 2)}** for {action} **{Decimal(size):,f} WHSK**.")
+        if lines:
+            return " ".join(lines) + " The pool fee is included. Network fees are separate."
+    return None
+
+
 def observation_text(result, ko):
     """Financial amounts come from tool results. Model output can select the wording."""
     name, state = result["tool"], result["state"]
     if state in {"NOT_AVAILABLE", "UNAVAILABLE", "PARTIAL", "STALE"}:
-        return f"{name} 조회 상태는 {state}입니다. 출처와 조회 범위를 확인해 주세요." if ko else (
-            f"{TOOL_DESCRIPTIONS[name]} Status {state}. See the reported coverage and source."
-        )
+        if ko:
+            return f"{name} 조회 상태는 {state}입니다. 출처와 조회 범위를 확인해 주세요."
+        if name == "get_pool_state":
+            return "I couldn't verify a current price for this pool."
+        if name == "get_pool_activity":
+            return "I couldn't verify the full count of buys and sells for this period."
+        if name == "get_price_impact":
+            return "I couldn't verify a complete quote for the amount you asked about."
+        return f"{TOOL_DESCRIPTIONS[name]} Status {state}. See the reported coverage and source."
+    if not ko:
+        summary = reader_market_summary(name, result.get("facts", {}))
+        if summary:
+            return summary
     messages = {
         "get_pool_state": ("현물 비율·수수료·활성 유동성을 같은 메인넷 블록에서 확인했습니다.",
                            "Spot ratio, swap fee and active liquidity were observed at the same mainnet block."),
@@ -243,10 +298,19 @@ async def run_turn(data, prior, client, execute, *, private=False):
     for source in sources:
         yield {"type": "source_metadata", "source": source}
 
+    ko = matches(r"[가-힣]", data.text)
+    topic = (turn.terms or {}).get("topic")
     rendered = []
-    safe = {result["tool"]: observation_text(result, matches(r"[가-힣]", data.text))
+    safe = {result["tool"]: observation_text(result, ko)
             for result in public_results if result["tool"] in EXPLAINABLE_TOOLS}
     safe = {name: line for name, line in safe.items() if line}
+    if not ko and topic == "pool":
+        # Keep the example trade quote in the source facts and keep the overview focused.
+        safe.pop("get_price_impact", None)
+    first_tool = {"pool": "get_pool_state", "quote": "get_price_impact"}.get(topic) if not ko else None
+    if first := safe.get(first_tool):
+        rendered.append(first)
+        yield {"type": "text_delta", "text": first}
     if client is not None and safe and not private:
         calls += 1
         bounded = {r["tool"]: {"state": r["state"], "facts": dict(list(r["facts"].items())[:7])}

@@ -66,7 +66,7 @@ class Participant(Model):
 
 
 class Authorization(Model):
-    chainId: Literal[177]
+    chainId: Literal[133, 177]
     contract: Address
     codeHash: Hash
     operator: Address
@@ -84,7 +84,7 @@ def messages(auth, contract, p):
     policy["domain"] = dict(
         name="HSK Dual-Market Policy",
         version="1",
-        chainId=177,
+        chainId=auth.chainId,
         verifyingContract=contract.address,
     )
     body = project(
@@ -94,7 +94,7 @@ def messages(auth, contract, p):
         valid_after=0,
         max_service_fee=int(p.order.maxServiceFee or 0),
     )
-    return policy, chain_message(contract, 177, body)
+    return policy, chain_message(contract, auth.chainId, body)
 
 
 def gas_oracle(w3):
@@ -161,9 +161,19 @@ def approval_cost(w3, contract, p):
     )
 
 
+def require_chain(w3, contract, auth):
+    """177 is the original mainnet path. 133 is allowed only after admit_market succeeds."""
+    if auth.chainId == 177:
+        if w3.eth.chain_id != 177:
+            raise ValueError("HSK_MAINNET_REQUIRED")
+    elif auth.chainId == 133:
+        admit_market(w3, contract, 133, auth.operator, auth.codeHash)
+    else:
+        raise ValueError("CHAIN_ID_MISMATCH")
+
+
 def prepare(w3, contract, auth):
-    if w3.eth.chain_id != auth.chainId:
-        raise ValueError("HSK_MAINNET_REQUIRED")
+    require_chain(w3, contract, auth)
     now = int(time.time())
     if auth.expires <= now or auth.operatorBudgetWei <= 0:
         raise ValueError("EXECUTION_AUTHORITY_REQUIRED")
@@ -257,7 +267,7 @@ def prepare(w3, contract, auth):
             now + 30,
             *(int(signed[s["orderId"]][0]["deadline"]) for s in chosen["savings"]),
         )
-        plan = build(contract, 177, auth.operator, comparison, primary.id, signed, expiry)
+        plan = build(contract, auth.chainId, auth.operator, comparison, primary.id, signed, expiry)
         pinned = [int(row["dexGross"]) for row in chosen["savings"]]
         guarded = contract.encode_abi("settleQuoted", args=[plan.arguments, pinned])
         plan = replace(plan, transaction=plan.transaction | {"data": guarded})
@@ -427,14 +437,14 @@ def run():
     parser.add_argument("--keystore", type=Path)
     args = parser.parse_args()
     auth = Authorization.model_validate_json(args.authorization.read_text())
-    w3 = Web3(
-        Web3.HTTPProvider(
-            os.getenv("HSK_MAINNET_RPC", "https://mainnet.hsk.xyz"),
-            request_kwargs={"timeout": 3},
-        )
+    rpc = (
+        os.getenv("HSK_TESTNET_RPC", "https://testnet.hsk.xyz")
+        if auth.chainId == 133
+        else os.getenv("HSK_MAINNET_RPC", "https://mainnet.hsk.xyz")
     )
-    if w3.eth.chain_id != 177:
-        raise ValueError("HSK_MAINNET_REQUIRED")
+    w3 = Web3(Web3.HTTPProvider(rpc, request_kwargs={"timeout": 3}))
+    if w3.eth.chain_id != auth.chainId:
+        raise ValueError("HSK_MAINNET_REQUIRED" if auth.chainId == 177 else "CHAIN_ID_MISMATCH")
     contract = w3.eth.contract(
         address=auth.contract,
         abi=json.loads(
@@ -510,11 +520,11 @@ def run():
     ):
         raise ValueError("STALE_SNAPSHOT")
     tx_nonce = w3.eth.get_transaction_count(signer.address, "pending")
-    signed = signer.sign_transaction(dict(tx, nonce=tx_nonce, chainId=177))
+    signed = signer.sign_transaction(dict(tx, nonce=tx_nonce, chainId=auth.chainId))
 
     if (
         w3.to_hex(w3.eth.get_block("latest").hash) != plan.block_hash
-        or w3.eth.chain_id != 177
+        or w3.eth.chain_id != auth.chainId
     ):
         raise ValueError("STALE_SNAPSHOT")
     tx_hash = submit_recorded(w3, record, signed, plan)

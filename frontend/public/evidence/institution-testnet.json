@@ -1,0 +1,51 @@
+{
+  "evidence": "HSK_TESTNET",
+  "verifiedAtUtc": "2026-12-02T07:41:53+00:00",
+  "chainId": 133,
+  "settlementContract": "0xa38805EF6a8B43123DE7b1F9DC6aD7A99FC9EF4b",
+  "demoContract": "0x9C0fC8F145B7436e7525AD944BF64f79d15A0103",
+  "contractConfiguration": {
+    "asset": "0x0C3534aB64BDE6a747292D7F0cdF72fea6524cA4",
+    "cashToken": "0xd8faf6a1522a1753D2A322940AC43481897aAEBA",
+    "demoOperator": {
+      "address": "0x92f3B20586E7ceF734c1D0faD769FC495599fc92",
+      "contract": "0x9C0fC8F145B7436e7525AD944BF64f79d15A0103",
+      "getter": "operator()(address)",
+      "scope": "InstitutionalDemo fixture deployment and test-token seeding. InstitutionalSettlement takes asset and cashToken in its constructor and enforces settlement through the institution's signed mandate."
+    }
+  },
+  "deployment": {
+    "transactionHash": "0xe892ca7dcec3caa86f8abc05144cbbc1d9b5782831c72c00e3d048a7f969606e",
+    "blockNumber": 36430972,
+    "blockHash": "0xacd899ed74c26141661ad4c8798e01f38529c3bfabbb92528d2d5754174ab506",
+    "status": 1
+  },
+  "settlement": {
+    "transactionHash": "0xb67ca2699f27cdd75376c04f10427541e5b715f94a9b83074e25531121dca1ac",
+    "blockNumber": 36431008,
+    "blockHash": "0x4b76301b707e1cad4f2f8f2200cb07087a79fb57062baf0c4e48f7e2ac7c9651",
+    "status": 1,
+    "event": "Settled(bytes32,bytes32)",
+    "intentCommitment": "0xf0edf8b145dde075642d1d5ad95a1f5e023ae1951ae8f9d0248adf4e4861acf9",
+    "settlementDigest": "0xca18b25b02491dd9010c74fa6c3fc93ec29bdf3883047700172e12f0019f112f"
+  },
+  "codeHash": "0xdc8a2e1931effdaf46e22452bbd8ca2d9e9620fcc5d2ce6d5b6ef8886c11b032",
+  "runtimeBytes": 4126,
+  "sourceCommit": "72fc4403f09363175c1aa87efeb772c50b2f52c1",
+  "portedCommit": "cde064bedb5c2d59519bbfa4d7a74dfbefe467b0",
+  "settlementSourceGitBlob": "c6a3474d79203e02be9ab5d17541723a17663ab6",
+  "runtimeMatches": true,
+  "verification": {
+    "rpcUrl": "https://testnet.hsk.xyz",
+    "rpcMethods": [
+      "eth_chainId",
+      "eth_getTransactionReceipt",
+      "eth_getBlockByNumber",
+      "eth_getCode",
+      "eth_call"
+    ],
+    "build": "forge build --offline --root contracts --skip test (Solidity 0.8.26, Paris EVM, optimizer 200 runs, via IR)",
+    "method": "Require successful receipts in the recorded blocks and a Settled event from the deployed settlement. Use the deployment demo's settlement() and read the settlement's asset() and cashToken(). Encode those addresses into the compiled cde064b constructor, simulate creation with eth_call at the settlement block, and compare the complete result byte for byte against eth_getCode at both blocks.",
+    "transactionsSent": 0
+  }
+}
