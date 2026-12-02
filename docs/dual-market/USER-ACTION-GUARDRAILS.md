@@ -17,7 +17,7 @@ Rule for every row: refuse in plain words with the reason, run no tool and send 
 
 ## 2. Outside our authority on HashKey Chain
 
-The Copilot only reads market data and drafts order fields. Every chain action is signed by the user in the order form or their own wallet. These requests are refused before any tool or model call, on both chat paths (`/agent/chat/stream` and `/agent/order-chat`), in Korean or English to match the request. Code: `backend/app/agent/guardrails.py`, called from `copilot_intent.plan` and `order_chat.respond`. Tests: `backend/tests/test_copilot_guardrails.py` (31 cases; the 21 path cases failed before the guard was wired and pass after).
+The Copilot only reads market data and drafts order fields. Every chain action is signed by the user in the order form or their own wallet. These requests are refused before any tool runs (and, by the code path, before any model call), on both chat paths (`/agent/chat/stream` and `/agent/order-chat`), in Korean or English to match the request. Code: `backend/app/agent/guardrails.py`, called from `copilot_intent.plan` and `order_chat.respond`. Tests: `backend/tests/test_copilot_guardrails.py` (36 cases; the 21 path cases failed before the guard was wired, and the 5 "can you / could you" paraphrases failed before the English patterns were widened; all pass after).
 
 | Request (example) | Reply (`unsupported`) |
 |---|---|
@@ -46,15 +46,15 @@ Below the Copilot, the same limits hold without relying on wording:
 |---|---|---|---|
 | Copilot draft | Every proposed field is validated against the form schema; the reply lists the fields before they are applied | `order_chat.validated`, `copilot_retail` | `test_retail_copilot.py`, `test_copilot_context_fixes.py` |
 | Copilot market answer | Numbers come from tool results pinned to a block; Sources show chain, block and status | `copilot.py`, `copilot_market.py` | `test_retail_copilot.py` (model chunks cannot change scope) |
-| Quote to settlement | Quote block must be the head (177) or at most 10 blocks old on 133; `eth_call` and `eth_estimateGas` on the same block | `execution/settlement.py` `preflight` | `test_preflight_lag.py` |
+| Quote to settlement | Quote block must be the head (177) or at most 10 blocks old and canonical on 133; `eth_call` at the head, then `eth_estimateGas` and a second head check | `execution/settlement.py` `preflight` | `test_preflight_lag.py` |
 | Gas within the signed budget | Estimate above budget is refused | `settlement_cost_wei` | `test_estimate_above_budget_is_rejected_with_the_budget_code` |
-| Benchmark unchanged at inclusion | Contract re-reads quotes and reverts `QuoteChanged` | `QuotedRetailSettlement.settleQuoted` | No negative test (success path only, `make test-authorized-fork`) |
-| Settlement result | Receipt status, events checked against the plan, balances at N-1 and N recorded | `authorized.receipt_report`, `scripts/demo/retail_testnet.py` | evidence files; read-only recheck recipe in the README |
-| Receipt shown in the app | Card reads the evidence file; tx and contract link to the explorer | `frontend/src/Reports.tsx` | No Playwright spec yet |
+| Benchmark unchanged at inclusion | Contract re-reads quotes and reverts `QuoteChanged` | `QuotedRetailSettlement.settleQuoted` | `contracts/test/QuotedRetailSettlement.t.sol` (14 tests) |
+| Settlement result | Receipt status, events checked against the plan, balances at N-1 and N recorded | `authorized.receipt_report`, `scripts/demo/retail_testnet.py` | `test_retail_testnet_evidence.py` (balance change = fills, both sides beat the benchmark, fee = gap); read-only recheck recipe in the README |
+| Receipt shown in the app | Card reads the evidence file; tx and contract link to the explorer; sides from the filled WHSK | `frontend/src/Reports.tsx` | `tests/e2e/testnet-receipts.spec.cjs` |
 
 ## Known gaps
 
-- No browser test for the wrong-chain button, the fork balance message, the receipt card or the 133 balances.
-- The receipt card infers seller and buyer from amounts; the evidence file should record the side.
-- No negative test for `QuoteChanged`; no refusal transaction on 133.
-- The refusal patterns are wording-based. They block the common phrasings listed above; the hard limit is that the Copilot has no tool that can do these things.
+- No browser test for the wrong-chain button or the fork balance message.
+- No refusal transaction on 133; refusals are shown by tests.
+- Operator gas paid is not compared with the priced cost in any test; the demo trade paid about 2 gwei against a 1 gwei estimate.
+- The refusal patterns are wording-based. They block the phrasings in the tests (Korean and English, including "can you / could you" forms); the hard limit is that the Copilot has no tool that can do these things.

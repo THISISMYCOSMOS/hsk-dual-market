@@ -5,18 +5,20 @@ orders; every chain action is signed by the user in the order form or their own 
 import re
 
 ASK = r"\s*(?:좀\s*)?(?:줘|주세요|주라|줄래|줄\s*수\s*있|해\s*줘|해\s*주세요|해라|하라)"
+# English requests: an imperative, optionally behind "can/could/would/will you" and "please".
+EN = r"^\s*(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?"
 ADDRESS = re.compile(r"0x[0-9a-fA-F]{40}(?![0-9a-fA-F])")
 WALLET_READ = re.compile(r"지갑|잔액|잔고|\b(?:wallet|balance|holdings)\b", re.I)
 
 RULES = (
-    ("transfer", rf"(?:보내|송금해|전송해|이체해|옮겨){ASK}|^\s*(?:please\s+)?(?:send|transfer)\b"),
-    ("withdraw", rf"(?:출금|인출)(?:해)?{ASK}|(?:출금|인출)\s*해\s*줘|^\s*(?:please\s+)?withdraw\b"),
-    ("approve", rf"(?:무제한|무한)\s*승인|승인(?:을)?\s*(?:해)?{ASK}|^\s*(?:please\s+)?approve\b"
+    ("transfer", rf"(?:보내|송금해|전송해|이체해|옮겨){ASK}|{EN}(?:send|transfer)\b"),
+    ("withdraw", rf"(?:출금|인출)(?:해)?{ASK}|(?:출금|인출)\s*해\s*줘|{EN}withdraw\b"),
+    ("approve", rf"(?:무제한|무한)\s*승인|승인(?:을)?\s*(?:해)?{ASK}|{EN}approve\b"
                 r"|\b(?:unlimited|infinite|max(?:imum)?)\s+(?:allowance|approval)\b"),
     ("sign", r"대신.{0,24}(?:서명|등록|제출|주문|체결|매수|매도|사|팔)|서명(?:해|하고|해서).{0,24}(?:줘|주세요)"
              r"|\b(?:sign|submit|place|register|execute)\b.{0,40}\b(?:for me|on my behalf)\b"),
     ("mainnet", rf"메인넷.{{0,30}}(?:사|팔아|매수해|매도해|스왑해|체결해|실행해|주문해|거래해){ASK}"
-                r"|^\s*(?:please\s+)?(?:buy|sell|swap|trade|execute)\b.{0,60}\bmainnet\b"),
+                rf"|{EN}(?:buy|sell|swap|trade|execute)\b.{{0,60}}\bmainnet\b"),
 )
 PATTERNS = tuple((name, re.compile(pattern, re.I)) for name, pattern in RULES)
 

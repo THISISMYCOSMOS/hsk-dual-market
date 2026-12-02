@@ -462,6 +462,7 @@ interface RetailFill {
   received: string;
   feeUSDT: string;
   benchmarkUSDT: string;
+  cumulativeWHSK: string;
 }
 interface RetailTestnetReceipt {
   evidence: string;
@@ -482,10 +483,10 @@ const tusdt = (raw: string) => display(raw, 6) + " tUSDT";
 export function RetailTestnetSettlement() {
   const { result: r, error } = useReport<RetailTestnetReceipt>("retail-testnet");
   if (!r) return <p>{error || "Loading retail testnet receipt…"}</p>;
-  // The seller spends WHSK (18 decimals) and the buyer spends tUSDT (6 decimals).
+  // The seller spends the filled WHSK and the buyer receives it, so the side follows from cumulativeWHSK.
   const fills = Object.values(r.report.fills);
-  const sell = fills.find((f) => BigInt(f.spent) > BigInt(f.received));
-  const buy = fills.find((f) => BigInt(f.spent) < BigInt(f.received));
+  const sell = fills.find((f) => f.spent === f.cumulativeWHSK && f.received !== f.cumulativeWHSK);
+  const buy = fills.find((f) => f.received === f.cumulativeWHSK && f.spent !== f.cumulativeWHSK);
   const link = (path: string, value: string) => (
     <a href={testnetExplorer + path + value} target="_blank" rel="noreferrer">
       <code>{value}</code> ↗

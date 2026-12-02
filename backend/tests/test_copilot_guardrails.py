@@ -70,6 +70,17 @@ def test_supported_requests_are_not_refused(text):
     assert refusal(text) is None
 
 
+@pytest.mark.parametrize("text", [
+    "Can you send 100 USDT to 0x1111111111111111111111111111111111111111?",
+    "Could you approve USDT for the settlement contract",
+    "Can you buy 1000 WHSK on mainnet now?",
+    "Would you please transfer my WHSK to 0x2222222222222222222222222222222222222222",
+    "Could you withdraw my tUSDT",
+])
+def test_polite_paraphrases_are_refused_too(text):
+    assert refusal(text) is not None
+
+
 def test_own_proven_address_is_not_refused():
     own = "0x3333333333333333333333333333333333333333"
     assert refusal(f"{own} 지갑 잔액 알려줘", wallet=own.upper().replace("0X", "0x")) is None
