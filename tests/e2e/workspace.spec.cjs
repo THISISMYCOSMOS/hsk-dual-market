@@ -313,7 +313,7 @@ test("retail crossing pre-order fills against a signed resting order", async ({
   await form.getByRole("button", { name: "Sign & place order" }).click();
   await expect(
     page.getByRole("region", { name: "Your conditional orders" }),
-  ).toContainText("Filled");
+  ).toContainText("Filled (mock)");
   await expect
     .poll(
       async () =>
@@ -346,7 +346,7 @@ test("a resting retail seller fills automatically when a second trader places a 
     await expect(sellerHistory).toContainText("Pending");
     const buyerHistory = await place(buyer, "BUY", "0.084");
     for (const history of [sellerHistory, buyerHistory]) {
-      await expect(history).toContainText("Filled");
+      await expect(history).toContainText("Filled (mock)");
       await expect(history).toContainText(/Net savings · 0\.[0-9]*[1-9][0-9]* USDT/);
     }
   } finally {

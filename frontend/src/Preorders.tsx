@@ -90,6 +90,7 @@ type Row = {
   limit: string;
   remaining?: string;
   netSaving?: string;
+  mock?: boolean;
   result?: Result;
   shared?: SharedFills;
 };
@@ -98,6 +99,7 @@ type Receipt = {
   order: LocalOrder;
   remaining: string;
   netSavingMicroUSDT?: string | null;
+  fillKind?: string | null;
 };
 
 const privateReceiptPath = "/engine/institutional/preorders";
@@ -140,7 +142,7 @@ async function read(
   signal: AbortSignal,
 ): Promise<Row> {
   if (institution) return privateReceipt(id, signal);
-  const { status, order, remaining, netSavingMicroUSDT } = await api<Receipt>(
+  const { status, order, remaining, netSavingMicroUSDT, fillKind } = await api<Receipt>(
     "/orders/" + id,
     undefined,
     signal,
@@ -160,6 +162,7 @@ async function read(
       ? formatUnits(BigInt(netSavingMicroUSDT), 6)
       : undefined,
     remaining: formatUnits(BigInt(remaining), 18),
+    mock: fillKind === "MOCK",
   };
 }
 
@@ -348,7 +351,9 @@ export function PreorderHistory({
               ? row.shared ? "Partially matched" : "Partially filled"
               : row.status === "FILLED" && row.shared
                 ? "Matched"
-                : (labels[row.status] ?? row.status);
+                : row.status === "FILLED" && row.mock
+                  ? "Filled (mock)"
+                  : (labels[row.status] ?? row.status);
           return (
             <li key={id}>
               <div>

@@ -219,11 +219,16 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
         worker.wakeup.set()
         return order_by_id(digest)
 
+    def marked(view):
+        if mode == "MOCK" and view["status"] == "FILLED":
+            view["fillKind"] = "MOCK"
+        return view
+
     @app.get("/orders", response_model=list[OrderView])
     def orders(limit: int = Query(100, ge=1, le=500)):
         with store.engine.connect() as conn:
             return [
-                store.public(r)
+                marked(store.public(r))
                 for r in conn.execute(
                     select(db.orders).order_by(db.orders.c.id.desc()).limit(limit)
                 ).mappings()
@@ -237,7 +242,7 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
     @app.get("/orders/{order_id}", response_model=OrderView)
     def order_by_id(order_id: str):
         with store.engine.connect() as conn:
-            view = store.public(store.one(conn, order_id))
+            view = marked(store.public(store.one(conn, order_id)))
             if mode == "MOCK" and view["status"] == "FILLED":
                 plans = conn.execute(select(db.plans.c.plan, db.executions.c.receipt)
                     .select_from(db.fills.join(db.executions, db.fills.c.execution_id == db.executions.c.id)
@@ -268,9 +273,11 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
                 last_quote = conn.scalar(select(db.quotes.c.comparison).where(db.quotes.c.order_id == order_id).order_by(db.quotes.c.id.desc()).limit(1))
         side = "Sell" if order["body"]["kind"] == "EXACT_IN" else "Buy"
         amount = int(order["body"]["fixedAmount"])/10**18
-        result = dict(status="Submitting", mode="HSK Fork", side=side, amount=amount, asset="WHSK", unit="USDT",
+        result = dict(status="Submitting", mode={"MOCK": "Mock", "FORK": "HSK Fork"}.get(mode, mode), side=side, amount=amount, asset="WHSK", unit="USDT",
                       total=None, seller=None, buyer=None, legs=[], details={"orderStatus":order["status"]})
         if not run:
+            if order["status"] == "OPEN":
+                result["status"] = "Pending"  # resting, no execution run yet
             if order["status"] in {"UNFILLED","EXPIRED","CANCELLED"}:
                 result["status"]="No Better Route"
                 if last_quote:
@@ -283,7 +290,8 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
         receipt=run["receipt"] or {}
         gas_units, gas_price = receipt.get("gasUnits"), receipt.get("effectiveGasPriceWei")
         l2_fee = str(int(gas_units) * int(gas_price)) if gas_units is not None and gas_price is not None else None
-        if run["status"]!="FORK_CONFIRMED" or not receipt.get("transactionHash"):
+        mock = run["status"] == "MOCK_CONFIRMED"
+        if not mock and (run["status"]!="FORK_CONFIRMED" or not receipt.get("transactionHash")):
             return result | dict(status="Failed",details={"execution":run["status"],"gasUsed":gas_units,"l2FeeWei":l2_fee})
         selected = run["comparison"]["selected"]
         participants = {p["orderId"]: p for p in receipt["participants"]}
@@ -291,15 +299,22 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
         primary_id = run["primary_id"]
         if party is None or primary_id not in participants:
             return result | {"status": "Receipt unavailable"}
-        filled = int(party["spent" if side == "Sell" else "received"])
-        cash = int(party["received" if side == "Sell" else "spent"])
         is_primary = order_id == primary_id
         primary_sells = (side == "Sell") == is_primary
-        primary_fixed = int(participants[primary_id]["spent" if primary_sells else "received"])
-        total_direct = sum(
-            int(p["received" if primary_sells else "spent"])
-            for key, p in participants.items() if key != primary_id
-        )
+        if mock:
+            # A mock receipt records only each order's fixed WHSK; cash comes from the plan.
+            filled = int(party["fixed"])
+            cash = next(int(r["gross"]) for r in selected["savings"] if r["orderId"] == order_id)
+            primary_fixed = int(participants[primary_id]["fixed"])
+            total_direct = sum(int(p["fixed"]) for key, p in participants.items() if key != primary_id)
+        else:
+            filled = int(party["spent" if side == "Sell" else "received"])
+            cash = int(party["received" if side == "Sell" else "spent"])
+            primary_fixed = int(participants[primary_id]["spent" if primary_sells else "received"])
+            total_direct = sum(
+                int(p["received" if primary_sells else "spent"])
+                for key, p in participants.items() if key != primary_id
+            )
         direct = total_direct if is_primary else filled
         legs = [dict(label=name, qty=n / 10**18) for name, n in (("Direct", direct), ("DEX", filled - direct)) if n]
         # Older receipts can differ from their saved estimate.
@@ -313,16 +328,20 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
             if is_primary and total_direct and rows else None
         )
         total = sum(int(row["conservativeSaving"]) for row in rows) / 10**6 if rows else None
+        # A mock fill has no chain transaction: no hash, gas or fee is shown for it.
+        proof = (dict(execution="Mock fill, no chain transaction", savingsBasis="Estimated cost bounds",
+                      realizedSavings=None, net=cash / 10**6) if mock else
+                 dict(txHash=receipt["transactionHash"], gasUsed=gas_units, l2FeeWei=l2_fee,
+                      execution="Reconciled local fork", savingsBasis="Estimated cost bounds",
+                      realizedSavings=None, net=cash / 10**6))
         return result | dict(
-            status="Confirmed", legs=legs,
+            status="Mock fill" if mock else "Confirmed", legs=legs,
             routeCosts=retail_route_costs(selected) if rows else None,
             traderCosts=retail_route_costs({"savings": owner_rows}) if owner_rows else None,
             seller=owner if side == "Sell" else others,
             buyer=others if side == "Sell" else owner,
             total=total,
-            details=dict(txHash=receipt["transactionHash"], gasUsed=gas_units, l2FeeWei=l2_fee,
-                         execution="Reconciled local fork", savingsBasis="Estimated cost bounds",
-                         realizedSavings=None, net=cash / 10**6),
+            details=proof,
         )
 
     @app.get("/orders/{order_id}/cancel-typed-data")

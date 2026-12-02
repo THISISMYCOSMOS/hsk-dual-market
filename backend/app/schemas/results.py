@@ -84,6 +84,8 @@ class ExecutionPlan(Model):
 
 class OrderView(Model):
     netSavingMicroUSDT: str | None = None
+    # MOCK only: the fill is simulated. No chain transaction or receipt exists for it.
+    fillKind: str | None = None
     orderId: Hash
     order: Order
     remaining: Raw

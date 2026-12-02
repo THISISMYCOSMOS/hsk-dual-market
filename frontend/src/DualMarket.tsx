@@ -444,7 +444,7 @@ export function DualMarket() {
           setError("The execution service no longer has this order.");
           return;
         }
-        if (r.status !== "Submitting") {
+        if (r.status !== "Submitting" && r.status !== "Pending") {
           sessionStorage.removeItem("hsk-fork-primary");
           setPending("");
           setResult(r);
