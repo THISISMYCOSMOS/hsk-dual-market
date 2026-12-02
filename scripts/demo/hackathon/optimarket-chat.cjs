@@ -12,9 +12,9 @@ const directory = path.resolve(process.argv[2] || path.join(root, ".runtime/opti
 const origin = new URL(process.env.HSK_CAPTURE_URL || "http://127.0.0.1:5199/");
 const chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const QUESTIONS = [
-  "WHSK/USDT pool overview in plain English?",
-  "If I sell 1,000 WHSK, how much would I receive?",
-  "Draft a sell order for 1,000 WHSK at a minimum price of 0.08 USDT.",
+  "How is the WHSK pool doing right now?",
+  "What happens if I sell 1,000 WHSK?",
+  "Draft a sell order for 1,000 WHSK, minimum price 0.08 USDT.",
 ];
 
 const schema = Object.freeze({
@@ -130,13 +130,12 @@ async function main() {
     const price = page.getByLabel(/Minimum sale price/);
     const delay = (ms) => page.waitForTimeout(ms);
     let pointer = { x: 720, y: 450 };
-    const glideTo = async (target) => {
+    const glideTo = async (target, { steps = 14, stepDelay = 32 } = {}) => {
       await target.scrollIntoViewIfNeeded();
       const bounds = await target.boundingBox();
       assert(bounds && bounds.width && bounds.height, "Pointer target hidden");
       const destination = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
       const start = pointer;
-      const steps = 14;
       for (let step = 1; step <= steps; step++) {
         const progress = step / steps;
         const eased = progress * progress * (3 - 2 * progress);
@@ -145,7 +144,7 @@ async function main() {
           y: start.y + (destination.y - start.y) * eased,
         };
         await page.mouse.move(pointer.x, pointer.y);
-        await delay(32);
+        await delay(stepDelay);
       }
     };
     const clickPointer = () => page.mouse.click(pointer.x, pointer.y);
@@ -177,6 +176,10 @@ async function main() {
     const turn = async (key, question, shoot) => {
       const marks = {};
       const frames = {};
+      const composer = summary();
+      assert.equal(await composer.inputValue(), "", "Start every question with an empty composer.");
+      await glideTo(composer, { steps: 10, stepDelay: 22 });
+      await clickPointer();
       const recorder = await recordViewport(page, path.join(directory, key + ".mp4"));
       const mark = (name) => { marks[name] = Number(recorder.time().toFixed(3)); };
       const shown = async (name, target) => {
@@ -187,14 +190,18 @@ async function main() {
       };
       try {
         const offset = await page.evaluate(() => window.capturedCopilot.length);
+        mark("promptStart");
+        await delay(240);
         mark("typing");
-        await summary().pressSequentially(question, { delay: 36 });
+        await composer.pressSequentially(question, { delay: key === "draft" ? 52 : 61 });
         mark("question");
-        await delay(800);
-        frames.question = await shots(key, "question");
-        await glideTo(assistant.getByRole("button", { name: "Send", exact: true }));
+        await still(key + "-question");
+        frames.question = { file: key + "-question.png" };
+        await delay(195);
+        await glideTo(assistant.getByRole("button", { name: "Send", exact: true }), { steps: 10, stepDelay: 22 });
         mark("send");
         await clickPointer();
+        mark("sent");
         await page.waitForFunction((offset) =>
           window.capturedCopilot.slice(offset).some(({ event }) => event.type === "completed" || event.type === "error"), offset);
         const batch = await page.evaluate((offset) => window.capturedCopilot.slice(offset), offset);
@@ -233,20 +240,16 @@ async function main() {
       .assistant-expanded .assistant-result + .assistant-result { margin-top: 14px; }
       .assistant-expanded .assistant-result h3 { font-size: 1.05rem; margin-bottom: 6px; }
       .assistant-expanded .assistant-answer a { color: #a4e9dc; }
+      .assistant-expanded .assistant-compose textarea { font-size: 21px; }
+      .assistant-expanded .assistant-question { font-size: 18px; }
       .capture-answer .assistant-expanded .assistant-exchange:has(~ .assistant-exchange),
       .capture-answer .assistant-expanded .assistant-result { display: none; }
-      .capture-answer .assistant-expanded .assistant-answer { font-size: 19px; line-height: 1.55; }
+      .capture-answer .assistant-expanded .assistant-answer p { font-size: 22px; line-height: 1.45; }
     ` });
-    const captureAnswer = async (shown, resultReview) => {
-      await page.evaluate(() => document.documentElement.classList.add("capture-answer"));
-      try {
-        await resultReview.locator(".assistant-answer").waitFor({ state: "visible" });
-        await shown("answer", resultReview.locator(".assistant-question"));
-        await delay(2600);
-      } finally {
-        await page.evaluate(() => document.documentElement.classList.remove("capture-answer"));
-      }
-    };
+    const simplifyAnswer = (enabled) => page.evaluate((enabled) =>
+      document.documentElement.classList.toggle("capture-answer", enabled), enabled);
+    await simplifyAnswer(true);
+    const captureAnswer = (shown, resultReview) => shown("answer", resultReview.locator(".assistant-question"));
     await turn("overview", QUESTIONS[0], async ({ report, shown, resultReview }) => {
       for (const tool of ["get_pool_state", "get_pool_activity"]) {
         assert(report.results?.some((item) => item.tool === tool && item.state === "AVAILABLE"),
@@ -254,64 +257,67 @@ async function main() {
       }
       assert(report.modelTools.includes("get_pool_state"), "The overview requires an actual model-selected pool tool.");
       assert(report.sources.some((source) => source.chainId === 177 && source.block), "Mainnet block missing.");
-      assert.match(report.answer, /WHSK is trading at about/);
-      assert.match(report.answer, /WHSK buy trades/);
+      assert.match(report.answer, /1 WHSK is worth about/);
+      assert.match(report.answer, /buys.*sells/);
+      assert.doesNotMatch(report.answer, /You would get about/);
       await captureAnswer(shown, resultReview);
+      await simplifyAnswer(false);
       await shown("pool", resultReview.getByText("Pool overview", { exact: true }));
       await shown("activity", resultReview.getByText("Recent swaps", { exact: true }));
       const source = resultReview.getByText("Sources", { exact: true });
       await source.click();
       await shown("sources", source);
-      await delay(2300);
       await source.click();
+      await simplifyAnswer(true);
     });
     await turn("quote", QUESTIONS[1], async ({ report, shown, resultReview }) => {
       const quote = report.results.find((item) => item.tool === "get_price_impact");
       assert(quote?.state === "AVAILABLE" && report.sources.some((source) => source.chainId === 177),
         "Quoter did not produce a real mainnet quote.");
       assert(report.modelTools.includes("get_price_impact"), "The quote requires an actual model-selected price impact tool.");
-      assert.match(report.answer, /would return about/);
+      assert.match(report.answer, /You would get about/);
       assert.match(report.answer, /Network fees are separate/);
       await captureAnswer(shown, resultReview);
+      await simplifyAnswer(false);
       await shown("quote", resultReview.locator(".assistant-question"));
       const source = resultReview.getByText("Sources", { exact: true });
       await source.click();
       await shown("sources", source);
-      await delay(2300);
       await source.click();
+      await simplifyAnswer(true);
     });
-    await panel("Restore panel");
-    await overlay.waitFor({ state: "hidden" });
-    await turn("draft", QUESTIONS[2], async ({ report, shown, mark }) => {
+    await turn("draft", QUESTIONS[2], async ({ report, shown, mark, resultReview }) => {
       assert.deepEqual(report.proposals, { side: "SELL", amount: "1000", price: "0.08" });
+      await captureAnswer(shown, resultReview);
+      await panel("Restore panel");
+      await overlay.waitFor({ state: "hidden" });
       const draft = assistant.locator(".assistant-draft");
-      await shown("answer", assistant.locator(".assistant-exchange").last().locator(".assistant-question"));
       const useProposal = (name) => draft.getByRole("group", { name, exact: true })
         .getByRole("radio", { name: "Use proposal", exact: true });
       const quantityChoice = useProposal("Quantity");
       const priceChoice = useProposal("Limit price");
       const confirm = assistant.getByRole("button", { name: "Confirm selected changes", exact: true });
       await shown("review", draft);
-      await delay(1700);
+      await delay(730);
       assert.equal(await quantityChoice.isChecked(), false);
       assert.equal(await priceChoice.isChecked(), false);
       assert(await confirm.isDisabled(), "Draft needs both choices before confirming.");
       mark("chooseStart");
       await glideTo(quantityChoice.locator(".."));
-      await delay(390);
+      await delay(300);
       await clickPointer();
       assert(await quantityChoice.isChecked(), "The quantity radio should reflect the click.");
       mark("chooseQuantity");
-      await delay(1180);
+      await delay(660);
       await glideTo(priceChoice.locator(".."));
-      await delay(530);
+      await delay(320);
       await clickPointer();
       assert(await priceChoice.isChecked(), "The price radio should reflect the click.");
       mark("choosePrice");
       await shown("readyToApply");
-      await delay(1020);
+      await delay(370);
       await glideTo(confirm);
-      await delay(700);
+      await delay(340);
       mark("confirmClick");
       await clickPointer();
       await assistant.getByText("Changes applied to the order form. Review the order before signing.").waitFor();

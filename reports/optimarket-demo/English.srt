@@ -3,93 +3,97 @@
 OptiMarket brings retail and institutional orders into one workspace.
 
 2
-00:00:04,000 --> 00:00:06,500
-I ask for a simple update on the WHSK market.
+00:00:04,000 --> 00:00:07,600
+I type a question about the WHSK pool.
 
 3
-00:00:06,500 --> 00:00:12,000
-The Copilot explains the current price and recent buying and selling.
+00:00:07,600 --> 00:00:11,600
+1 WHSK is about 0.0804 USDT. 20 buys and 9 sells over the last 24 hours.
 
 4
-00:00:12,000 --> 00:00:14,500
-I ask what I could get for selling 1,000 WHSK.
+00:00:11,600 --> 00:00:15,400
+I ask what I would get for selling 1,000 WHSK.
 
 5
-00:00:14,500 --> 00:00:19,000
-The estimate is about 80.15 USDT. Network fees are separate.
+00:00:15,400 --> 00:00:18,600
+I could receive about 80.14 USDT before network fees.
 
 6
-00:00:19,000 --> 00:00:26,400
-I choose which changes to apply and confirm them.
+00:00:18,600 --> 00:00:23,000
+I ask the Copilot to prepare an order.
 
 7
-00:00:26,400 --> 00:00:30,000
-The form is ready for me to review. I decide when to place the order.
+00:00:23,000 --> 00:00:28,400
+I review the quantity and minimum price, then confirm.
 
 8
+00:00:28,400 --> 00:00:30,000
+The draft is applied. I can place the order when ready.
+
+9
 00:00:30,000 --> 00:00:37,000
 I switch to Market, choose Sell and type my minimum price.
 
-9
+10
 00:00:37,000 --> 00:00:42,800
 I review the direct route and place the order.
 
-10
+11
 00:00:42,800 --> 00:00:48,000
 All 1,000 WHSK fill directly. The estimated combined net savings are 0.515125 USDT.
 
-11
+12
 00:00:48,000 --> 00:00:55,000
 I switch to Market, choose Sell and type my minimum price.
 
-12
+13
 00:00:55,000 --> 00:01:00,200
 I leave HSKSwap enabled to fill the remainder and place the order.
 
-13
+14
 00:01:00,200 --> 00:01:05,000
 600 WHSK fill directly and 400 through HSKSwap in one transaction.
 
-14
+15
 00:01:05,000 --> 00:01:12,400
 I choose Sell and enter a higher minimum for this order.
 
-15
+16
 00:01:12,400 --> 00:01:17,400
 My floor is 0.08070 and the buyer's ceiling is 0.08180 USDT per WHSK. I place the order.
 
-16
+17
 00:01:17,400 --> 00:01:21,000
 The engine selects 0.080720996 vs. the 0.08125 midpoint. The service fee is 0.0012 USDT.
 
-17
+18
 00:01:21,000 --> 00:01:29,800
 I choose Sell, type the quantity and minimum price, then click Place order.
 
-18
+19
 00:01:29,800 --> 00:01:32,000
 A buyer is already offering $0.21. All 100 HSK fill immediately.
 
-19
+20
 00:01:32,000 --> 00:01:39,300
 I choose Buy, type the quantity and maximum price, then click Place order.
 
-20
+21
 00:01:39,300 --> 00:01:43,000
 No seller meets my $0.10 limit. The order stays Pending.
 
-21
+22
 00:01:43,000 --> 00:01:49,500
 I choose Sell, type the quantity and minimum price, then click Place order.
 
-22
+23
 00:01:49,500 --> 00:01:53,100
 The order waits until a buyer meets the $0.24 minimum.
 
-23
+24
 00:01:53,100 --> 00:01:56,000
 The same order fills automatically. Order 2 is still Pending.
 
-24
+25
 00:01:56,000 --> 00:02:00,000
 OptiMarket for retail and institutional trading.

@@ -3,7 +3,7 @@
 | Time | Scene | Key English caption |
 |---|---|---|
 | 00:00–00:04 | OptiMarket | OptiMarket brings retail and institutional orders into one workspace. |
-| 00:04–00:30 | Ask about the market in plain English | The form is ready for me to review. I decide when to place the order. |
+| 00:04–00:30 | Check the market and draft an order | The draft is applied. I can place the order when ready. |
 | 00:30–00:48 | Full direct settlement | All 1,000 WHSK fill directly. The estimated combined net savings are 0.515125 USDT. |
 | 00:48–01:05 | Direct settlement + HSKSwap | 600 WHSK fill directly and 400 through HSKSwap in one transaction. |
 | 01:05–01:21 | Price and service fee optimization | The engine selects 0.080720996 vs. the 0.08125 midpoint. The service fee is 0.0012 USDT. |

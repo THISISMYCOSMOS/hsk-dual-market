@@ -76,6 +76,17 @@ function chatMotion(turn, marker, offset, duration, caption, extra) {
     { start: Math.max(0, turn.markers[marker] + offset), ...extra });
 }
 
+function chatPrompt(turn, caption, extra) {
+  const { promptStart, typing, question, send, sent } = turn.markers;
+  assert(promptStart < typing && typing < question && question < send && send < sent,
+    "Show the empty input, typed question and click on Send");
+  assert(!/\b(?:english|language)\b/i.test(turn.question), "Use a direct trading question");
+  const offset = -0.08;
+  const start = Math.max(0, promptStart + offset);
+  const duration = Math.ceil((sent - start + 0.15) * 10) / 10;
+  return chatMotion(turn, "promptStart", offset, duration, caption, extra);
+}
+
 function liveResult(turn, tool) {
   const result = turn.results.find((item) => item.tool === tool);
   assert(result?.state === "AVAILABLE" && result.source?.chainId === 177 && result.source?.block,
@@ -83,9 +94,15 @@ function liveResult(turn, tool) {
   return result;
 }
 
-liveResult(chat.overview, "get_pool_state");
-liveResult(chat.overview, "get_pool_activity");
+const pool = liveResult(chat.overview, "get_pool_state");
+const activity = liveResult(chat.overview, "get_pool_activity");
 const quote = liveResult(chat.quote, "get_price_impact");
+const poolPrice = Number(pool.facts["Spot price"].split(" ")[0].replaceAll(",", ""));
+assert(Number.isFinite(poolPrice) && poolPrice > 0);
+const poolPriceDisplay = poolPrice.toLocaleString("en-US", { maximumSignificantDigits: 3 });
+const buyCount = activity.facts["WHSK buys"];
+const sellCount = activity.facts["WHSK sells"];
+assert(buyCount != null && sellCount != null && activity.facts["Analysis window"]);
 const estimatedReceive = Object.entries(quote.facts).find(([label]) => /estimated receive/i.test(label))?.[1];
 assert(estimatedReceive);
 const quoteAmount = Number(estimatedReceive.split(" ")[0].replaceAll(",", ""));
@@ -96,30 +113,40 @@ for (const turn of [chat.overview, chat.quote, chat.draft]) {
 }
 
 const draft = chat.draft.markers;
-const draftOffset = -0.45;
+const draftOffset = -0.3;
 const draftStart = draft.chooseStart + draftOffset;
-const draftDuration = Math.ceil((draft.applied - draftStart + 0.15) * 10) / 10;
-const appliedDuration = Number((11 - draftDuration).toFixed(1));
+const draftDuration = Math.ceil((draft.applied - draftStart + 0.2) * 10) / 10;
+const appliedDuration = 1.6;
 assert(draft.chooseStart < draft.chooseQuantity && draft.chooseQuantity < draft.choosePrice &&
-  draft.choosePrice < draft.confirmClick && draft.confirmClick < draft.applied &&
-  appliedDuration >= 2, "Show each draft choice, confirmation and review");
+  draft.choosePrice < draft.confirmClick && draft.confirmClick < draft.applied,
+  "Show each draft choice and confirmation");
+
+const marketPrompt = chatPrompt(chat.overview, "I type a question about the WHSK pool.");
+const quotePrompt = chatPrompt(chat.quote, "I ask what I would get for selling 1,000 WHSK.");
+const draftPrompt = chatPrompt(chat.draft, "I ask the Copilot to prepare an order.", { tag: retailTag });
+const replyTime = 26 - marketPrompt.duration - quotePrompt.duration - draftPrompt.duration - draftDuration - appliedDuration;
+const marketHold = Number((replyTime * 0.55).toFixed(1));
+const quoteHold = Number((replyTime - marketHold).toFixed(1));
+assert(marketHold >= 3.9 && quoteHold >= 3.1, "Leave enough time to read both market replies");
 
 const scenes = [{
   id: "intro", title: "OptiMarket", tag: "HASHKEY CHAIN HACKATHON DEMO",
   shots: [shot("intro", "intro.mp4", 4, "OptiMarket brings retail and institutional orders into one workspace.")],
 }, {
-  id: "copilot", title: "Ask about the market in plain English", tag: mainnet,
+  id: "copilot", title: "Check the market and draft an order", tag: mainnet,
   shots: [
-    chatMotion(chat.overview, "send", -1.5, 2.5, "I ask for a simple update on the WHSK market."),
-    chatStill(chat.overview, "answer", 5.5, "The Copilot explains the current price and recent buying and selling."),
-    chatMotion(chat.quote, "send", -1.5, 2.5, "I ask what I could get for selling 1,000 WHSK."),
-    chatStill(chat.quote, "answer", 4.5,
-      "The estimate is about " + quoteAmount.toLocaleString("en-US", { maximumFractionDigits: 2 }) +
-      " USDT. Network fees are separate."),
+    marketPrompt,
+    chatStill(chat.overview, "answer", marketHold, "1 WHSK is about " + poolPriceDisplay + " USDT. " +
+      buyCount + " buys and " + sellCount + " sells over the last " + activity.facts["Analysis window"] + "."),
+    quotePrompt,
+    chatStill(chat.quote, "answer", quoteHold,
+      "I could receive about " + quoteAmount.toLocaleString("en-US", { maximumFractionDigits: 2 }) +
+      " USDT before network fees."),
+    draftPrompt,
     chatMotion(chat.draft, "chooseStart", draftOffset, draftDuration,
-      "I choose which changes to apply and confirm them.", { tag: retailTag }),
+      "I review the quantity and minimum price, then confirm.", { tag: retailTag }),
     chatStill(chat.draft, "applied", appliedDuration,
-      "The form is ready for me to review. I decide when to place the order.", { tag: retailTag }),
+      "The draft is applied. I can place the order when ready.", { tag: retailTag }),
   ],
 }];
 
