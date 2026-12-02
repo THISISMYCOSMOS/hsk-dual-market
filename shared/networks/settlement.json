@@ -19,7 +19,7 @@
     "router": "0xa6914E66690c6794244B5f66a09eAEbf66254237",
     "quoter": "0x73820d9eE5Bf1BfcD429580320FC7A374E8fa1cC",
     "retailEnabled": false,
-    "retailTokens": null,
+    "retailTokens": {"WHSK": "0xCA8aAceEC5Db1e91B9Ed3a344bA026c4a2B3ebF6", "USDT": null},
     "pool": null,
     "settlement": "deployment.json fixture -> settlement()",
     "tokens": "settlement.asset() / settlement.cashToken()",

@@ -33,6 +33,7 @@ class Terms:
     limit: int
     min_saving: int
     max_cost: int
+    reused_settlement_approval: bool = False
 
     @property
     def boundary(self):
@@ -54,6 +55,11 @@ class Terms:
             dexGross=str(self.benchmark),
             conservativeSaving=str(self.net_saving(gross)),
             costs={k: str(v) for k, v in vars(self.cost).items()},
+            costSummary=dict(
+                transactionMicroUSDT=str(self.cost.upper - self.cost.approval),
+                setupApprovalMicroUSDT=str(self.cost.approval),
+                settlementApprovalReused=self.reused_settlement_approval,
+            ),
         )
 
 

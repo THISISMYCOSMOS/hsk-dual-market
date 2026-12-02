@@ -7,6 +7,7 @@ import getpass
 import json
 import os
 import time
+from tempfile import NamedTemporaryFile
 from pathlib import Path
 from typing import Literal
 from eth_account import Account
@@ -19,10 +20,10 @@ from ..economics.bounds import CostBreakdown
 from ..economics.measured import settlement_gas_units
 from ..optimizer.search import Entry, Search, compare
 from ..orderbook.signatures import recover, typed_data
-from ..quote_engine.market import MarketSnapshot
+from ..quote_engine.market import MarketSnapshot, reuse_settlement_approvals
 from ..quote_engine.window import collect
 from ..schemas.orders import Address, Hash, Model, Order, Signature, WHSK, USDT, register_pair
-from .settlement import abi_order, build, chain_message, preflight, project, reconcile
+from .settlement import abi_order, build, chain_message, preflight, project, reconcile, has_settlement_allowance
 
 ROOT = Path(__file__).resolve().parents[3]
 ORACLE = "0x420000000000000000000000000000000000000F"
@@ -47,9 +48,9 @@ def admit_market(w3, contract, chain_id, operator, code_hash):
     actual = {name: getattr(f, name)().call() for name in expected}
     if any(actual[k].lower() != value.lower() for k, value in expected.items()):
         raise ValueError("MARKET_MISMATCH")
+    code = w3.eth.get_code(contract.address)
     if (not is_address(operator) or f.operator().call().lower() != operator.lower()
-            or not w3.eth.get_code(contract.address)
-            or w3.to_hex(w3.keccak(w3.eth.get_code(contract.address))).lower() != code_hash.lower()):
+            or not code or w3.to_hex(w3.keccak(code)).lower() != code_hash.lower()):
         raise ValueError("DEPLOYMENT_OR_OPERATOR_MISMATCH")
     register_pair(actual["whsk"], actual["usdt"])
     return actual["whsk"], actual["usdt"]
@@ -172,7 +173,7 @@ def prepare(w3, contract, auth):
         != auth.codeHash.lower()
     ):
         raise ValueError("DEPLOYMENT_OR_OPERATOR_MISMATCH")
-    book, signed, approval = [], {}, {}
+    book, signed, approval, previously_filled = [], {}, {}, set()
     for i, p in enumerate(auth.participants):
         order = p.order
         if (
@@ -194,6 +195,8 @@ def prepare(w3, contract, auth):
             raise ValueError("ORDER_EXHAUSTED")
         signed[digest] = (msg["message"], p.settlementSignature)
         approval[digest] = approval_cost(w3, contract, p)
+        if already or p.reusedAllowance:
+            previously_filled.add(digest)
         book.append(Entry(digest, order, int(order.fixedAmount) - already, i))
     quoter = w3.eth.contract(
         address=contract.functions.quoter().call(),
@@ -230,7 +233,7 @@ def prepare(w3, contract, auth):
             converted = {
                 id_: quote(False, cost) if cost else 0 for id_, cost in approval.items()
             }
-            return MarketSnapshot(
+            snapshot = MarketSnapshot(
                 w3.to_hex(head.hash),
                 head.number,
                 "OBSERVED_MAINNET",
@@ -239,6 +242,9 @@ def prepare(w3, contract, auth):
                 paid_direct_cost=quote(False, priced),
                 minimum_operator_profit=int(os.getenv("HSK_MIN_OPERATOR_PROFIT_MICRO_USDT", "0")),
             )
+            reused = {entry.id for entry in book if entry.id in previously_filled
+                      and has_settlement_allowance(w3, contract, entry.order, entry.remaining, head.number)}
+            return reuse_settlement_approvals(snapshot, reused)
 
         primary = book[0]
         market = collect(source, primary, book[1:], now, Search())
@@ -379,17 +385,22 @@ def persist_submission(record, signed, plan, to_hex):
             return to_hex(value)
         raise TypeError("unexpected plan type")
 
-    with record.open("x") as f:
-        json.dump(dict(txHash=to_hex(signed.hash), rawTransaction=to_hex(signed.raw_transaction),
-                       plan=dict(args=plan.arguments, tx=plan.transaction, id=plan.plan_id.hex(),
-                                 quantities=plan.quantities, block=plan.block_hash)), f, default=encode)
-        f.flush()
-        os.fsync(f.fileno())
-    directory = os.open(record.parent, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(directory)
-    finally:
-        os.close(directory)
+    with NamedTemporaryFile(mode="w", dir=record.parent) as pending:
+        json.dump(
+            dict(txHash=to_hex(signed.hash), rawTransaction=to_hex(signed.raw_transaction),
+                 plan=dict(args=plan.arguments, tx=plan.transaction, id=plan.plan_id.hex(),
+                           quantities=plan.quantities, block=plan.block_hash)),
+            pending, default=encode,
+        )
+        pending.flush()
+        os.fsync(pending.fileno())
+        # Publish the complete record once. An existing signed transaction wins a retry.
+        os.link(pending.name, record)
+        directory = os.open(record.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
 
 
 def submission_status(w3, data):

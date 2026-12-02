@@ -8,4 +8,6 @@ def test_mock_partial_fill_reuses_only_that_order_settlement_approval():
     reused = reuse_settlement_approvals(market, {'one'})
     assert reused.costs('one', 'DIRECT', 1).approval == 0
     assert reused.costs('two', 'DIRECT', 1).approval == initial
-    assert reused.costs('one', 'DEX_ONLY', 1) == market.costs('one', 'DEX_ONLY', 1)
+    for route in ('DEX_ONLY', 'VALID_DEX_ROUTE'):
+        assert reused.costs('one', route, 1) == market.costs('one', route, 1)
+    assert reused.reused_settlement == {'one'}

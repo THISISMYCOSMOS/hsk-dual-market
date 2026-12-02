@@ -7,7 +7,7 @@ from web3.exceptions import ContractLogicError, TimeExhausted, TransactionNotFou
 from ..models import tables as db
 from ..orderbook.signatures import recover
 from ..trace import emit, optional_trace
-from .settlement import Prepared, abi_order, build, chain_message, preflight, project, reconcile
+from .settlement import Prepared, abi_order, build, chain_message, preflight, project, reconcile, has_settlement_allowance
 
 
 class ForkExecution:
@@ -26,6 +26,17 @@ class ForkExecution:
         self.budgets = dict(
             gas_limit=gas_limit, fee_cap_wei=fee_cap_wei, l1_upper_wei=l1_upper_wei, budget_wei=budget_wei
         )
+
+    def existing_approvals(self, entries, block):
+        reused = set()
+        for entry in entries:
+            try:
+                approved = has_settlement_allowance(self.w3, self.contract, entry.order, entry.remaining, block)
+            except (OSError, Web3Exception, ValueError):
+                continue
+            if approved:
+                reused.add(entry.id)
+        return reused
 
     def typed(self, order):
         # Full policy and this exact derived transaction authority are both shown to the signer.

@@ -18,6 +18,7 @@ class MarketSnapshot:
     paid_direct_cost: int | None = None  # verified operator expense, micro-USDT
 
     minimum_operator_profit: int = 0
+    reused_settlement: frozenset[str] = frozenset()
 
     def __post_init__(self):
         source = self.quote
@@ -35,14 +36,14 @@ class MarketSnapshot:
 
 
 def reuse_settlement_approvals(snapshot, order_ids):
-    """Only confirmed mock fills establish this simulated approval state."""
+    """Reuse settlement approval for matched routes while retaining DEX-router costs."""
     cost = snapshot.costs
     def adjusted(order_id, route, legs):
         value = cost(order_id, route, legs)
-        if value is not None and order_id in order_ids and route != "DEX_ONLY":
+        if value is not None and order_id in order_ids and route not in {"DEX_ONLY", "VALID_DEX_ROUTE"}:
             return replace(value, approval=0)
         return value
-    return replace(snapshot, costs=adjusted)
+    return replace(snapshot, costs=adjusted, reused_settlement=frozenset(order_ids))
 
 
 def synthetic_snapshot(first_approval=True):

@@ -38,6 +38,7 @@ def terms(entry, size, market, route, legs):
         o.limit(size),
         int(o.minSaving),
         int(o.maxCost) * size // int(o.fixedAmount),
+        entry.id in market.reused_settlement and route not in {"DEX_ONLY", "VALID_DEX_ROUTE"},
     )
 
 

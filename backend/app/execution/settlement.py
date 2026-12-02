@@ -7,6 +7,16 @@ from web3.logs import DISCARD
 from ..orderbook.signatures import DOMAIN_FIELDS, fields, recover
 
 
+def has_settlement_allowance(w3, contract, order, amount, block):
+    addresses = bytes.fromhex(order.maker[2:]).rjust(32, b"\0") + bytes.fromhex(contract.address[2:]).rjust(32, b"\0")
+    data = "0xdd62ed3e" + addresses.hex()
+    result = w3.eth.call({"to": Web3.to_checksum_address(order.tokenIn), "data": data}, block_identifier=block)
+    if len(result) != 32:
+        raise ValueError("INVALID_ALLOWANCE_RESPONSE")
+    required = amount if order.selling else order.limit(amount) + int(order.maxServiceFee or 0)
+    return int.from_bytes(result, "big") >= required
+
+
 def contract_fields(contract):
     fn = contract.get_function_by_name("orderHash")
     return [{k: f[k] for k in ("name", "type")} for f in fn.abi["inputs"][0]["components"]]

@@ -44,13 +44,19 @@ class Worker:
         sizes = tuple(entry.remaining // 2**k for k in range(1, 9)) if entry.order.allowPartial else ()
         search = Search(sizes=sizes)
         source = market if callable(market) else lambda snapshot=market: snapshot
+        snapshot_source = source
         if self.mode == "MOCK":
             reused = set(conn.scalars(select(db.fills.c.order_id).join(
                 db.executions, db.executions.c.id == db.fills.c.execution_id
-            ).where(db.executions.c.status == "MOCK_CONFIRMED")))
-            original = source
-            source = lambda: reuse_settlement_approvals(original(), reused)
-        market = collect(source, entry, others, now, search)
+            ).where(db.executions.c.status == "MOCK_CONFIRMED",
+                    db.fills.c.order_id.in_([entry.id, *(other.id for other in others)]))))
+            snapshot_source = lambda: reuse_settlement_approvals(source(), reused)
+        elif self.fork:
+            def snapshot_source():
+                snapshot = source()
+                reused = self.fork.existing_approvals([entry, *others], snapshot.block_number)
+                return reuse_settlement_approvals(snapshot, reused)
+        market = collect(snapshot_source, entry, others, now, search)
         result = compare(entry, others, market, int(time.time()), search)
         state("OPTIMIZATION")
         qid = conn.execute(
