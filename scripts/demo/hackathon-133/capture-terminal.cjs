@@ -2,7 +2,7 @@
 // real JSON printed by the live run (LIVE_LOG, e.g. scratchpad/live_demo.log), checks it against
 // reports/dual-market/retail-testnet-trade-demo.json, and labels the screen "recorded output of the live run".
 // Also renders the closing card still. Sends no transaction and reads no wallet or key file.
-// Usage: node scripts/demo/hackathon-133/capture-terminal.cjs LIVE_LOG OUT_DIR
+// Usage: node scripts/demo/hackathon-133/capture-terminal.cjs LIVE_LOG OUT_DIR   (CLOSING_ONLY=1 ... - OUT_DIR: closing card only)
 const assert = require("node:assert/strict");
 const { createRequire } = require("node:module");
 const fs = require("node:fs/promises");
@@ -64,23 +64,34 @@ function terminalPage(rows) {
 }
 
 function closingPage() {
-  // v3: centred closing card with both settled transactions (retail match, institutional app order).
+  // v3.1: plain closing card: product name, the two settlement txs and the repo URL. No title styling.
   return `<!doctype html><html lang="en"><meta charset="utf-8"><style>
-  html,body{margin:0;height:100%;background:#101a18;color:#eef5f8;font-family:system-ui,sans-serif}
-  .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-  .mark{color:#8de7d3;font-size:18px;font-weight:700;letter-spacing:.08em}
-  h1{font-size:64px;margin:8px 0 34px;letter-spacing:-1.5px}
-  .tx{margin:0 0 22px}
-  .k{color:#9edbce;font-size:19px;font-weight:600}
-  .v{margin-top:5px;font:16px Consolas,monospace;color:#dfe8ec}
-  .foot{margin-top:18px;color:#7f948f;font-size:14px}
-</style><body><div class="c"><div class="mark">HASHKEY TESTNET 133</div><h1>OptiMarket</h1>
-  <div class="tx"><div class="k">Retail match · block 36521165 · Success</div>
-  <div class="v">0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999</div></div>
-  <div class="tx"><div class="k">Institutional order from the app · block ${INST.settlement.block} · Success</div>
-  <div class="v">${INST.settlement.txHash}</div></div>
-  <div class="foot">Test tokens and test keys · DEX pool seeded by us · settlement sent by our operator script</div>
+  html,body{margin:0;height:100%;background:#0e1214;color:#e4e9eb;font:19px/1.5 system-ui,sans-serif}
+  .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  table{border-collapse:collapse;margin:22px 0}
+  td{padding:5px 12px;text-align:left}
+  td:first-child{color:#8d999d}
+  code{font:16.5px Consolas,monospace}
+  .dim{color:#8d999d}
+</style><body><div class="c">
+  <div>HSK OptimalMarket · HashKey testnet 133</div>
+  <table>
+  <tr><td>Retail match, block 36521165</td><td><code>0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999</code></td></tr>
+  <tr><td>Institutional order, block ${INST.settlement.block}</td><td><code>${INST.settlement.txHash}</code></td></tr>
+  </table>
+  <div class="dim">https://github.com/THISISMYCOSMOS/hsk-dual-market</div>
 </div></body></html>`;
+}
+
+async function closingOnly() {
+  // CLOSING_ONLY=1: renders closing.png alone; the terminal recording is left as it is.
+  await fs.mkdir(out, { recursive: true });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
+  try {
+    const card = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: SCALE });
+    await card.setContent(closingPage());
+    await card.screenshot({ path: path.join(out, "closing.png") });
+  } finally { await browser.close(); }
 }
 
 async function main() {
@@ -134,4 +145,4 @@ async function main() {
   console.log(JSON.stringify(evidence.markers));
 }
 
-main().catch((error) => { console.error(error.stack || error); process.exitCode = 1; });
+(process.env.CLOSING_ONLY === "1" ? closingOnly() : main()).catch((error) => { console.error(error.stack || error); process.exitCode = 1; });

@@ -22,8 +22,9 @@
   "receiptStatus": 1,
   "markers": {
     "explorerStart": 0,
-    "panelStart": 6.5,
-    "end": 12
+    "panelStart": 8,
+    "end": 15,
+    "explorerStillAt": 0.5
   },
   "status": "Success",
   "blockText": "36526290",

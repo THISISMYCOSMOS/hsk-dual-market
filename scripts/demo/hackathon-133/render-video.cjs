@@ -20,15 +20,19 @@ const encode = (value) => String(value).replace(/[&<>"']/g, (c) => ({
 
 function room(scene, shot, film) {
   if (film.fullViewport) {
+    // cornerLabels: false (v3.1) drops the brand / chain badges; the band then holds only the subtitle.
+    const labels = film.cornerLabels === false ? ""
+      : `<div class="labels"><span>${encode(film.brand ?? "")}</span><span>${encode(shot.tag ?? scene.tag ?? "")}</span></div>`;
     return `<!doctype html>
 <html lang="en"><meta charset="utf-8"><style>
   body { margin: 0; background: #111820; color: #eef5f8; font-family: system-ui, sans-serif; }
   footer { position: absolute; inset: ${fullViewport.height}px 0 0; padding: 7px 36px; background: #101a18; }
+  footer.plain { padding: 0 36px; display: flex; align-items: center; justify-content: center; background: #0e1214; }
   .labels { display: flex; justify-content: space-between; color: #9edbce; font-size: 17px; font-weight: 650; }
   .subtitle { margin: 4px 0 0; text-align: center; font-size: 29px; line-height: 1.2; font-weight: 580; }
-</style><body><footer>
-  <div class="labels"><span>${encode(film.brand ?? "")}</span><span>${encode(shot.tag ?? scene.tag ?? "")}</span></div>
-  <p class="subtitle">${encode(shot.caption ?? scene.caption ?? "")}</p>
+  footer.plain .subtitle { margin: 0; font-weight: 520; color: #f2f4f5; }
+</style><body><footer class="${labels ? "" : "plain"}">
+  ${labels}<p class="subtitle">${encode(shot.caption ?? scene.caption ?? "")}</p>
 </footer></body></html>`;
   }
   const frame = shot.path
@@ -90,10 +94,11 @@ async function renderSegment(out, background, shot, manifestDir, layout) {
     if (kind === "image") args.push("-loop", "1", "-framerate", "30");
     args.push("-i", source);
     const { x, y, width: w, height: h } = layout;
-    const trim = shot.start ? `trim=start=${shot.start},` : "";
+    // hold: freeze the single source frame at `start` for the shot's duration (a still cut from the capture).
+    const trim = (shot.start ? `trim=start=${shot.start},` : "") + (shot.hold ? "trim=end_frame=1," : "");
     const crop = shot.crop ? `crop=${shot.crop.join(":")},` : "";
     const input = trim + "setpts=PTS-STARTPTS," + crop;
-    const pad = `scale=${w}:${h}:force_original_aspect_ratio=decrease:force_divisible_by=2:out_color_matrix=bt709:out_range=tv,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:0x111820`;
+    const pad = `scale=${w}:${h}:force_original_aspect_ratio=decrease:force_divisible_by=2:out_color_matrix=bt709:out_range=tv,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:${shot.padColor ?? "0x111820"}`;
     args.push("-filter_complex", `[0:v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[page];[1:v]${input}${pad},setsar=1,fps=30,tpad=stop_mode=clone:stop_duration=${shot.duration}[screen];[page][screen]overlay=${x}:${y}[out]`, "-map", "[out]");
   }
   args.push("-t", String(shot.duration), "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",

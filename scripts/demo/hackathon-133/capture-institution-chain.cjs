@@ -22,7 +22,11 @@ const out = path.resolve(process.argv[2] || "institution");
 const APP_PNG = path.resolve(process.env.APP_PNG || "");
 const RPC = process.env.RPC_URL || "https://testnet.hsk.xyz";
 const VIEW = { width: 640, height: 643 }, SCALE = 1.5;
-const EXPLORER_SECONDS = 6.5, PANEL_SECONDS = 5.5;
+const EXPLORER_SECONDS = 8, PANEL_SECONDS = 7;
+// v3.1: the explorer half is a still cut from explorer.mp4 before the pointer glide (pointer sits below the
+// crop there), so no synthetic pointer is parked on Success. COMPOSE_ONLY=1 rebuilds institution-chain.mp4 from
+// the existing explorer.mp4 / panel.mp4 / evidence without any network call or new recording.
+const STILL_AT = 0.5, EXPLORER_CROP = { w: 960, h: 770, x: 0, y: 0 }, BG = "#16191c";
 
 const evidence = JSON.parse(require("node:fs").readFileSync(path.join(root, "reports/dual-market/institution-book-133.json"), "utf8"));
 const S = evidence.settlement, D = evidence.deployment;
@@ -95,9 +99,9 @@ function framePage(appPng) {
   const orders = { x: 800, y: 240, w: 502, h: 190, s: 1.75 }, filled = { x: 1320, y: 226, w: 320, h: 222, s: 1.9 };
   const gap = 34, total = orders.h * orders.s + gap + filled.h * filled.s, top = 36 + Math.round((964 - total) / 2);
   return `<!doctype html><html><meta charset="utf-8"><style>
-  html,body{margin:0;width:1920px;height:1000px;background:#1b1c1f;overflow:hidden;font-family:system-ui,sans-serif}
-  .lab{position:absolute;top:0;height:36px;line-height:36px;width:960px;text-align:center;color:#9edbce;font-size:19px;font-weight:650;letter-spacing:.03em;background:#0c1412}
-  .l{left:0}.r{left:960px;border-left:2px solid #2b4840;box-sizing:border-box}
+  html,body{margin:0;width:1920px;height:1000px;background:${BG};overflow:hidden;font-family:system-ui,sans-serif}
+  .lab{position:absolute;top:0;height:36px;line-height:40px;width:960px;text-align:center;color:#7b8a86;font-size:14px;font-weight:500}
+  .l{left:0}.r{left:960px}
   .crop{position:absolute;overflow:hidden;background:url(${url}) no-repeat;border-radius:10px}
   ${crop("a", orders.x, orders.y, orders.w, orders.h, orders.s, Math.round((960 - orders.w * orders.s) / 2), top)}
   ${crop("b", filled.x, filled.y, filled.w, filled.h, filled.s, Math.round((960 - filled.w * filled.s) / 2), top + Math.round(orders.h * orders.s) + gap)}
@@ -105,7 +109,39 @@ function framePage(appPng) {
 <div class="crop" id="a"></div><div class="crop" id="b"></div></body></html>`;
 }
 
-(async () => {
+async function compose() {
+  const still = path.join(out, "explorer-still.png");
+  await execFile("ffmpeg", ["-nostdin", "-v", "error", "-y", "-ss", String(STILL_AT), "-i", path.join(out, "explorer.mp4"), "-frames:v", "1", still]);
+  const { w, h, x, y } = EXPLORER_CROP;
+  await execFile("ffmpeg", ["-nostdin", "-v", "error", "-y", "-loop", "1", "-framerate", "30", "-i", path.join(out, "frame-bg.png"),
+    "-loop", "1", "-framerate", "30", "-t", String(EXPLORER_SECONDS), "-i", still, "-i", path.join(out, "panel.mp4"), "-filter_complex",
+    `[1:v]crop=${w}:${h}:${x}:${y},pad=960:964:0:${(964 - h) / 2}:color=0x${BG.slice(1)},setsar=1,fps=30[e];` +
+    `[2:v]trim=duration=${PANEL_SECONDS},setpts=PTS-STARTPTS,setsar=1,fps=30[p];` +
+    `[e][p]concat=n=2:v=1:a=0[r];[0:v][r]overlay=960:36:eof_action=pass,format=yuv420p[o]`, "-map", "[o]",
+    "-t", String(EXPLORER_SECONDS + PANEL_SECONDS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-movflags", "+faststart", path.join(out, "institution-chain.mp4")]);
+}
+
+async function composeOnly() {
+  const evPath = path.join(out, "institution-chain-evidence.json");
+  const ev = JSON.parse(await fs.readFile(evPath, "utf8"));
+  assert.equal(ev.tx, TX); assert.equal(ev.block, BLOCK); assert.equal(ev.status, "Success");
+  assert(APP_PNG && require("node:fs").existsSync(APP_PNG), "APP_PNG required");
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
+  try {
+    const frame = await browser.newPage({ viewport: { width: 1920, height: 1000 } });
+    await frame.setContent(framePage(APP_PNG));
+    await frame.waitForTimeout(500);
+    await frame.screenshot({ path: path.join(out, "frame-bg.png") });
+  } finally { await browser.close(); }
+  await compose();
+  ev.markers = { explorerStart: 0, panelStart: EXPLORER_SECONDS, end: EXPLORER_SECONDS + PANEL_SECONDS, explorerStillAt: STILL_AT };
+  await fs.writeFile(evPath, JSON.stringify(ev, null, 2) + "\n");
+  console.log(JSON.stringify(ev.markers));
+}
+
+if (process.env.COMPOSE_ONLY === "1") {
+  composeOnly().catch((e) => { console.error(e.stack || e); process.exit(1); });
+} else (async () => {
   await fs.mkdir(out, { recursive: true });
   const chain = await readChain();
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
@@ -152,12 +188,8 @@ function framePage(appPng) {
     await frame.waitForTimeout(500);
     await frame.screenshot({ path: path.join(out, "frame-bg.png") });
   } finally { await browser.close(); }
-  await execFile("ffmpeg", ["-nostdin", "-v", "error", "-y", "-loop", "1", "-framerate", "30", "-i", path.join(out, "frame-bg.png"),
-    "-i", path.join(out, "explorer.mp4"), "-i", path.join(out, "panel.mp4"), "-filter_complex",
-    `[1:v]trim=duration=${EXPLORER_SECONDS},setpts=PTS-STARTPTS,fps=30[e];[2:v]trim=duration=${PANEL_SECONDS},setpts=PTS-STARTPTS,fps=30[p];` +
-    `[e][p]concat=n=2:v=1:a=0[r];[0:v][r]overlay=960:36:eof_action=pass,format=yuv420p[o]`, "-map", "[o]",
-    "-t", String(EXPLORER_SECONDS + PANEL_SECONDS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-movflags", "+faststart", path.join(out, "institution-chain.mp4")]);
-  ev.markers = { explorerStart: 0, panelStart: EXPLORER_SECONDS, end: EXPLORER_SECONDS + PANEL_SECONDS };
+  await compose();
+  ev.markers = { explorerStart: 0, panelStart: EXPLORER_SECONDS, end: EXPLORER_SECONDS + PANEL_SECONDS, explorerStillAt: STILL_AT };
   await fs.writeFile(path.join(out, "institution-chain-evidence.json"), JSON.stringify(ev, null, 2) + "\n");
   console.log(JSON.stringify({ balances: chain.rows, status: ev.status, block: ev.blockText }));
 })().catch((e) => { console.error(e.stack || e); process.exit(1); });

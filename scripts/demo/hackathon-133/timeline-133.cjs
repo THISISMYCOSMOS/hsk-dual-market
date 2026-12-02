@@ -81,84 +81,108 @@ const LOCAL = local.engineStatus.mode === "FORK" ? "Local fork 31337" : "Local m
 const TESTNET = "Testnet 133";
 const APP = "Local app · institutional book";
 const r = (n) => Math.round(n * 1000) / 1000;
-const shot = (path, start, duration, caption, tag, note, crop) => {
+// opts: crop [w,h,x,y] in source pixels; hold: freeze the source frame at `start` (a still cut from the capture).
+const shot = (path, start, duration, caption, tag, note, opts = {}) => {
   assert(existsSync(join(capture, path)), "Missing " + path);
-  return { path, ...(start != null ? { start: r(Math.max(0, start)) } : {}), duration: r(duration), ...(crop ? { crop } : {}), caption, tag, note };
+  return { path, ...(start != null ? { start: r(Math.max(0, start)) } : {}), duration: r(duration),
+    ...(opts.crop ? { crop: opts.crop } : {}), ...(opts.hold ? { hold: true } : {}), ...(opts.padColor ? { padColor: opts.padColor } : {}), caption, tag, note };
 };
+const span = (path, from, to, caption, tag, note, opts) => shot(path, from, to - from, caption, tag, note, opts);
 // Crops (source pixels, w:h:x:y, all 1.92:1 so they fill the 1920x1000 picture without bars).
-const CARD = [1536, 800, 360, 4];      // retail receipt card only: drops the empty sidebar and the next card
-const EXPLORER = [1760, 916, 150, 44]; // explorer main column: drops the left icon rail and gas bar
-const BOOK = [1488, 775, 216, 0];       // app box of the 1920x1080 institutional recording
+const CARD = [1536, 800, 360, 4];          // retail receipt card only: drops the empty sidebar and the next card
+const EXPLORER = [1760, 916, 150, 44];     // explorer main column: drops the left icon rail and gas bar
+const EXPLORER_TOP = [1760, 704, 150, 44];  // same columns as EXPLORER, cut above the recorded pointer (y ~760); padded with the page's white
+const BOOK = [1488, 775, 216, 0];          // app box of the 1920x1080 institutional recording
 
+// v3.1 subtitles (product name: HSK OptimalMarket; the recorded UI header still reads "HSK Dual-Market").
 const cap = {
-  intro: "OptiMarket matches opposite orders when that beats the DEX quote.",
-  pool1: "First I ask the order assistant how the WHSK pool is doing.",
-  pool2: `It reads mainnet 177 at block ${poolBlock}, read-only.`,
+  problem: "Two opposite DEX swaps each pay the spread and price impact.",
+  intro: "HSK OptimalMarket matches them when both beat the DEX quote.",
+  pool1: "First I ask the AI Copilot about the WHSK pool.",
+  pool2: `It only reads the live mainnet pool, here at block ${poolBlock}.`,
   draft1: "Then I ask it for a draft: sell 1,000 WHSK, minimum 0.08.",
-  draft2: "Confirming only fills in the form. No order is placed.",
-  noRoute: "At 10 WHSK, no match beats the DEX, so nothing settles.",
-  scope: "Testnet only: test tokens and keys; our operator script sends settlement.",
+  draft2: "Confirming only fills the form. The Copilot cannot sign or send.",
+  noRoute: "At 10 WHSK no match beats the DEX: quote only, nothing settles.",
+  scope: "Now a real testnet trade, sent by our script with test keys.",
   term: `This 0.012 WHSK match settled: status 1, block ${terminal.block}.`,
-  card1: "The app shows the same transaction.",
+  quote: "The contract re-reads both DEX quotes; if one moved, it reverts.",
   seller: "After fees, the seller got 2.4% more than the DEX quote.",
   buyer: "And the buyer paid 2.2% less.",
-  explorer1: "The HashKey testnet explorer shows Success, in the same block.",
+  explorer1: "The public explorer agrees: Success, same block.",
   explorer2: "Token transfers: WHSK and tUSDT change hands in one transaction.",
-  inst1: "On the institutional side, a bid rests: 10,000 USD at 7.80 HKD.",
-  inst2: "A second institution sells 10,000 USD with a 7.79 limit.",
+  inst1: "One institution is already bidding: 10,000 USD at 7.80 HKD.",
+  inst2: "A second institution sends a private sell: 10,000 USD, 7.79 limit.",
   inst3: "It fills at the bid's 7.80. The app shows Matched.",
-  chain1: `Settled on chain 133: Success, block ${S.block}.`,
+  chain1: `Settled on chain 133 under its signed mandate: Success, block ${S.block}.`,
   chain2: "The institution's wallet: 10,000 test USD out, 78,000 test HKD in.",
-  close1: "On HashKey testnet 133, two trades settled on chain:",
-  close2: "a retail match, and an institutional order from the app.",
+  close1: "Two trades settled on HashKey testnet 133: retail and institutional.",
+  close2: "Both are public. Check them on the explorer, read-only.",
 };
-for (const [key, line] of Object.entries(cap)) assert(line.split(/\s+/).length <= 13, `${key} is too long`);
+for (const [key, line] of Object.entries(cap)) {
+  assert(line.split(/\s+/).length <= 12, `${key} is too long`);
+  assert(!/OptiMarket/.test(line), `${key} uses the old product name`);
+}
+assert(/EIP-712 mandate/.test(S.authorizedBy), "signed mandate claim needs the evidence file");
 
-const poolPrompt = L.poolPromptStart - 0.6;
-const poolPromptLen = L.poolSent + 0.4 - poolPrompt;
-const WAIT = LOCAL + " · model wait cut";
-const bookStart = K.book - 1.1, sellAt = K.sell - 0.1, matchedAt = K.matched - 0.2;
+// Cut points are actions or results; synthetic pointer glides between targets are cut out (see notes).
+const LM = "local/local.mp4", BK = "institution/institution-book.mp4", CH = "institution/institution-chain.mp4";
+const glidePool = 3.4, poolAt = 3.8;               // pointer glides to the input 3.4-3.8 s, typing starts 4.03
+const sourcesGlide = [23.4, 25.45];                // scroll + glide to the Sources toggle, cut
+const draftAt = 30.55;                             // pointer reaches the input, typing starts 30.7
+const draftWait = [L.draftSent + 0.23, L.draftResponse - 0.14]; // 2.1 s of the 2.46 s reply wait, cut
+const conditionsClick = [L.conditionsClick - 0.3, L.conditionsClick + 0.2], atConfirm = L.confirmClick - 0.25; // panel opens under the parked pointer 41.7-45.0 s; cut
+const qtyAt = 49.85;                               // pointer on the quantity field, edit at 50.0
+const bookTab = K.book - 1.67, sellGlide = [K.book + 1.98, K.sell], matchedAt = K.matched - 0.06; // tab switched; book open until ~5.5 s; glide to Sell cut
+const bookHold = K.book + 1.78, placeHold = K.matched - 0.6; // pointer resting on a control it clicks next
 const scenes = [
-  { id: "home", title: "Retail home", shots: [
-    shot("local/home.png", null, 4, cap.intro, LOCAL, "still of the retail home (Market tab)")] },
-  { id: "pool", title: "Order assistant: pool question", shots: [
-    shot("local/local.mp4", poolPrompt, poolPromptLen, cap.pool1, LOCAL, "typed question + Send"),
-    shot("local/local.mp4", L.poolResponse - 0.6, 5 - poolPromptLen, cap.pool1, WAIT,
-      `answer arrives; ${r((L.poolResponse - 0.6) - (L.poolSent + 0.4))} s of the ${r(L.poolResponse - L.poolSent)} s model/tool wait cut before it`),
-    shot("local/local.mp4", L.poolSources - 3.8, 7, cap.pool2, WAIT, "answer, then Sources opened (chain 177, block)")] },
-  { id: "draft", title: "Order assistant: draft and confirm", shots: [
-    shot("local/local.mp4", L.draftPromptStart - 0.6, 9, cap.draft1, LOCAL, "typed request, draft card (no cut, reply took " + r(L.draftResponse - L.draftSent) + " s)"),
-    shot("local/local.mp4", L.draftPromptStart + 8.4, L.formShown + 1 - (L.draftPromptStart + 8.4), cap.draft2, LOCAL, "Final order form conditions opened, Confirm, form shows 0.08")] },
+  { id: "opening", title: "Problem and idea", shots: [
+    shot("local/home.png", null, 3.3, cap.problem, LOCAL, "retail home, still"),
+    span(LM, 0, glidePool, cap.intro, LOCAL, "retail home (recording start, before the pointer moves)")] },
+  { id: "pool", title: "AI Copilot: pool question", shots: [
+    span(LM, poolAt, L.poolSent + 0.4, cap.pool1, LOCAL, "question typed into the Copilot, Send"),
+    span(LM, L.poolResponse - 0.6, L.poolAnswer + 0.05, cap.pool1, LOCAL,
+      `answer arrives; ${r(L.poolResponse - 0.6 - (L.poolSent + 0.4))} s of the ${r(L.poolResponse - L.poolSent)} s model/tool wait cut`),
+    span(LM, L.poolAnswer + 0.05, sourcesGlide[0], cap.pool2, LOCAL, "answer"),
+    span(LM, sourcesGlide[1], L.poolSources + 2.4, cap.pool2, LOCAL, "Sources clicked: chain 177, block (scroll and pointer glide cut)")] },
+  { id: "draft", title: "AI Copilot: draft and confirm", shots: [
+    span(LM, draftAt, L.draftSend + 0.25, cap.draft1, LOCAL, "draft request typed, Send"),
+    span(LM, draftWait[1], 40.6, cap.draft1, LOCAL, `draft card arrives (${r(draftWait[1] - draftWait[0])} s of the ${r(L.draftResponse - L.draftSent)} s reply wait cut)`),
+    span(LM, conditionsClick[0], conditionsClick[1], cap.draft2, LOCAL, "Final order form conditions clicked"),
+    shot(LM, atConfirm, 2.2, cap.draft2, LOCAL, "held frame: conditions open, pointer on Confirm selected changes (3.3 s with the pointer over the rows cut)", { hold: true }),
+    span(LM, atConfirm, L.formShown + 0.65, cap.draft2, LOCAL, "Confirm clicked; the form's minimum price shows 0.08")] },
   { id: "no-route", title: "Small order: no better route", shots: [
-    shot("local/local.mp4", L.qtyEdit - 0.7, 7.5, cap.noRoute, LOCAL, "quantity 10, Get quote -> 0 USDT savings, Original route estimate 100% DEX")] },
+    span(LM, qtyAt, L.noRouteResult + 3.9, cap.noRoute, LOCAL, "quantity 10, Get quote -> 0 USDT savings, 100% DEX, quote only")] },
   { id: "terminal", title: "Operator script on testnet 133", shots: [
-    shot("terminal/terminal.mp4", 0, T.highlight - 0.5, cap.scope, TESTNET, "command and its recorded output, shown whole from the first frame (no typing)"),
-    shot("terminal/terminal.mp4", T.highlight - 0.5, 5.7, cap.term, TESTNET, "settlementTx / receiptStatus / block / route highlighted")] },
+    shot("terminal/terminal.mp4", 2.0, 4.4, cap.scope, TESTNET, "command and its recorded output (static page; held frame)", { hold: true }),
+    span("terminal/terminal.mp4", T.highlight - 0.55, T.highlight + 5.1, cap.term, TESTNET, "settlementTx / receiptStatus / block / route highlighted")] },
   { id: "receipt", title: "Retail receipt in the 133 app", shots: [
-    shot("testnet/card.mp4", 0.3, 4.3, cap.card1, TESTNET, "receipt card (cropped, centred), pointer on the tx link", CARD),
-    shot("testnet/card.mp4", C.seller - 0.5, 4.7, cap.seller, TESTNET, "pointer on the seller row", CARD),
-    shot("testnet/card.mp4", C.buyer - 0.5, 4.2, cap.buyer, TESTNET, "pointer on the buyer row", CARD)] },
+    span("testnet/card.mp4", C.txHover + 0.1, C.seller - 0.75, cap.quote, TESTNET, "receipt card, pointer resting on the tx link it later clicks", { crop: CARD }),
+    shot("testnet/card.mp4", C.seller - 0.8, 4.2, cap.seller, TESTNET, "same frame held (the recorded pointer then glides to the figures; left out)", { crop: CARD, hold: true }),
+    shot("testnet/card.mp4", C.seller - 0.8, 3.0, cap.buyer, TESTNET, "same frame held", { crop: CARD, hold: true })] },
   { id: "explorer", title: "HashKey testnet explorer", shots: [
-    shot("testnet/card.mp4", C.linkGlide - 0.3, 1.7, cap.explorer1, TESTNET, "click on the card's tx link", CARD),
-    shot("testnet/explorer-v2.mp4", 0.2, E.zoomStart - 0.25, cap.explorer1, TESTNET, "explorer tx page: Status Success, Block (page-load wait cut; recorded zoom left out)", EXPLORER),
-    shot("testnet/explorer-v2.mp4", E.zoomEnd + 0.4, 5.5, cap.explorer2, TESTNET, "Token transfers tab opened: WHSK and tUSDT rows", EXPLORER)] },
+    shot("testnet/explorer-v2.mp4", 1.0, 3.2, cap.explorer1, TESTNET, "explorer tx page, static crop on hash / Status Success / Block (no zoom; pointer outside the crop)", { crop: EXPLORER_TOP, hold: true, padColor: "0xffffff" }),
+    span("testnet/explorer-v2.mp4", E.tabClick - 0.03, E.tabClick + 4.6, cap.explorer2, TESTNET, "Token transfers tab clicked; WHSK and tUSDT rows load", { crop: EXPLORER })] },
   { id: "institution-app", title: "Institutional order in the app", shots: [
-    shot("institution/institution-book.mp4", bookStart, sellAt - bookStart, cap.inst1, APP, "order book shows the resting bid (Buy 10,000 USD @ 7.80)", BOOK),
-    shot("institution/institution-book.mp4", sellAt, matchedAt - sellAt, cap.inst2, APP, "Sell selected, 10,000 and 7.79 typed, Place order", BOOK),
-    shot("institution/institution-book.mp4", matchedAt, 3.8, cap.inst3, APP, "Your orders: Sell 10000 USD Matched; order assistant: FILLED", BOOK)] },
+    span(BK, bookTab, bookHold, cap.inst1, APP, "Institutional tab, USD / HKD, order book: Best bid 7.8 / 10000", { crop: BOOK }),
+    shot(BK, bookHold, 0.9, cap.inst1, APP, "held frame: order book open, pointer on the Order book toggle", { crop: BOOK, hold: true }),
+    span(BK, sellGlide[1], placeHold, cap.inst2, APP, "Sell clicked, 10,000 and 7.79 typed (glide to Sell cut)", { crop: BOOK }),
+    shot(BK, placeHold, 0.6, cap.inst2, APP, "held frame: pointer on Place order", { crop: BOOK, hold: true }),
+    span(BK, placeHold, matchedAt, cap.inst2, APP, "Place order clicked", { crop: BOOK }),
+    span(BK, matchedAt, matchedAt + 5.0, cap.inst3, APP, "Your orders: Sell 10000 USD Matched; order assistant: FILLED", { crop: BOOK })] },
   { id: "institution-chain", title: "Settled on chain 133", shots: [
-    shot("institution/institution-chain.mp4", chain.markers.explorerStart, chain.markers.panelStart - chain.markers.explorerStart, cap.chain1, TESTNET,
-      "left: app at Matched / FILLED; right: explorer tx page, Success, block " + S.block),
-    shot("institution/institution-chain.mp4", chain.markers.panelStart, chain.markers.end - chain.markers.panelStart, cap.chain2, TESTNET,
+    span(CH, chain.markers.explorerStart, chain.markers.panelStart, cap.chain1, TESTNET,
+      "left: app at Matched / FILLED; right: explorer tx page (still from before the pointer glide), Success, block " + S.block),
+    span(CH, chain.markers.panelStart, chain.markers.end, cap.chain2, TESTNET,
       "right: balanceOf the institution wallet at blocks " + (S.block - 1) + " and " + S.block + " (-10,000 test USD, +78,000 test HKD)")] },
   { id: "closing", title: "Closing", shots: [
-    shot("terminal/closing.png", null, 3.6, cap.close1, TESTNET, "closing card (still): both settlement txs"),
-    shot("terminal/closing.png", null, 4.4, cap.close2, TESTNET, "closing card (still)")] },
+    shot("terminal/closing.png", null, 3.8, cap.close1, TESTNET, "plain closing card: both settlement txs and the repo URL"),
+    shot("terminal/closing.png", null, 4.2, cap.close2, TESTNET, "closing card")] },
 ];
+for (const scene of scenes) for (const s of scene.shots) assert(s.duration > 0.3, `${scene.id}: shot too short`);
 
 const total = r(scenes.reduce((sum, scene) => sum + scene.shots.reduce((s, x) => s + x.duration, 0), 0));
-assert(total > 95 && total <= 120, "running time " + total);
-const manifest = { brand: "OptiMarket", fullViewport: true, expectedSeconds: total, filename: "OptiMarket-Demo-133.mp4",
+assert(total > 85 && total <= 120, "running time " + total);
+const manifest = { brand: "HSK OptimalMarket", fullViewport: true, cornerLabels: false, expectedSeconds: total, filename: "OptiMarket-Demo-133.mp4",
   scenes: scenes.map(({ id, title, shots }) => ({ id, title, tag: shots[0].tag,
     shots: shots.map(({ note, ...rest }) => rest) })) };
 writeFileSync(join(capture, "timeline.json"), JSON.stringify(manifest, null, 2) + "\n");
@@ -168,16 +192,18 @@ const clock = (s) => { const t = Math.round(s * 10) / 10; const m = Math.floor(t
 let now = 0;
 const rows = [];
 for (const scene of scenes) for (const s of scene.shots) {
-  rows.push(`| ${clock(now)}-${clock(now + s.duration)} | ${scene.title} | ${s.tag} | \`${s.path}\`${s.start != null ? ` @ ${s.start.toFixed(2)} s` : ""}${s.crop ? ` crop ${s.crop.join(":")}` : ""} | ${s.note} | ${s.caption} |`);
+  rows.push(`| ${clock(now)}-${clock(now + s.duration)} | ${scene.title} | ${s.tag} | \`${s.path}\`${s.start != null ? ` @ ${s.start.toFixed(2)} s` : ""}${s.crop ? ` crop ${s.crop.join(":")}` : ""}${s.hold ? " (held frame)" : ""} | ${s.note} | ${s.caption} |`);
   now += s.duration;
 }
 mkdirSync(output, { recursive: true });
-writeFileSync(join(output, "Timeline.md"), `# OptiMarket demo 133 — timeline
+writeFileSync(join(output, "Timeline.md"), `# HSK OptimalMarket demo 133 — timeline
 
-**v3 (2026-12-03):** institutional scenes rebuilt (order placed and matched in the app, then its settlement on chain 133
-with the institution wallet's balance change); terminal scene shortened with no typing animation; receipt, explorer and
-app shots cropped so their content is centred; subtitles rewritten as short spoken lines with one scope line. v2 is kept as
-\`OptiMarket-Demo-133-v2.mp4\`, v1 as \`OptiMarket-Demo-133-v1.mp4\`.
+**v3.1 (2026-12-03):** same captures as v3, no new recording. Subtitles revised (problem first, Copilot limits, quote
+re-check, signed mandate, verifiable close; product name HSK OptimalMarket); no corner badges in the subtitle band; synthetic
+pointer glides cut out and no pointer parked on figures (held frames instead); explorer shown as a plain static crop;
+plain closing card; cuts placed on clicks and results; the Copilot section is shorter and the institutional scenes longer.
+The "Environment" column below is documentation only; it is not drawn on screen. Earlier renders are kept as
+\`OptiMarket-Demo-133-v3.mp4\`, \`-v2.mp4\` and \`-v1.mp4\`.
 
 Rendered from \`capture/timeline.json\` by \`scripts/demo/hackathon-133/render-video.cjs\`. ${total.toFixed(1)} s, 1920x1080, 30 fps, no audio.
 Source offsets are seconds into each raw capture; crops are w:h:x:y in source pixels, scaled to fill the 1920x1000 picture.
@@ -187,7 +213,7 @@ seller got ${A} vs DEX ${B} (+2.4 %), buyer paid ${Cc} vs DEX ${D} (-2.2 %), aft
 Institutional tx = ${S.txHash}, block ${S.block}; institution wallet ${W}: -10,000 test USD, +78,000 test HKD
 (balanceOf at blocks ${S.block - 1} and ${S.block}, equal to \`reports/dual-market/institution-book-133.json\` walletDeltas).
 
-| Time | Scene | Label | Source @ offset | What is on screen / edit | Subtitle |
+| Time | Scene | Environment | Source @ offset | What is on screen / edit | Subtitle |
 |---|---|---|---|---|---|
 ${rows.join("\n")}
 `);

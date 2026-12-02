@@ -1,67 +1,104 @@
 {
-  "brand": "OptiMarket",
+  "brand": "HSK OptimalMarket",
   "fullViewport": true,
-  "expectedSeconds": 103.951,
+  "cornerLabels": false,
+  "expectedSeconds": 100.139,
   "filename": "OptiMarket-Demo-133.mp4",
   "scenes": [
     {
-      "id": "home",
-      "title": "Retail home",
+      "id": "opening",
+      "title": "Problem and idea",
       "tag": "Local mock engine",
       "shots": [
         {
           "path": "local/home.png",
-          "duration": 4,
-          "caption": "OptiMarket matches opposite orders when that beats the DEX quote.",
+          "duration": 3.3,
+          "caption": "Two opposite DEX swaps each pay the spread and price impact.",
+          "tag": "Local mock engine"
+        },
+        {
+          "path": "local/local.mp4",
+          "start": 0,
+          "duration": 3.4,
+          "caption": "HSK OptimalMarket matches them when both beat the DEX quote.",
           "tag": "Local mock engine"
         }
       ]
     },
     {
       "id": "pool",
-      "title": "Order assistant: pool question",
+      "title": "AI Copilot: pool question",
       "tag": "Local mock engine",
       "shots": [
         {
           "path": "local/local.mp4",
-          "start": 3.43,
-          "duration": 4.078,
-          "caption": "First I ask the order assistant how the WHSK pool is doing.",
+          "start": 3.8,
+          "duration": 3.708,
+          "caption": "First I ask the AI Copilot about the WHSK pool.",
           "tag": "Local mock engine"
         },
         {
           "path": "local/local.mp4",
           "start": 21.277,
-          "duration": 0.922,
-          "caption": "First I ask the order assistant how the WHSK pool is doing.",
-          "tag": "Local mock engine · model wait cut"
+          "duration": 0.977,
+          "caption": "First I ask the AI Copilot about the WHSK pool.",
+          "tag": "Local mock engine"
         },
         {
           "path": "local/local.mp4",
-          "start": 22.146,
-          "duration": 7,
-          "caption": "It reads mainnet 177 at block 30941311, read-only.",
-          "tag": "Local mock engine · model wait cut"
+          "start": 22.254,
+          "duration": 1.146,
+          "caption": "It only reads the live mainnet pool, here at block 30941311.",
+          "tag": "Local mock engine"
+        },
+        {
+          "path": "local/local.mp4",
+          "start": 25.45,
+          "duration": 2.896,
+          "caption": "It only reads the live mainnet pool, here at block 30941311.",
+          "tag": "Local mock engine"
         }
       ]
     },
     {
       "id": "draft",
-      "title": "Order assistant: draft and confirm",
+      "title": "AI Copilot: draft and confirm",
       "tag": "Local mock engine",
       "shots": [
         {
           "path": "local/local.mp4",
-          "start": 30.1,
-          "duration": 9,
+          "start": 30.55,
+          "duration": 5.41,
           "caption": "Then I ask it for a draft: sell 1,000 WHSK, minimum 0.08.",
           "tag": "Local mock engine"
         },
         {
           "path": "local/local.mp4",
-          "start": 39.1,
-          "duration": 8.242,
-          "caption": "Confirming only fills in the form. No order is placed.",
+          "start": 38.05,
+          "duration": 2.55,
+          "caption": "Then I ask it for a draft: sell 1,000 WHSK, minimum 0.08.",
+          "tag": "Local mock engine"
+        },
+        {
+          "path": "local/local.mp4",
+          "start": 41.146,
+          "duration": 0.5,
+          "caption": "Confirming only fills the form. The Copilot cannot sign or send.",
+          "tag": "Local mock engine"
+        },
+        {
+          "path": "local/local.mp4",
+          "start": 45.219,
+          "duration": 2.2,
+          "hold": true,
+          "caption": "Confirming only fills the form. The Copilot cannot sign or send.",
+          "tag": "Local mock engine"
+        },
+        {
+          "path": "local/local.mp4",
+          "start": 45.219,
+          "duration": 1.773,
+          "caption": "Confirming only fills the form. The Copilot cannot sign or send.",
           "tag": "Local mock engine"
         }
       ]
@@ -73,9 +110,9 @@
       "shots": [
         {
           "path": "local/local.mp4",
-          "start": 49.309,
-          "duration": 7.5,
-          "caption": "At 10 WHSK, no match beats the DEX, so nothing settles.",
+          "start": 49.85,
+          "duration": 5.76,
+          "caption": "At 10 WHSK no match beats the DEX: quote only, nothing settles.",
           "tag": "Local mock engine"
         }
       ]
@@ -87,15 +124,16 @@
       "shots": [
         {
           "path": "terminal/terminal.mp4",
-          "start": 0,
-          "duration": 3.909,
-          "caption": "Testnet only: test tokens and keys; our operator script sends settlement.",
+          "start": 2,
+          "duration": 4.4,
+          "hold": true,
+          "caption": "Now a real testnet trade, sent by our script with test keys.",
           "tag": "Testnet 133"
         },
         {
           "path": "terminal/terminal.mp4",
-          "start": 3.909,
-          "duration": 5.7,
+          "start": 3.859,
+          "duration": 5.65,
           "caption": "This 0.012 WHSK match settled: status 1, block 36521165.",
           "tag": "Testnet 133"
         }
@@ -108,33 +146,20 @@
       "shots": [
         {
           "path": "testnet/card.mp4",
-          "start": 0.3,
-          "duration": 4.3,
+          "start": 1.425,
+          "duration": 4.64,
           "crop": [
             1536,
             800,
             360,
             4
           ],
-          "caption": "The app shows the same transaction.",
+          "caption": "The contract re-reads both DEX quotes; if one moved, it reverts.",
           "tag": "Testnet 133"
         },
         {
           "path": "testnet/card.mp4",
-          "start": 6.315,
-          "duration": 4.7,
-          "crop": [
-            1536,
-            800,
-            360,
-            4
-          ],
-          "caption": "After fees, the seller got 2.4% more than the DEX quote.",
-          "tag": "Testnet 133"
-        },
-        {
-          "path": "testnet/card.mp4",
-          "start": 13.177,
+          "start": 6.015,
           "duration": 4.2,
           "crop": [
             1536,
@@ -142,6 +167,21 @@
             360,
             4
           ],
+          "hold": true,
+          "caption": "After fees, the seller got 2.4% more than the DEX quote.",
+          "tag": "Testnet 133"
+        },
+        {
+          "path": "testnet/card.mp4",
+          "start": 6.015,
+          "duration": 3,
+          "crop": [
+            1536,
+            800,
+            360,
+            4
+          ],
+          "hold": true,
           "caption": "And the buyer paid 2.2% less.",
           "tag": "Testnet 133"
         }
@@ -153,35 +193,24 @@
       "tag": "Testnet 133",
       "shots": [
         {
-          "path": "testnet/card.mp4",
-          "start": 28.382,
-          "duration": 1.7,
-          "crop": [
-            1536,
-            800,
-            360,
-            4
-          ],
-          "caption": "The HashKey testnet explorer shows Success, in the same block.",
-          "tag": "Testnet 133"
-        },
-        {
           "path": "testnet/explorer-v2.mp4",
-          "start": 0.2,
-          "duration": 1.912,
+          "start": 1,
+          "duration": 3.2,
           "crop": [
             1760,
-            916,
+            704,
             150,
             44
           ],
-          "caption": "The HashKey testnet explorer shows Success, in the same block.",
+          "hold": true,
+          "padColor": "0xffffff",
+          "caption": "The public explorer agrees: Success, same block.",
           "tag": "Testnet 133"
         },
         {
           "path": "testnet/explorer-v2.mp4",
-          "start": 6.101,
-          "duration": 5.5,
+          "start": 6.372,
+          "duration": 4.63,
           "crop": [
             1760,
             916,
@@ -200,34 +229,75 @@
       "shots": [
         {
           "path": "institution/institution-book.mp4",
-          "start": 2.419,
-          "duration": 3.679,
+          "start": 1.849,
+          "duration": 3.45,
           "crop": [
             1488,
             775,
             216,
             0
           ],
-          "caption": "On the institutional side, a bid rests: 10,000 USD at 7.80 HKD.",
+          "caption": "One institution is already bidding: 10,000 USD at 7.80 HKD.",
           "tag": "Local app · institutional book"
         },
         {
           "path": "institution/institution-book.mp4",
-          "start": 6.098,
-          "duration": 3.809,
+          "start": 5.299,
+          "duration": 0.9,
           "crop": [
             1488,
             775,
             216,
             0
           ],
-          "caption": "A second institution sells 10,000 USD with a 7.79 limit.",
+          "hold": true,
+          "caption": "One institution is already bidding: 10,000 USD at 7.80 HKD.",
           "tag": "Local app · institutional book"
         },
         {
           "path": "institution/institution-book.mp4",
-          "start": 9.907,
-          "duration": 3.8,
+          "start": 6.198,
+          "duration": 3.309,
+          "crop": [
+            1488,
+            775,
+            216,
+            0
+          ],
+          "caption": "A second institution sends a private sell: 10,000 USD, 7.79 limit.",
+          "tag": "Local app · institutional book"
+        },
+        {
+          "path": "institution/institution-book.mp4",
+          "start": 9.507,
+          "duration": 0.6,
+          "crop": [
+            1488,
+            775,
+            216,
+            0
+          ],
+          "hold": true,
+          "caption": "A second institution sends a private sell: 10,000 USD, 7.79 limit.",
+          "tag": "Local app · institutional book"
+        },
+        {
+          "path": "institution/institution-book.mp4",
+          "start": 9.507,
+          "duration": 0.54,
+          "crop": [
+            1488,
+            775,
+            216,
+            0
+          ],
+          "caption": "A second institution sends a private sell: 10,000 USD, 7.79 limit.",
+          "tag": "Local app · institutional book"
+        },
+        {
+          "path": "institution/institution-book.mp4",
+          "start": 10.047,
+          "duration": 5,
           "crop": [
             1488,
             775,
@@ -247,14 +317,14 @@
         {
           "path": "institution/institution-chain.mp4",
           "start": 0,
-          "duration": 6.5,
-          "caption": "Settled on chain 133: Success, block 36526290.",
+          "duration": 8,
+          "caption": "Settled on chain 133 under its signed mandate: Success, block 36526290.",
           "tag": "Testnet 133"
         },
         {
           "path": "institution/institution-chain.mp4",
-          "start": 6.5,
-          "duration": 5.5,
+          "start": 8,
+          "duration": 7,
           "caption": "The institution's wallet: 10,000 test USD out, 78,000 test HKD in.",
           "tag": "Testnet 133"
         }
@@ -267,14 +337,14 @@
       "shots": [
         {
           "path": "terminal/closing.png",
-          "duration": 3.6,
-          "caption": "On HashKey testnet 133, two trades settled on chain:",
+          "duration": 3.8,
+          "caption": "Two trades settled on HashKey testnet 133: retail and institutional.",
           "tag": "Testnet 133"
         },
         {
           "path": "terminal/closing.png",
-          "duration": 4.4,
-          "caption": "a retail match, and an institutional order from the app.",
+          "duration": 4.2,
+          "caption": "Both are public. Check them on the explorer, read-only.",
           "tag": "Testnet 133"
         }
       ]
