@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr
 from ..schemas.orders import Address, Hash
 from .orchestrator import Chat, configured
 from .order_compare import compare
+from .guardrails import refusal
 from .monitor import TERMINAL, next_actions, order_details, suggestion
 from .wallet_status import units
 
@@ -460,7 +461,9 @@ def respond(request, chat=None, *, lookup=None, wallet=None, funding=None, monit
     continuation = None
     calls = tokens = 0
     facts = {}
-    if pool is not None and (
+    if refused := refusal(text, request.walletAddress):
+        unsupported = refused
+    elif pool is not None and (
         POOL_TOPIC.search(text) or topic == "pool"
         or previous and previous.topic == "pool" and POOL_FOLLOW_UP.fullmatch(text)
     ):

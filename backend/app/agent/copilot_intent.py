@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 import re
 
+from .guardrails import refusal
 
 POOL = r"풀|유동성|WHSK\s*/\s*USDT|\bpool\b|\bliquidity\b|\bhsk\s*swap\b|\bhash\s*key\s*chain\b"
 SIDE = {"SELL": r"매도|판매|팔(?:면|고|아|기|도록)|\bsell(?:ing)?\b",
@@ -71,10 +72,13 @@ class Turn:
     tools: dict = field(default_factory=dict)
     terms: dict | None = None
     question: str | None = None
+    refused: str | None = None
 
 
 def plan(data, previous=None):
     text, form = data.text.strip(), data.current
+    if reason := refusal(text, data.walletAddress):
+        return Turn(refused=reason)
     refresh = data.forceRefresh or matches(UPDATES, text)
     prior = previous or {}
     if data.context != "retail":

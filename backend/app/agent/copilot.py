@@ -231,6 +231,13 @@ async def run_turn(data, prior, client, execute, *, private=False):
     """The model's arguments are checked in full. Each tool gets the server-bound values."""
     start = time.monotonic()
     turn = plan(data, prior)
+    if turn.refused:
+        # Outside the Copilot's authority: no tool, no model call, and no follow-up question.
+        yield {"type": "text_delta", "text": turn.refused}
+        reply = reply_base()
+        reply.update(unsupported=turn.refused, llmCalls=0, tokens=0, latencyMs=0)
+        yield {"type": "completed", "reply": reply}
+        return
     if turn.question:
         yield {"type": "text_delta", "text": turn.question}
         reply = reply_base()
