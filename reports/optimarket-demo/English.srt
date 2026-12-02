@@ -1,87 +1,95 @@
 1
-00:00:00,000 --> 00:00:04,000
-One Agent. Two Markets. Optimal Execution.
+00:00:00,000 --> 00:00:05,000
+OptiMarket brings retail and institutional orders into one workspace.
 
 2
-00:00:04,000 --> 00:00:06,100
-I ask about the WHSK pool before I trade.
+00:00:05,000 --> 00:00:10,000
+I ask the Copilot about the WHSK pool.
 
 3
-00:00:06,100 --> 00:00:09,000
-I check the pool price and recent swaps.
+00:00:10,000 --> 00:00:11,500
+Qwen3 looks up live HashKey Chain data.
 
 4
-00:00:09,000 --> 00:00:11,000
-What would I get for selling 1,000 WHSK?
+00:00:11,500 --> 00:00:16,000
+I check the spot price, recent swaps and source block.
 
 5
-00:00:11,000 --> 00:00:14,000
-I review estimated proceeds, price impact and gas.
+00:00:16,000 --> 00:00:20,000
+What would I get for selling 1,000 WHSK?
 
 6
-00:00:14,000 --> 00:00:21,600
-I choose which changes to keep and confirm them.
+00:00:20,000 --> 00:00:24,000
+HSKSwap estimates 80.152412 USDT before network gas.
 
 7
-00:00:21,600 --> 00:00:24,000
-I check both values in my order form.
+00:00:24,000 --> 00:00:33,500
+I review the draft, select the quantity and limit price, and confirm my choices.
 
 8
-00:00:24,000 --> 00:00:30,800
-I select Sell and type my minimum price.
+00:00:33,500 --> 00:00:37,000
+I check the updated order form. It now shows 1,000 WHSK and a 0.08 USDT minimum.
 
 9
-00:00:30,800 --> 00:00:34,500
-I review the direct route and place the order.
+00:00:37,000 --> 00:00:44,000
+I switch to Market, choose Sell and type my minimum price.
 
 10
-00:00:34,500 --> 00:00:38,000
-My 1,000 WHSK order fills directly.
+00:00:44,000 --> 00:00:49,800
+I review the direct route and place the order.
 
 11
-00:00:38,000 --> 00:00:44,000
-I select Sell and type my minimum price.
+00:00:49,800 --> 00:00:55,000
+All 1,000 WHSK fill directly. The estimated combined net savings are 0.515125 USDT.
 
 12
-00:00:44,000 --> 00:00:46,900
-I leave HSKSwap enabled to fill the remainder.
+00:00:55,000 --> 00:01:02,000
+I switch to Market, choose Sell and type my minimum price.
 
 13
-00:00:46,900 --> 00:00:50,000
-600 WHSK settle directly and 400 through HSKSwap in one transaction.
+00:01:02,000 --> 00:01:07,200
+I leave HSKSwap enabled to fill the remainder and place the order.
 
 14
-00:00:50,000 --> 00:00:57,000
-For this trade, I enter a higher minimum price.
+00:01:07,200 --> 00:01:12,000
+600 WHSK fill directly and 400 through HSKSwap in one transaction.
 
 15
-00:00:57,000 --> 00:00:59,000
-I check the execution price against both signed limits.
+00:01:12,000 --> 00:01:19,400
+I choose Sell and enter a higher minimum for this order.
 
 16
-00:00:59,000 --> 00:01:02,000
-Both traders meet their signed savings requirements.
+00:01:19,400 --> 00:01:24,400
+My floor is 0.08070 and the buyer's ceiling is 0.08180 USDT per WHSK. I place the order.
 
 17
-00:01:02,000 --> 00:01:05,500
-The institution submits a sealed order to the private ledger.
+00:01:24,400 --> 00:01:28,000
+The engine selects 0.080720996 vs. the 0.08125 midpoint. The service fee is 0.0012 USDT.
 
 18
-00:01:05,500 --> 00:01:13,000
-Two approved counterparties beat the single-party route and fill the order.
+00:01:28,000 --> 00:01:32,000
+The institution submits a signed, encrypted order to the private ledger.
 
 19
-00:01:13,000 --> 00:01:17,500
-The order waits. Only 40 of the required 100 lots qualify.
+00:01:32,000 --> 00:01:36,500
+Two approved counterparties fill 60,000 and 40,000 WHSK lots.
 
 20
-00:01:17,500 --> 00:01:20,500
-A new compatible order triggers re-optimization.
+00:01:36,500 --> 00:01:41,000
+The two-party route returns 8,599.997 USDT, 449.999 USDT more than the single-party route.
 
 21
-00:01:20,500 --> 00:01:26,000
-The same order fills automatically under its signed conditions.
+00:01:41,000 --> 00:01:46,000
+Only 40 of the required 100 WETH lots qualify, so the order stays Pending.
 
 22
-00:01:26,000 --> 00:01:30,000
-Trade smarter. Disclose less. Execute efficiently.
+00:01:46,000 --> 00:01:49,600
+A new approved order adds the missing 60 WETH lots.
+
+23
+00:01:49,600 --> 00:01:55,000
+The same order fills automatically. The mock ledger records 8.527 USDT in net proceeds.
+
+24
+00:01:55,000 --> 00:02:00,000
+OptiMarket for retail and institutional trading.

@@ -12,12 +12,25 @@ const { chromium } = createRequire(path.join(root, "frontend/package.json"))("pl
 const width = 1920;
 const height = 1080;
 const viewport = { x: 56, y: 179, width: 1200, height: 752 };
+const fullViewport = { x: 0, y: 0, width, height: 1000 };
 
 const encode = (value) => String(value).replace(/[&<>"']/g, (c) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 })[c]);
 
 function room(scene, shot, film) {
+  if (film.fullViewport) {
+    return `<!doctype html>
+<html lang="en"><meta charset="utf-8"><style>
+  body { margin: 0; background: #111820; color: #eef5f8; font-family: system-ui, sans-serif; }
+  footer { position: absolute; inset: ${fullViewport.height}px 0 0; padding: 7px 36px; background: #101a18; }
+  .labels { display: flex; justify-content: space-between; color: #9edbce; font-size: 17px; font-weight: 650; }
+  .subtitle { margin: 4px 0 0; text-align: center; font-size: 29px; line-height: 1.2; font-weight: 580; }
+</style><body><footer>
+  <div class="labels"><span>${encode(film.brand ?? "")}</span><span>${encode(shot.tag ?? scene.tag ?? "")}</span></div>
+  <p class="subtitle">${encode(shot.caption ?? scene.caption ?? "")}</p>
+</footer></body></html>`;
+  }
   const frame = shot.path
     ? `<div class="screen"></div>`
     : `<div class="hero"><div class="mark">HSK</div><p>${encode(shot.headline ?? scene.title)}</p><span>${encode(shot.subtitle ?? "")}</span></div>`;
@@ -69,18 +82,19 @@ function srtTime(seconds) {
   return `${pad(Math.floor(ms / 3600000))}:${pad(Math.floor(ms / 60000) % 60)}:${pad(Math.floor(ms / 1000) % 60)},${pad(ms % 1000, 3)}`;
 }
 
-async function renderSegment(out, background, shot, manifestDir) {
+async function renderSegment(out, background, shot, manifestDir, layout) {
   const args = ["-nostdin", "-v", "error", "-y", "-loop", "1", "-framerate", "30", "-i", background];
   if (shot.path) {
     const source = path.resolve(manifestDir, shot.path);
     const kind = shot.kind ?? (/\.(png|jpe?g)$/i.test(shot.path) ? "image" : "video");
     if (kind === "image") args.push("-loop", "1", "-framerate", "30");
-    if (shot.start) args.push("-ss", String(shot.start));
     args.push("-i", source);
-    const { x, y, width: w, height: h } = viewport;
+    const { x, y, width: w, height: h } = layout;
+    const trim = shot.start ? `trim=start=${shot.start},` : "";
     const crop = shot.crop ? `crop=${shot.crop.join(":")},` : "";
+    const input = trim + "setpts=PTS-STARTPTS," + crop;
     const pad = `scale=${w}:${h}:force_original_aspect_ratio=decrease:force_divisible_by=2:out_color_matrix=bt709:out_range=tv,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:0x111820`;
-    args.push("-filter_complex", `[0:v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[page];[1:v]${crop}${pad},setsar=1,fps=30,tpad=stop_mode=clone:stop_duration=${shot.duration}[screen];[page][screen]overlay=${x}:${y}[out]`, "-map", "[out]");
+    args.push("-filter_complex", `[0:v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[page];[1:v]${input}${pad},setsar=1,fps=30,tpad=stop_mode=clone:stop_duration=${shot.duration}[screen];[page][screen]overlay=${x}:${y}[out]`, "-map", "[out]");
   }
   args.push("-t", String(shot.duration), "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
     "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
@@ -96,6 +110,8 @@ async function main() {
   const duration = manifest.scenes.reduce((sum, scene) => sum + scene.shots.reduce((elapsed, shot) => {
     if (!Number.isFinite(shot.duration) || shot.duration <= 0 || (shot.crop && !shot.crop.every(Number.isInteger)))
       throw Error("Invalid segment dimensions or duration");
+    if (manifest.fullViewport && (!shot.path || shot.crop))
+      throw Error("Full viewport scenes require an uncropped recording or screenshot");
     if (shot.path && !existsSync(path.resolve(manifestDir, shot.path)))
       throw Error(`Missing capture ${shot.path}`);
     return elapsed + shot.duration;
@@ -119,17 +135,18 @@ async function main() {
         const background = path.join(scratch, `text-${index}.png`);
         const out = path.join(scratch, `part-${index}.mp4`);
         await page.setContent(room(scene, shot, manifest));
-        if (manifest.brand) {
-          const overflow = await page.evaluate(() => {
+        if (manifest.brand || manifest.fullViewport) {
+          const overflow = await page.evaluate((usesFullViewport) => {
             const caption = document.querySelector(".subtitle");
             const lineHeight = Number.parseFloat(getComputedStyle(caption).lineHeight);
+            if (usesFullViewport) return caption.offsetHeight > lineHeight + 1;
             const proof = document.querySelector("aside");
             return caption.offsetHeight > (2 * lineHeight + 24) || proof.scrollHeight > proof.clientHeight + 1;
-          });
+          }, Boolean(manifest.fullViewport));
           if (overflow) throw Error("Evidence or subtitles overflow on " + scene.id + " shot " + index);
         }
         await page.screenshot({ path: background });
-        await renderSegment(out, background, shot, manifestDir);
+        await renderSegment(out, background, shot, manifestDir, manifest.fullViewport ? fullViewport : viewport);
         clips.push(`file part-${index}.mp4`);
         const caption = shot.caption ?? scene.caption ?? "";
         const previous = subtitles.at(-1);

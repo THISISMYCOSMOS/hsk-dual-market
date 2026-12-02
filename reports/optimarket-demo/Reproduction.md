@@ -1,6 +1,6 @@
 # OptiMarket 데모 영상 재현
 
-영상은 90초, 1920×1080, 30 fps, H.264 MP4다. 화면에 붙인 영어 자막과 같은 타이밍의 English.srt를 제공한다. 자막 중심의 무음 영상이다.
+영상은 2분, 1920×1080, 30 fps, H.264 MP4다. 화면에 붙인 영어 자막과 같은 타이밍의 English.srt를 제공한다. 자막 중심의 무음 영상이다.
 
 ## 작업 환경
 
@@ -34,15 +34,19 @@ OPTIMARKET_RENDER_ONLY=1 scripts/demo/hackathon/record-optimarket.sh \
 - 개인 체결 세 건은 녹화기가 실행하는 새 Anvil 포크에 테스트 지갑과 서명된 주문을 만든다. 영수증을 해당 노드에서 다시 조회한다.
 - 기관 장면은 분리된 합성 인증 계정과 모의 원장에 암호화한 요청을 제출한다. 비공개 주문 원문과 자격 증명은 영상에서 가린다.
 - 원본 클립과 마커는 .runtime/optimarket-capture에 남는다. 영상의 장면과 각 구간은 Timeline.md에 정리했다.
+- 모든 장면에서 앱 뷰포트 전체를 원본 화면비로 보여준다. 주문 양식, 실행 결과, 채팅 패널의 위치를 화면 안에서 확인할 수 있다.
 - 녹화기는 실제 브라우저 포인터 이벤트 위치에 커서를 표시한다. Sell 선택, 가격 필드 포커스, 자릿수별 타이핑, 입력 후 확인을 1배속 연속 장면으로 사용한다. 초안에서 수량과 가격을 고르고 확인하는 장면도 1배속이다.
-- 메인넷 응답과 거래 확인 대기 시간은 편집했다. 수치의 가독성을 위해 실제 결과 화면을 유지했다. 새로 녹화하면 블록, 주문 지문, 거래 해시, 시세가 달라진다.
+- 메인넷 응답과 거래 확인 대기 시간은 편집했다. 선택한 조건과 입력한 가격을 확인할 시간을 주고, 체결 결과를 읽을 수 있도록 결과 화면을 길게 유지한다. 새로 녹화하면 블록, 주문 지문, 거래 해시, 시세가 달라진다.
 
 ## 검수
 
 ~~~sh
-ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate \
+ffprobe -v error -count_frames \
+  -show_entries format=duration:stream=codec_name,width,height,r_frame_rate,nb_read_frames \
   reports/optimarket-demo/OptiMarket-Demo.mp4
 ffmpeg -v error -i reports/optimarket-demo/OptiMarket-Demo.mp4 -f null -
 ~~~
+
+검수 기준은 120초와 3,600프레임이다.
 
 시나리오별 결과와 코드 위치는 Verification.md, 실행 수치와 스트리밍 이벤트는 Scenario-Evidence.json 및 Retail-Engine-Trace.jsonl에서 확인한다.

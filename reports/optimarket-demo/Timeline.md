@@ -2,13 +2,13 @@
 
 | Time | Scene | Key English caption |
 |---|---|---|
-| 00:00–00:04 | OptiMarket | One Agent. Two Markets. Optimal Execution. |
-| 00:04–00:24 | Ask. Analyze. Simulate. Trade. | I check both values in my order form. |
-| 00:24–00:38 | Full direct settlement | My 1,000 WHSK order fills directly. |
-| 00:38–00:50 | Direct settlement + HSKSwap | 600 WHSK settle directly and 400 through HSKSwap in one transaction. |
-| 00:50–01:02 | Price and service fee optimization | Both traders meet their signed savings requirements. |
-| 01:02–01:13 | Private institutional matching | Two approved counterparties beat the single-party route and fill the order. |
-| 01:13–01:26 | Pending orders re-optimize automatically | The same order fills automatically under its signed conditions. |
-| 01:26–01:30 | OptiMarket | Trade smarter. Disclose less. Execute efficiently. |
+| 00:00–00:05 | OptiMarket | OptiMarket brings retail and institutional orders into one workspace. |
+| 00:05–00:37 | Ask, analyze and prepare an order | I check the updated order form. It now shows 1,000 WHSK and a 0.08 USDT minimum. |
+| 00:37–00:55 | Full direct settlement | All 1,000 WHSK fill directly. The estimated combined net savings are 0.515125 USDT. |
+| 00:55–01:12 | Direct settlement + HSKSwap | 600 WHSK fill directly and 400 through HSKSwap in one transaction. |
+| 01:12–01:28 | Price and service fee optimization | The engine selects 0.080720996 vs. the 0.08125 midpoint. The service fee is 0.0012 USDT. |
+| 01:28–01:41 | Private institutional matching | The two-party route returns 8,599.997 USDT, 449.999 USDT more than the single-party route. |
+| 01:41–01:55 | Pending orders re-optimize automatically | The same order fills automatically. The mock ledger records 8.527 USDT in net proceeds. |
+| 01:55–02:00 | OptiMarket | OptiMarket for retail and institutional trading. |
 
-The 90-second film includes English captions. English.srt contains the same caption timings.
+The two-minute film shows the full browser viewport. English.srt contains the same timings as the captions below the app.
