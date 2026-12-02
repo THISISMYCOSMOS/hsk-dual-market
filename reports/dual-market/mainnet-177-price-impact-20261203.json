@@ -1,0 +1,141 @@
+{
+ "note": "Read-only eth_call quotes from HashKey mainnet 177 QuoterV2 via backend.app.agent.copilot_market.MarketTools. No transaction sent.",
+ "quotes": {
+  "SELL": {
+   "source": {
+    "network": "HashKey Chain Mainnet",
+    "chainId": 177,
+    "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+    "block": "30942140",
+    "observedAt": 1796231415,
+    "fetchedAt": 1796231419,
+    "status": "LIVE",
+    "explorer": "https://hsk.blockscout.com",
+    "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+    "blockExplorer": "https://hsk.blockscout.com/block/30942140",
+    "anchorStatus": "LIVE"
+   },
+   "spot": "0.080393629285 USDT per WHSK",
+   "rows": [
+    {
+     "quantity": "10",
+     "cash_usdt": "0.801522",
+     "average_price": "0.0801522",
+     "fee_included_deviation_pct": "0.300309",
+     "estimated_price_impact_pct": "0.00031",
+     "estimated_price_impact_pct_raw": "0.0003099063427757639357467534172376823738023588305555049625765480306120513580850433414101",
+     "gas_units": "73934",
+     "estimated_l2_gas_hsk": "0.036967073934"
+    },
+    {
+     "quantity": "100",
+     "cash_usdt": "8.015091",
+     "average_price": "0.08015091",
+     "fee_included_deviation_pct": "0.301914",
+     "estimated_price_impact_pct": "0.001919",
+     "estimated_price_impact_pct_raw": "0.0019193393991462418423360034526464642087331254839612578102662967368614183181154363972975",
+     "gas_units": "73934",
+     "estimated_l2_gas_hsk": "0.036967073934"
+    },
+    {
+     "quantity": "1000",
+     "cash_usdt": "80.137098",
+     "average_price": "0.080137098",
+     "fee_included_deviation_pct": "0.319094",
+     "estimated_price_impact_pct": "0.019152",
+     "estimated_price_impact_pct_raw": "0.0191515017050292192421892759247907236692476596055428534166932805591220822343478308840534",
+     "gas_units": "82557",
+     "estimated_l2_gas_hsk": "0.041278582557"
+    },
+    {
+     "quantity": "10000",
+     "cash_usdt": "799.992126",
+     "average_price": "0.0799992126",
+     "fee_included_deviation_pct": "0.490607",
+     "estimated_price_impact_pct": "0.19118",
+     "estimated_price_impact_pct_raw": "0.1911804325196539435377097230816543258569707079090417632654065179704991853588243879912177",
+     "gas_units": "82535",
+     "estimated_l2_gas_hsk": "0.041267582535"
+    },
+    {
+     "quantity": "100000",
+     "cash_usdt": "7864.601091",
+     "average_price": "0.07864601091",
+     "fee_included_deviation_pct": "2.173827",
+     "estimated_price_impact_pct": "1.879465",
+     "estimated_price_impact_pct_raw": "1.8794653409091081833084347492426802327326408384395138634329108163983727758574990659686991",
+     "gas_units": "82561",
+     "estimated_l2_gas_hsk": "0.041280582561"
+    }
+   ]
+  },
+  "BUY": {
+   "source": {
+    "network": "HashKey Chain Mainnet",
+    "chainId": 177,
+    "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+    "block": "30942145",
+    "observedAt": 1796231425,
+    "fetchedAt": 1796231429,
+    "status": "LIVE",
+    "explorer": "https://hsk.blockscout.com",
+    "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+    "blockExplorer": "https://hsk.blockscout.com/block/30942145",
+    "anchorStatus": "LIVE"
+   },
+   "spot": "0.080393629285 USDT per WHSK",
+   "rows": [
+    {
+     "quantity": "10",
+     "cash_usdt": "0.806358",
+     "average_price": "0.0806358",
+     "fee_included_deviation_pct": "0.301231",
+     "estimated_price_impact_pct": "0.000328",
+     "estimated_price_impact_pct_raw": "0.000327531702118444271296637376902730583114590120021785531685398734073282220074677966325",
+     "gas_units": "74570",
+     "estimated_l2_gas_hsk": "0.03728507457"
+    },
+    {
+     "quantity": "100",
+     "cash_usdt": "8.06371",
+     "average_price": "0.0806371",
+     "fee_included_deviation_pct": "0.302848",
+     "estimated_price_impact_pct": "0.00194",
+     "estimated_price_impact_pct_raw": "0.001939724125225956740665735043554391179893664042115396909276880321883588501737240960446",
+     "gas_units": "74550",
+     "estimated_l2_gas_hsk": "0.03727507455"
+    },
+    {
+     "quantity": "1000",
+     "cash_usdt": "80.651032",
+     "average_price": "0.080651032",
+     "fee_included_deviation_pct": "0.320178",
+     "estimated_price_impact_pct": "0.019217",
+     "estimated_price_impact_pct_raw": "0.019217466308867390373935172498778187667836785490275545918972666076786040129524031448213",
+     "gas_units": "82239",
+     "estimated_l2_gas_hsk": "0.041119582239"
+    },
+    {
+     "quantity": "10000",
+     "cash_usdt": "807.907536",
+     "average_price": "0.0807907536",
+     "fee_included_deviation_pct": "0.493975",
+     "estimated_price_impact_pct": "0.192493",
+     "estimated_price_impact_pct_raw": "0.192492931589220170558705415991729465543934520038886877807654169014783340255634771170829",
+     "gas_units": "83221",
+     "estimated_l2_gas_hsk": "0.041610583221"
+    },
+    {
+     "quantity": "100000",
+     "cash_usdt": "8221.50654",
+     "average_price": "0.0822150654",
+     "fee_included_deviation_pct": "2.265647",
+     "estimated_price_impact_pct": "1.95885",
+     "estimated_price_impact_pct_raw": "1.958850387052776077304508771348980755995839889508280254513656326707825954552644071763229",
+     "gas_units": "112897",
+     "estimated_l2_gas_hsk": "0.056448612897"
+    }
+   ]
+  }
+ }
+}

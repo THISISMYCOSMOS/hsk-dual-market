@@ -45,18 +45,18 @@ const shot = (path, start, duration, caption, tag, note) => {
 const cap = {
   intro: "Two opposite orders trade with each other when that beats the DEX quote.",
   pool1: "I ask about the WHSK pool.",
-  pool2: `Read from mainnet 177 at block ${poolBlock}. Read-only.`,
+  pool2: `Pool data from mainnet 177, block ${poolBlock}. Read-only. Model wait cut.`,
   draft1: "I ask for a draft: sell 1,000 WHSK, minimum 0.08.",
   draft2: "I confirm. Only the form changes. No order is registered.",
-  noRoute: "No route beats the DEX after costs, so nothing settles.",
-  term1: "A separate 0.012 WHSK test order. The operator script settles it on testnet 133.",
+  noRoute: "I try a small order, 10 WHSK. No match beats the DEX after costs: quote only, nothing settles.",
+  term1: "A separate 0.012 WHSK test order, settled earlier on testnet 133 by the operator script. Recorded output.",
   term2: `Status 1. Tx ${hash8}, block ${terminal.block}.`,
   card1: "The app shows the same tx.",
-  card2: `Seller received ${A}; the DEX quote was ${B}. Buyer paid ${Cc}; the DEX quote was ${D}.`,
-  note: "These compare against a DEX quote. They are not measured savings.",
-  explorer: "Same tx on the HashKey testnet explorer. Status Success.",
-  institution: "An institutional order was settled on 133 the same way.",
-  closing: "Settled by script, shown in the app. tUSDT is a test token. We seeded the pool.",
+  card2: `Seller received 2.4% more than the DEX quote. Buyer paid 2.2% less. Both after fees.`,
+  note: "Quote comparison on a tiny pool we seeded. It shows the mechanism, not the size of a real saving.",
+  explorer: "Same tx on the HashKey testnet explorer: Success. WHSK and tUSDT move between the two wallets in one transaction.",
+  institution: "An institutional order was also settled on 133 by script. Tx 0xb67ca269, Success.",
+  closing: "One transaction on HashKey testnet 133: both sides beat the DEX quote. Settled by script, test token, pool seeded by us.",
 };
 
 const poolPrompt = L.poolPromptStart - 0.6;
@@ -84,7 +84,7 @@ const scenes = [
     shot("testnet/card.mp4", 20, 8, cap.note, TESTNET, "card note paragraph")] },
   { id: "explorer", title: "HashKey testnet explorer", shots: [
     shot("testnet/card.mp4", C.linkGlide - 0.3, 1.7, cap.explorer, TESTNET, "click on the card's tx link"),
-    shot("testnet/explorer.mp4", 0, 12.3, cap.explorer, TESTNET, "explorer tab (page-load wait cut), zoom on Status / Block")] },
+    shot("testnet/explorer-v2.mp4", 0, 12.3, cap.explorer, TESTNET, "explorer tab (page-load wait cut), zoom on Status / Block")] },
   { id: "institution", title: "Institutional testnet receipt", shots: [
     shot("testnet/institution.mp4", 0.2, 8, cap.institution, TESTNET, "scroll to the institutional receipt card")] },
   { id: "closing", title: "Closing", shots: [

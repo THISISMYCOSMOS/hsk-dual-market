@@ -10,7 +10,7 @@ Status: hackathon prototype. Settlement on chain 133 is run by script and the we
 
 ## The result in one paragraph
 
-In one transaction on chain 133 (block 36521165, status 1), a seller of 0.012 WHSK and a buyer of 0.012 WHSK were matched directly. The seller received 928 micro-tUSDT where the DEX-only quote for the same order was 906. The buyer paid 999 micro-tUSDT where the DEX-only quote was 1,021. Both sides did better than the DEX benchmark after a service fee of 36 and 35. The pool is one we deployed and seeded ourselves, tUSDT is a test token, and `realizedSavings` is `null` in the evidence file. The result shows that the matching, the benchmark check and the on-chain enforcement work together. It does not show how much a user would save on a real market.
+In one transaction on chain 133 (block 36521165, status 1), a seller of 0.012 WHSK and a buyer of 0.012 WHSK were matched directly. After the service fee, the seller received **2.4% more** than the DEX-only quote for the same order (928 against 906 micro-tUSDT) and the buyer paid **2.2% less** (999 against 1,021). Each percentage is against that side's own DEX quote at the quote block. The pool is one we deployed and seeded ourselves, tUSDT is a test token, and `realizedSavings` is `null` in the evidence file. The result shows that the matching, the benchmark check and the on-chain enforcement work together. It does not show how much a user would save on a real market.
 
 ## Why it matters
 
@@ -27,7 +27,10 @@ In one transaction on chain 133 (block 36521165, status 1), a seller of 0.012 WH
 | An institutional mandate settled on chain 133 | tx 0xb67c...1ac, block 36431008, event `Settled` | [explorer](https://testnet-explorer.hskchain.net/tx/0xb67ca2699f27cdd75376c04f10427541e5b715f94a9b83074e25531121dca1ac), `reports/dual-market/institution-testnet-evidence.json` |
 | Institutional bytecode matches the source build | `runtimeMatches: true`, 4,126 bytes, `transactionsSent: 0` | `reports/dual-market/institution-testnet-evidence.json` |
 | You can recheck the demo trade without our code | read-only RPC recipe | [Recheck the demo trade](#recheck-the-demo-trade-with-read-only-rpc-calls) |
-| Guards are tested | guard-to-test table | [Guards and refusals](#guards-and-refusals) |
+| Both recorded 133 trades reconcile | a test reads each evidence file: balance change at block N-1 to N equals the fills, each side beats its DEX quote, buyer paid minus seller received equals the two fees | `backend/tests/test_retail_testnet_evidence.py` |
+| Every on-chain guard has a test that makes it refuse | 54 Solidity tests, 14 of them on the deployed `QuotedRetailSettlement` (quote moved after pricing: revert, balances unchanged) | [Guards and refusals](#guards-and-refusals) |
+| The Copilot cannot act for the user | 36 refusal cases on both chat paths: transfer, withdraw, approve, sign or place for the user, mainnet trade, another wallet's balance | `backend/tests/test_copilot_guardrails.py`, [USER-ACTION-GUARDRAILS.md](docs/dual-market/USER-ACTION-GUARDRAILS.md) |
+| Each testnet bug fix is proven | every fix has a test that failed before the fix and passes after | [Status and limitations](#status-and-limitations) |
 
 ## What it does
 
@@ -78,7 +81,7 @@ Source: `config/network/mainnet.json`, `shared/networks/settlement.json`. The sa
 **How a 133 settlement uses the chain.**
 
 1. The backend reads the 133 QuoterV2 at the head block and prices the operator's gas from `gas units x base fee` plus `getOperatorFee` and `getL1Fee` of the GasPriceOracle, read at the quote block.
-2. `preflight` simulates the exact transaction with `eth_call` and `eth_estimateGas` on the same block.
+2. `preflight` simulates the exact transaction with `eth_call` at the current head (on 177 that must be the quote block; on 133 the quote block may be up to 10 blocks older), estimates its gas with `eth_estimateGas`, and re-checks the head before returning.
 3. The operator sends `settleQuoted(plan, benchmarks)`. The contract re-reads the quotes at inclusion and reverts with `QuoteChanged` if any benchmark moved.
 4. The contract moves tokens, pays the service fee and emits `PlanResult`, `OrderFilled` and `DirectTrade` (or `DexTrade` for a DEX leg).
 5. The backend reads the receipt, checks the events against the plan and records balances at block N-1 and block N.
@@ -93,13 +96,13 @@ Each image is a scene of the [demo video](reports/optimarket-demo-133/OptiMarket
 
 The chat panel on the Retail page answers a pool question with tools that read chain 177. The local model (`hsk-trade-cpu`, Ollama) picked the pool tools itself; about 14 s of model wait is cut from the video. The opened "Sources" block shows Network "HashKey Chain Mainnet", Chain ID 177, the pool address and block 30941311.
 
-![The chat panel with the Sources block open: HashKey Chain Mainnet, status CACHED, chain ID 177, pool 0x4ff5...05dc, block 30941311](docs/media/02-copilot-pool.png)
+![The question is typed into the chat panel; the answer arrives and the Sources block opens: HashKey Chain Mainnet, chain ID 177, pool 0x4ff5...05dc, block 30941311](docs/media/copilot-pool.gif)
 
 ### 2. Draft an order, confirm the fields (video 0:18-0:36)
 
 The user asks for "sell 1,000 WHSK, minimum 0.08". The Copilot returns a draft (side SELL, quantity 1000, limit price 0.08). After the user confirms it, only the form changes ("Changes applied to the order form. Review the order before signing."). No order is registered and nothing is signed.
 
-![The order form with minimum sale price 0.08 after the user confirmed the draft; the chat shows SELL, 1000, 0.08](docs/media/03-draft-apply.png)
+![The draft card lists SELL, 1000, 0.08; the user confirms and the order form's minimum sale price becomes 0.08](docs/media/draft-apply.gif)
 
 ### 3. Nothing beats the DEX, so nothing settles (video 0:36-0:44)
 
@@ -117,7 +120,9 @@ The settlement uses a separate 0.012 WHSK test order, not the draft above. `reta
 
 Open `/#Execution%20History` in the 133 build. "Retail testnet settlement receipt" (the image at the top of this file) shows the tx, block, route (`DIRECT_MATCH`), both fills against their benchmark, the service fee and the operator gas. The note under the table says the amounts show how the match settles, not the size of a real saving. The tx hash opens the explorer.
 
-![The explorer page for tx 0x4513...b999: testnet transaction, status Success, block 36521165](docs/media/07-explorer.png)
+![The receipt card; clicking its tx link opens the explorer page for 0x4513...b999 with status Success and block 36521165](docs/media/receipt-to-explorer.gif)
+
+On the explorer's Token transfers tab the same transaction moves 0.012 WHSK from the seller and 0.000999 tUSDT from the buyer into the settlement contract, which pays 0.000928 tUSDT to the seller, the WHSK to the buyer and the two service fees to the fee recipient.
 
 ### 6. Institutional receipt (video 1:44-1:52)
 
@@ -328,18 +333,20 @@ The first trade's setup txs came from a first `--live` attempt that stopped befo
 
 Demo-wallet trade, block 36521165:
 
-| Side | Amount | Got or paid | DEX-only benchmark | Difference | Service fee |
-|---|---|---|---|---|---|
-| Seller | sold 0.012 WHSK | received 928 | would receive 906 | +22 | 36 |
-| Buyer | bought 0.012 WHSK | paid 999 | would pay 1,021 | 22 less | 35 |
+| Side | Amount | Got or paid | DEX-only benchmark | Difference | Against the benchmark | Service fee |
+|---|---|---|---|---|---|---|
+| Seller | sold 0.012 WHSK | received 928 | would receive 906 | +22 | +2.4% | 36 |
+| Buyer | bought 0.012 WHSK | paid 999 | would pay 1,021 | 22 less | -2.2% | 35 |
 
-First trade, block 36520077: seller received 928 against 906 (+22), buyer paid 998 against 1,021 (23 less), service fee 35 and 35.
+First trade, block 36520077: seller received 928 against 906 (+2.4%), buyer paid 998 against 1,021 (-2.3%), service fee 35 and 35.
+
+Where the gap went: the DEX quotes for buying and selling the same 0.012 WHSK were 115 apart (1,021 - 906). The direct match settled both sides at 964. The two users kept 44 of the 115 (22 each) and the service fee took 71.
 
 How to read these figures:
 
-- They are a mechanism proof. The seeded pool is tiny, so each amount is a few hundred micro-tUSDT. They show that the match, the benchmark check and the contract work together on chain 133.
+- They are a mechanism proof. The seeded pool is tiny, so each amount is a few hundred micro-tUSDT and most of the 115 gap is price impact on our own thin pool; the 2.4% and 2.2% do not carry over to a real market. For what the same comparison looks like on the mainnet pool at larger sizes, see the [FAQ](#faq). They show that the match, the benchmark check and the contract work together on chain 133.
 - They are not a measured saving. `realizedSavings` is `null`. The table compares two quotes taken at the same block, not what the user would have got on a live DEX.
-- The fee does not cover the operator's cost. See [Status and limitations](#status-and-limitations).
+- At this size the trade is not economic: operator gas was about 120 micro-tUSDT, more than the 71 collected in fees and the 44 the two users gained together. See [Status and limitations](#status-and-limitations).
 
 ### Institutional result
 
@@ -394,14 +401,15 @@ Where each guard is enforced and which test shows it refusing. **No refusal tran
 |---|---|---|---|
 | Only the operator settles, not when paused or re-entered | `Settlement.settle` | `Forbidden` | `testInvalidMarketRecipientOperatorAndPause` |
 | A plan id settles once | `Settlement.settle` | `InvalidPlan` | `testPartialMultiAndReplay` |
-| Order signature must recover to the owner (65 bytes, low-s) | `OrderValidation._validate` | `InvalidSignature` | `testSignatureDomains` |
+| Order signature must recover to the owner (the length and high-s branches have no test yet) | `OrderValidation._validate` | `InvalidSignature` | `testSignatureDomains` (wrong chain, wrong contract, tampered field) |
 | Order must be active (valid window, not cancelled, nonce bound) | `OrderValidation._validate` | `InactiveOrder` | `testExpiryAndCancellation`, `testBoundNonceAndFutureOrder` |
 | Fill cannot exceed the remaining signed quantity, and partial fills need permission | `OrderValidation._validate` | `FillLimit` | `testPartialDisabledAndFeeCap` |
 | Service fee at most the signed fee cap for the filled share | `Settlement._settle` | `FeeLimit` | `testPartialDisabledAndFeeCap` |
 | Only the signed executor settles | `OrderValidation._validate` | `InvalidOrder` | `testSignedExecutorAndResidualPermission` |
 | Price limit and minimum improvement over the DEX benchmark. If a side does not beat its benchmark, nothing settles and no funds move. | `Settlement._acceptable`, `_payout` | `NoTrade` result (a `PriceLimit` revert exists in `Settlement.sol`, but no test asserts it) | `testHardPriceLimit`, `testRetainsPreExistingBalancesAndHonorsImprovementFloor`, `testNoTradeAndFallbackPolicy` |
 | A failed DEX leg reverts the whole transaction | `DexAdapter._swap` | revert | `testAtomicRouterFailure` |
-| Quote moved between comparison and inclusion | `QuotedRetailSettlement.settleQuoted` | `QuoteChanged` | No test asserts it (no `QuoteChanged` in `contracts/test`, `backend/tests` or `scripts`). The success path runs in `make test-authorized-fork`. |
+| Quote moved between comparison and inclusion, or a wrong pinned DEX limit | `QuotedRetailSettlement.settleQuoted` | `QuoteChanged` | `testQuoteChangedOnPrimaryLegReverts`, `testQuoteChangedOnCounterpartyLegReverts`, `testQuoteChangedOnHybridPlanReverts`, `testWrongDexCashLimitOnHybridReverts` (balances and fills unchanged) |
+| `settleQuoted` caller, benchmark count and leg limit | `QuotedRetailSettlement.settleQuoted` | `InvalidPlan` | `testNonOperatorCallerReverts`, `testFewerBenchmarksThanLegsReverts`, `testMoreBenchmarksThanLegsReverts`, `testNineLegsReverts` |
 | Institution's limit price (floor for a sale, ceiling for a purchase) | `InstitutionalSettlement.settle` | `LimitPriceBreached` | `testLimitBreachReverts`, `testFillPriceBelowSignedFloorReverts`, `testBuyCeilingIsEnforced` |
 | Filled quantity equals the signed quantity | `InstitutionalSettlement.settle` | `QuantityMismatch` | `testQuantityMismatchReverts`, `testFilledQuantityMustEqualSignedQuantity` |
 | Counterparty must be on the signed list | `InstitutionalSettlement.settle` | `CounterpartyNotPermitted` | `testUnpermittedCounterpartyReverts`, `testUnapprovedCounterpartyReverts` |
@@ -421,7 +429,7 @@ forge test --root contracts --offline --no-match-contract ForkTest --match-test 
 .runtime/venv/bin/python -m pytest backend/tests/test_preflight_lag.py backend/tests/test_live_cost_estimate.py backend/tests/test_testnet_market_admission.py backend/tests/test_agent_review.py backend/tests/test_monitor_tools.py -q
 ```
 
-The Solidity tests are in `contracts/test` (`Settlement.t.sol`, `InstitutionalSettlement.t.sol`, `MandateEnforcement.t.sol`). The first command mirrors the one in `scripts/integration/role_tests.py`. Run on 2026-12-03 on a copy of this worktree (Python 3.13, forge 1.5.1): the 23 Solidity tests in the table pass, and the five pytest files give 28 passed. Not run from a fresh clone.
+The Solidity tests are in `contracts/test` (`Settlement.t.sol`, `QuotedRetailSettlement.t.sol`, `InstitutionalSettlement.t.sol`, `MandateEnforcement.t.sol`). The first command mirrors the one in `scripts/integration/role_tests.py`. Run on 2026-12-03 on a copy of this worktree (Python 3.13, forge 1.5.1): the 23 Solidity tests in the table pass, and the five pytest files give 28 passed. Not run from a fresh clone.
 
 ## Quickstart
 
@@ -437,7 +445,7 @@ cd frontend && VITE_HSK_SETTLEMENT_CHAIN=133 npx vite --port 4318   # 133 receip
 make test                                   # frontend build, browser tests, Python role tests
 ```
 
-Quotes for the Copilot are read from `https://mainnet.hsk.xyz`. The testnet RPC is `https://testnet.hsk.xyz`. Never commit keys. The rehearsal uses fresh local wallets. The two testnet receipt cards read static files from `frontend/public/evidence/` and need no backend; the rest of that tab calls the backend and may show an unavailable message without it. Run on 2026-12-03 on a copy: the rehearsal, `make test-fork`, `make test-authorized-fork` and `make institution-local` pass. `make setup`, `make dev-fork` and `vite` were not run from a fresh clone.
+Quotes for the Copilot are read from `https://mainnet.hsk.xyz`. The testnet RPC is `https://testnet.hsk.xyz`. Never commit keys. The rehearsal uses fresh local wallets. The two testnet receipt cards read static files from `frontend/public/evidence/` and need no backend; the rest of that tab calls the backend and may show an unavailable message without it. Run on 2026-12-03 on a copy: the rehearsal, `make test-fork` (2 of the 10 fork tests in `Fork.t.sol`), `make test-authorized-fork` and `make institution-local` pass. `make setup`, `make dev-fork` and `vite` were not run from a fresh clone.
 
 Run modes, from safest to live:
 
@@ -530,6 +538,46 @@ What is not true or not done:
 - **The institutional side is a prototype.** The order book is a simulated ledger. Counterparties B to E use server-generated test keys. The "Simulated TEE" gives no hardware isolation and no remote attestation. Orders on the institutional page are not settled on chain from the browser.
 - **No mainnet deployment and no real institution integration.** See `docs/dual-market/MAINNET_READINESS.md` (overall verdict: PARTIAL).
 - **Not audited.** Do not use with real funds.
+
+## FAQ
+
+**Where do the opposite orders come from when volume is low?**
+From other users' signed orders. An order that finds no match is not lost: a signed limit order rests until its expiry, and each new order is checked against the resting ones when it arrives. A browser test on the local mock engine covers this ("a resting retail seller fills automatically when a second trader places a qualifying buy"); it has not been run on 133. If the user allowed it, the unmatched part of the incoming order can go to the DEX in the same transaction. That is tested on a fork only, and the one hybrid attempt on 133 was refused as uneconomic. What this does not solve is bootstrapping: we have no market makers or order flow lined up, and both 133 trades used wallets we control.
+
+**Who is this for, and at what size does it help?**
+WHSK/USDT traders on HashKey Chain whose orders are large enough that the DEX fee and price impact cost more than one settlement. Read-only quotes on the mainnet 177 pool (sell quotes at block 30942140, buy quotes at block 30942145, `reports/dual-market/mainnet-177-price-impact-20261203.json`) show what a full swap costs against the pool's mid price:
+
+| Order size | DEX cost per side, incl. 0.30% fee | Buy-sell quote gap |
+|---|---|---|
+| 1,000 WHSK (about 80 USDT) | 0.32% | 0.64% |
+| 10,000 WHSK (about 800 USDT) | 0.49% | 0.98% |
+| 100,000 WHSK (about 8,000 USDT) | 2.17% sell, 2.27% buy | 4.44% |
+
+This is an upper bound on what a full direct match could avoid, before the service fee and settlement gas, and it assumes an opposite order of the same size exists. No trade was made on 177. One settlement used 750,980 gas on 133, about nine times one swap. At the gas price in the same quote file that is about 0.03 USDT, so the quoted gap covers it at 100 WHSK (0.049 USDT) but not at 10 WHSK (0.005 USDT). This is an estimate: 133 gas units, L2 gas only, before the service fee.
+
+**How does the service earn money?**
+Today it is set to recover cost, not to earn. The engine splits the operator's estimated gas cost plus a profit target among the participants, within the fee cap each user signed; the profit target defaults to 0 (`HSK_MIN_OPERATOR_PROFIT_MICRO_USDT`). This is our server's policy; the contract only enforces each user's fee cap. The estimate is also too low (see [Status and limitations](#status-and-limitations)): the demo trade collected 71 micro-tUSDT in fees against about 120 in gas. A revenue model is not decided.
+
+**What do I have to trust the operator with?**
+Less than with a custodial venue, but not nothing.
+- Funds stay in the user's wallet until settlement. The user approves the settlement contract for the order amount (in the demo, the exact WHSK amount and the tUSDT maximum plus fee caps).
+- Only the operator can settle. It chooses which orders are matched, the match price and the fee, inside each user's signed limit price and fee cap and above each side's DEX benchmark plus the signed minimum improvement. Charging only cost is our server's policy; the contract does not enforce it.
+- The DEX benchmark is the pool quote at inclusion. Someone who moves the pool first can make a match look better than the DEX; the signed limit price is the protection that does not depend on the pool.
+- The operator decides when to run matching and could stop. Users can cancel an order or invalidate a nonce on chain themselves (`cancelOrder`, `invalidateNonce`).
+- The operator sees order terms before settlement. The retail book is not private.
+- On the retail contract an admin key can pause settlement; it cannot move user funds. On testnet the operator and deployer are one team key.
+
+**How is this different from a DEX aggregator?**
+An aggregator splits one order across pools. This matches two users' opposite orders with each other and uses the pool only for the incoming order's remainder, if the user allowed it. In this build the contract re-reads a DEX quote for each side at inclusion. If any quote differs from the one the plan was priced on, the transaction reverts (`QuoteChanged`); if either side does not beat its quote by its signed minimum, nothing settles (`NoTrade`). Matching opposite orders is a known idea; we do not claim it is new.
+
+**Why an AI copilot, and why a local model?**
+The copilot answers pool questions in plain language with block-pinned numbers and turns a sentence into order fields the user reviews. It has no tool that signs, sends or registers anything, and it refuses transfers, approvals, signing for the user and mainnet execution. It runs locally because institutional orders must not be sent to an external model provider. In our latest local-model test the model picked a tool itself in 1 of 6 turns; the server's rule planner handled the rest with the same tools. So the feature works without the model, and the model adds little today.
+
+**How would an institution be onboarded and checked?**
+Not built. The mandate lists the counterparties an institution allows, and the contract enforces that list, but who may be on it (KYC/AML, licensing) is outside this prototype. Counterparties B to E are test keys, settlement connects to existing infrastructure only through a mock adapter, and the TEE is simulated.
+
+**Why "Dual-Market"? Do retail and institutional orders meet?**
+No, by design. The two markets share the copilot and the fee and price-bound rules (`backend/app/economics/`); each has its own matching code (`optimizer/search.py` for retail, `institutional/routing.py` for institutional). Orders, sessions, data access and execution rights are kept separate per market. Retail orders settle through `QuotedRetailSettlement`, institutional mandates through `InstitutionalSettlement`.
 
 ## Team and license
 
