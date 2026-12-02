@@ -10,7 +10,7 @@ async function selectFxSale(page) {
   await page.getByRole("button", { name: "Sell", exact: true }).click();
 }
 
-test("16:9 retail replay, institution envelope and execution split", async ({
+test("16:9 retail order ticket and institutional envelope", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 810 });
@@ -41,14 +41,8 @@ test("16:9 retail replay, institution envelope and execution split", async ({
       animations: "disabled",
       path: path.resolve(__dirname, "../../.runtime/reports/retail.png"),
     });
-  await page.getByRole("button", { name: "Details" }).click();
-  await page.getByLabel("Market data").selectOption("replay");
-  await page.getByLabel("Close details").click();
-  await page.getByRole("button", { name: "Auto Trade" }).click();
-  await expect(page.locator(".saving")).toHaveText("+0.28894");
-  await expect(costs).toContainText("Itemized historical costs unavailable");
-  await expect(page.getByText("+0.28894", { exact: true })).toBeVisible();
-  await expect(page.getByText("+0.14258", { exact: true })).not.toBeVisible();
+  await expect(page.getByRole("button", { name: "Details", exact: true })).toHaveCount(0);
+  await expect(page.locator("main")).not.toContainText(/demo|[가-힣]/i);
   await page
     .getByRole("button", { name: "Institutional", exact: true })
     .click();
@@ -74,15 +68,12 @@ test("16:9 retail replay, institution envelope and execution split", async ({
   ).toBe(true);
 });
 
-test("no alternate buyer, permissions, new draft and mobile viewport", async ({
+test("inline draft and route permissions on mobile", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByRole("button", { name: "Quote preview", exact: true }).click();
-  await page.getByRole("button", { name: "Details" }).click();
-  await page.getByLabel("Market data").selectOption("simulation");
-  await page.getByLabel("Demo scenario").selectOption("empty");
   await page.getByLabel("Order draft").fill("Buy 800 WHSK");
   await page.getByRole("button", { name: "Apply draft" }).click();
   await expect(page.getByLabel("WHSK quantity")).toHaveValue("800");
@@ -90,11 +81,9 @@ test("no alternate buyer, permissions, new draft and mobile viewport", async ({
     page.getByRole("button", { name: "Buy", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Auto Trade" }).click();
-  await expect(page.getByRole("status")).toHaveText("Original route priced");
-  await expect(page.locator(".saving")).toHaveText("0");
-  await expect(
-    page.getByRole("heading", { name: "Original route estimate" }),
-  ).toBeVisible();
+  await expect(page.getByRole("status", { name: "Execution status" })).toHaveText("Route Found");
+  await expect(page.locator(".saving")).toHaveText(/^\+/);
+  await expect(page.getByLabel("Allow residual HSKSwap trade")).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -102,7 +91,7 @@ test("no alternate buyer, permissions, new draft and mobile viewport", async ({
   ).toBe(true);
 });
 
-test("rotating demo books keep a priced estimate visible during each simulation", async ({
+test("requotes keep the previous estimate visible while the next route loads", async ({
   page,
 }) => {
   await page.goto("/");

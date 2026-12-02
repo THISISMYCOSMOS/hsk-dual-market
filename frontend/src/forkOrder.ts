@@ -41,12 +41,12 @@ export async function submitFork(
       : review;
   const { signature, digest } = await signLocal(draft.maker, draft);
   const settlementSignature = await signFork(draft, ready);
-  onRegister(digest);
   const accepted = await api<{ orderId: string }>("/orders", {
     order: draft,
     signature,
     settlementSignature,
   });
   if (accepted.orderId !== digest) throw Error("Order digest mismatch");
+  onRegister(digest);
   return digest;
 }

@@ -17,13 +17,11 @@
 
 [개인 영수증 및 가격·비용](retail_validation.json) · [기관 목표와 로컬 EVM](institutional_validation.json) · [AI 검증](ai_agent_validation.md)
 
-준비된 개발환경의 전체 시연은 `make demo-all`로 기동한다. 실제 모델을 연결할 때는 사전에 승인된 설정을 주입해야 한다. 개인과 기관의 모델 요청은 같은 구현을 사용하고 원본 기관 데이터는 전용 프로세스 안에 유지된다.
-
 ## 배포와 제출
 
 개인 릴리스 스크립트를 상위 블록 30,900,491의 Fork에서 검증했다. 배포 가스 2,479,629, 당시 추정 비용 약 1.240883 HSK다. 실제 배포 전에 현재 가스·데이터 비용, 팀 지갑, 배포·일시정지·운영·수수료 수령 역할을 재확인해야 한다. 실제 배포 후 생성 영수증에서 manifest를 추출하고 코드 해시와 불변 설정을 검증할 수 있다. [배포 절차](../docs/dual-market/DEPLOYMENT.md) · [배포 기록](deployment_validation.json)
 
-HSKSwap은 공식 Track 1 설명에 있는 DEX다. 실제 사용한 MCP SDK의 개별 가산점 인정 여부는 확인되지 않았다. HSP SDK/Coordinator 결제는 미연결이다. 로컬 Fork 시연과 주최 측 메인넷 배포 조건은 구분해야 한다. [공식 기술 조사](hackathon_tool_compliance.md)
+HSKSwap은 공식 Track 1 설명에 있는 DEX다. 실제 사용한 MCP SDK의 개별 가산점 인정 여부는 확인되지 않았다. HSP SDK/Coordinator 결제는 미연결이다. [공식 기술 조사](hackathon_tool_compliance.md)
 
 ## 로컬 복구 지점
 
@@ -40,6 +38,5 @@ HSKSwap은 공식 Track 1 설명에 있는 DEX다. 실제 사용한 MCP SDK의 �
 - 승인된 모델 설정으로 실제 도구 선택, 재계획, 출력, 지연·비용을 측정해야 한다. 자격증명이 없는 실행은 UI와 smoke 명령에서 BLOCKED로 표시한다.
 - 기관 서버는 CPU 메모리에서 복호화한다. TEE, 외부 기관 플랫폼 API, 실제 은행 원장 및 공개 메인넷 기관 인도는 미검증이다. 공개 운영에는 인증서, 키 교체와 백업 복구, 운영 권한 설정이 필요하다.
 - 수량·조합 탐색과 기관 자금 목표 계획에는 후보 수 및 시간 제한이 있다. 실제 결제 완료 시각이나 전역 최적성을 보장하지 않는다. 개인 브라우저에서 메인넷 실거래를 제출하는 UI는 제공하지 않으며, 팀 파일럿 제출은 별도 서명 CLI로 제한된다.
-- 이번 실행의 산출물은 로컬 결과와 시연 가이드다. 과거 영상은 보존했다. 새 실제 LLM 영상, 공개 배포 주소, Explorer에 게시된 소스는 없다.
 
-[전체 테스트](final_validation.md) · [변경 파일 목록](final_validation.json) · [삭제·이동](deleted_files.md) · [4개 시연 장면](../docs/dual-market/DEMO_GUIDE.md)
+[전체 테스트](final_validation.md) · [변경 파일 목록](final_validation.json) · [삭제·이동](deleted_files.md)

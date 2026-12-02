@@ -115,7 +115,7 @@ def demo(w3, folder, local, scenario, side):
         raise SystemExit(f"Testnet gas required · {account.address} · balance 0")
     if (folder / "deployment.json").exists():
         raise SystemExit(
-            "Existing deployment attempt. Inspect its hash before starting a separate demo."
+            "Existing deployment attempt. Reconcile its transaction before retrying."
         )
     now = int(time.time())
     market = DemoMarket(account.address, scenario, now)
@@ -342,45 +342,13 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--local", action="store_true")
     p.add_argument(
-        "--serve",
-        action="store_true",
-        help="Serve the one-shot institutional settlement demo on localhost:5193",
-    )
-    p.add_argument(
         "--scenario", choices=["direct", "mixed", "costly"], default="direct"
     )
     p.add_argument("--side", choices=["Buy", "Sell"], default="Sell")
-    p.add_argument("--port", type=int, default=5193)
     p.add_argument(
         "--state-dir", type=Path, default=ROOT / ".runtime/institution-testnet"
     )
     args = p.parse_args()
     with connection(args.local) as w3, tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp) if args.local else args.state_dir
-        if args.serve:
-            os.environ.setdefault("HSK_ORDER_LOG", str(ROOT/".runtime/auto-trade.jsonl"))
-            import uvicorn
-            from fastapi import FastAPI
-            from fastapi.staticfiles import StaticFiles
-            from backend.app.api.main import create_app
-
-            relay = create_demo_relay(w3, folder, args.local, args.side)
-            engine = create_app(
-                "sqlite:///" + str(folder / "orders.db"),
-                "MOCK",
-                institutional_relay=relay,
-            )
-            app = FastAPI(lifespan=engine.router.lifespan_context)
-            app.mount("/engine", engine)
-            app.mount("/", StaticFiles(directory=ROOT / "frontend/dist", html=True))
-            print(
-                f"{relay.network} · http://127.0.0.1:{args.port} · one-shot execution code {relay.code}",
-                flush=True,
-            )
-            uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False)
-        else:
-            print(
-                json.dumps(
-                    demo(w3, folder, args.local, args.scenario, args.side), indent=2
-                )
-            )
+        print(json.dumps(demo(w3, folder, args.local, args.scenario, args.side), indent=2))

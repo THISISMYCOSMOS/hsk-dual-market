@@ -1,9 +1,10 @@
 services:
+  web:
+    networks: [default, institution]
   private-api:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    ports: ["127.0.0.1:${HSK_PRIVATE_PORT:-8770}:8770"]
     environment:
       HSK_INSTITUTION_DB: /private-data/book.db
       HSK_INSTITUTION_CONFIG: /run/secrets/book_config

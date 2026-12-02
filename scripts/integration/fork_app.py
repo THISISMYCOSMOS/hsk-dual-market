@@ -75,7 +75,7 @@ def main():
                                   fee_cap_wei=w3.eth.gas_price*2,l1_upper_wei=10**16,budget_wei=10**20)
             os.environ["HSK_DEMO_CONTRACT_OUT"] = str(out)
             relay = create_demo_relay(venue_w3, temp/"venue", local=True)
-            print(f"Institutional venue · Local EVM · one-shot execution code {relay.code}", flush=True)
+            print(f"Institutional venue · Local EVM · Execution authorization: {relay.code}", flush=True)
             app=create_app("sqlite:///"+str(temp/"orders.db"),"FORK",market=market,fork_execution=service,institutional_relay=relay)
             @app.get("/integration/fork")
             def manifest():
@@ -85,7 +85,7 @@ def main():
             ui_port=str(int(os.getenv("HSK_FORK_UI_PORT","5189")))
             ui=subprocess.Popen(["npm","run","dev","--","--bypass-lock","--port",ui_port],cwd=ROOT/"frontend",start_new_session=True,
                                 env={**os.environ,"HSK_VITE_PORT":ui_port,"AGENT_B_API":f"http://127.0.0.1:{api_port}"})
-            print(f"Fork UI http://127.0.0.1:{ui_port} · wallet RPC http://127.0.0.1:{rpc_port} · disposable fixture orders",flush=True)
+            print(f"Workspace http://127.0.0.1:{ui_port} · wallet RPC http://127.0.0.1:{rpc_port}", flush=True)
             uvicorn.run(app,host="127.0.0.1",port=api_port,log_level="warning")
         finally:
             if ui and ui.poll() is None:

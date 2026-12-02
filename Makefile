@@ -25,11 +25,9 @@ dev-fork: demo-all
 market-report:
 	$(PYTHON) scripts/integration/market_report.py
 
-.PHONY: interfaces record-demo
+.PHONY: interfaces
 interfaces:
 	.runtime/venv/bin/python scripts/integration/interfaces.py
-record-demo:
-	node scripts/demo/record.cjs
 
 .PHONY: package
 package:
@@ -41,18 +39,10 @@ institution-local institution-testnet:
 	$(FORGE) build --offline --root contracts --quiet
 	.runtime/venv/bin/python scripts/demo/institution.py --side $(or $(SIDE),Sell) $(if $(filter institution-local,$@),--local)
 
-.PHONY: record-dual test-authorized-fork
-record-dual:
-	node scripts/demo/record.cjs --dual
+.PHONY: test-authorized-fork
 test-authorized-fork:
 	$(FORGE) build --offline --root contracts --quiet
 	.runtime/venv/bin/python -m backend.tests.authorized_fork
-
-.PHONY: dev-institution-local dev-institution-testnet
-dev-institution-local dev-institution-testnet:
-	cd frontend && npm run build
-	$(FORGE) build --offline --root contracts --quiet
-	.runtime/venv/bin/python scripts/demo/institution.py --serve --side $(or $(SIDE),Sell) $(if $(filter dev-institution-local,$@),--local)
 
 .PHONY: test-institution-ui
 test-institution-ui:

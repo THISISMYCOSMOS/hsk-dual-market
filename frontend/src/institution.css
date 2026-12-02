@@ -1,155 +1,286 @@
 .workspace .inst-login,
 .workspace .inst-desk {
-  font:
-    400 15px/1.5 Inter,
-    system-ui,
-    sans-serif;
-  padding: 24px 0 12px;
+  font-size: clamp(14px, 1.15vw, 17px);
+  line-height: 1.45;
+  padding: 14px 0 10px;
 }
-.inst-login,
-.inst-columns {
+
+.inst-login form {
+  max-width: 460px;
+}
+
+.inst-columns,
+.inst-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
 }
-.inst-login h1,
-.inst-desk h1 {
-  font-size: clamp(24px, 3vw, 36px);
-  letter-spacing: -0.05em;
-  margin: 0 0 8px;
+
+.workspace .inst-card h2 {
+  color: #f0f0f2;
+  font-weight: 620;
+  font-size: 1.14em;
+  margin-bottom: 14px;
 }
-.inst-login h2,
-.inst-desk h2 {
-  font-size: 18px;
-  margin: 0 0 16px;
-}
-.inst-login p,
-.inst-desk p {
-  color: #c2cbcc;
-}
-.inst-login form,
-.inst-columns > *,
-.inst-form,
-.inst-agent {
-  padding: 20px;
-  background: #292b2c;
-  border: 1px solid #444849;
-  border-radius: 12px;
-  min-width: 0;
-}
-.inst-login label,
-.inst-desk label {
-  display: grid;
-  gap: 5px;
-  color: #ced4d4;
-  margin: 0 0 13px;
-}
-.inst-login input,
-.inst-desk input,
-.inst-desk select {
-  background: #191b1d;
-  border: 1px solid #596061;
-  padding: 9px 10px;
-  border-radius: 6px;
-  min-width: 0;
-  width: 100%;
-  font-size: 15px;
-}
-.workspace .inst-desk button,
-.workspace .inst-login button,
-.workspace .inst-nav button {
-  background: #353a3a;
-  border: 1px solid #56605f;
-  padding: 8px 13px;
-  margin: 2px 6px 4px 0;
-  font-size: 14px;
-  font-weight: 550;
-}
-.workspace .inst-primary,
-.workspace button.inst-primary {
-  background: #85e5d3;
-  color: #102924;
-  border-color: #85e5d3;
-}
+
 .inst-heading,
 .inst-heading > div:last-child,
-.inst-nav,
-.inst-tabs {
+.inst-order-lookup,
+.workspace .inst-tabs {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
+
 .inst-heading {
   justify-content: space-between;
 }
-.inst-heading span {
-  font-size: 13px;
-  color: #bfcccb;
+
+.workspace .inst-heading h1 {
+  margin-bottom: 3px;
 }
-.inst-tabs {
-  margin: 20px 0 12px;
+
+.inst-heading .inst-id,
+.inst-heading > div:last-child {
+  color: #c4c4c8;
+  font-size: 0.85em;
 }
-.workspace .inst-tabs button[aria-pressed="true"],
-.workspace .inst-nav button[aria-pressed="true"] {
-  border-color: #85e5d3;
-  color: #a6eee0;
+
+.workspace .inst-tabs {
+  margin: 10px 0;
+  border-bottom: 1px solid #434445;
 }
-.inst-nav {
+
+.workspace .inst-tabs button {
+  padding: 8px 12px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+
+.workspace .inst-tabs button[aria-pressed="true"] {
+  border-bottom-color: #f0f0f2;
+}
+
+.workspace .inst-nav {
   margin-top: 12px;
 }
+
 .inst-body {
   border: 0;
   padding: 0;
   min-width: 0;
   margin: 0;
 }
-.inst-grid {
+
+.workspace .inst-card label {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 6px 18px;
+  gap: 5px;
+  color: #c4c4c8;
+  margin-bottom: 12px;
+  min-width: 0;
+  font-size: 0.86em;
 }
-.inst-facts {
-  display: grid;
-  grid-template-columns: minmax(110px, 0.85fr) minmax(0, 1.15fr);
-  gap: 9px;
-  font-size: 14px;
+
+.workspace .inst-card input,
+.workspace .inst-card select {
+  background: #191919;
+  color: #f0f0f2;
+  border: 1px solid #545457;
+  padding: 8px 10px;
+  border-radius: 8px;
+  min-width: 0;
+  width: 100%;
+  height: 39px;
+  box-sizing: border-box;
 }
-.inst-facts dt {
-  color: #bec7c7;
+
+.workspace .inst-card .inst-ticket-amounts input {
+  height: 45px;
+  font-size: 1.5em;
+  font-weight: 550;
 }
-.inst-facts dd {
-  margin: 0;
-  text-align: right;
-}
-.inst-id {
-  overflow-wrap: anywhere;
-  font: 12px/1.5 monospace;
-}
-.inst-desk .inst-check {
+
+.workspace .inst-card .inst-check {
   display: flex;
   align-items: center;
+  gap: 8px;
+  margin-bottom: 0;
 }
-.inst-check input {
+
+.workspace .inst-card input[type="checkbox"] {
   width: auto;
+  height: auto;
+  accent-color: #ededef;
 }
-.inst-login .inst-file {
-  margin-top: 14px;
+
+.inst-ticket-amounts,
+.inst-metric {
+  background: #303031;
+  border-radius: 14px;
+  padding: 12px 15px;
+  margin: 2px 0 12px;
 }
+
+.inst-ticket-amounts > label:last-child {
+  margin-bottom: 0;
+}
+
+.inst-metric {
+  display: grid;
+  gap: 4px;
+}
+
+.inst-metric > span {
+  color: #c4c4c8;
+  font-size: 0.85em;
+}
+
+.inst-metric > strong {
+  display: block;
+  font-size: clamp(22px, 2.7vw, 39px);
+  font-weight: 620;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.inst-order-lookup {
+  align-items: end;
+  margin-bottom: 12px;
+}
+
+.workspace .inst-order-lookup label {
+  margin: 0;
+  flex: 1 1 180px;
+}
+
+.workspace :is(.inst-desk, .inst-login) button:not(.trade-action) {
+  padding: 7px 10px;
+  font-size: 0.9em;
+}
+
+.workspace .inst-card button:not(.trade-action),
+.workspace .inst-heading button,
+.workspace .inst-card .inst-file {
+  border: 1px solid #545457;
+}
+
+.workspace .inst-card button:not(.trade-action) {
+  align-self: start;
+  margin: 6px 0;
+}
+
+.workspace .inst-card .inst-order-lookup button {
+  align-self: end;
+  min-height: 39px;
+  margin: 0;
+}
+.inst-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+.workspace .inst-order-actions .trade-action {
+  width: auto;
+  flex: 1 1 170px;
+  margin: 0;
+}
+.workspace .inst-card .inst-order-actions button:not(.trade-action) {
+  align-self: stretch;
+  margin: 0;
+}
+
+.workspace .inst-card .trade-action {
+  font-size: 1.02em;
+  margin-top: 12px;
+}
+
+.workspace .inst-facts {
+  display: grid;
+  grid-template-columns: minmax(105px, 1fr) minmax(0, 1.15fr);
+  gap: 4px 12px;
+  margin: 10px 0;
+  font-size: 0.86em;
+}
+
+.workspace .inst-facts dt {
+  color: #c4c4c8;
+}
+
+.workspace .inst-facts dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.inst-id {
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, monospace;
+  font-size: 0.83em;
+}
+
+.inst-fill,
+.inst-agent {
+  border-top: 1px solid #434445;
+  margin-top: 16px;
+  padding-top: 12px;
+}
+
+.workspace .inst-fill h3 {
+  font-size: 1em;
+  margin: 0 0 6px;
+}
+
+.workspace .inst-card .inst-file {
+  position: relative;
+  display: inline-flex;
+  border-radius: 6px;
+  margin: 8px 0 0 8px;
+  padding: 7px 10px;
+  color: #eee;
+  cursor: pointer;
+}
+
+.workspace .inst-card .inst-file:focus-within {
+  outline: 2px solid #62decf;
+  outline-offset: 3px;
+}
+
+.workspace .inst-file input {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
 .inst-login [role="alert"],
 .inst-desk [role="alert"] {
   color: #ffb4ab;
 }
+
 @media (max-width: 720px) {
-  .inst-login,
   .inst-columns {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+
   .workspace:has(.inst-view:not([hidden])) {
     width: calc(100% - 18px);
     padding-inline: 14px;
   }
-  .inst-nav {
+
+  .workspace .inst-nav {
     gap: 2px;
   }
+}
+
+.workspace .inst-facts dt,
+.workspace .inst-facts dd {
+  padding-block: 5px;
+}
+.workspace .inst-card .trade-action {
+  background: #9de6d8;
+  color: #112521;
 }

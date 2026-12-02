@@ -14,12 +14,14 @@ Python 3.12, Node 22, npm을 준비한다. Fork와 계약 검증에는 Foundry�
 
 ```sh
 make setup
-make dev
+make dev-fork
 ```
 
-기본 웹 주소는 http://127.0.0.1:5173 이다. 기본 실행은 합성 데모다. `make dev-fork`는 `make demo-all`과 같은 통합 거래 화면, `make demo-private-goal`은 독립된 기관 주문장의 목표 달성·미달 시나리오를 실행한다. 기관 주문장은 같은 웹의 Institutional 탭에서 연다. [기관 서비스 실행](docs/dual-market/INSTITUTIONAL_DEPLOYMENT.md)
+터미널에 준비 메시지가 표시되면 웹에서 **Retail**과 **Institutional**을 전환한다. 기관 접속에는 등록된 계정의 접근 토큰 또는 실행 터미널에 표시되는 세션 파일을 사용한다. [로컬 거래 화면](http://127.0.0.1:5189/)
 
-개인과 기관을 함께 시연할 때는 `make demo-all`을 실행한다. 개인과 기관 모두 http://127.0.0.1:5189/ 에서 연다. Retail과 Institutional 탭으로 전환한다. 기관 주문 3개가 자동 등록되며 Institutional → Private order desk → Import session file에서 터미널에 표시된 demo-session.json을 선택하면 매도 주문이 열린다. Ctrl+C로 두 서비스를 종료한다.
+**Retail → Market execution → Preview route**에서 현재 블록의 견적을 계산한다. **Execution activity**에서 해당 견적의 후보 경로, 선택 근거, 등록 주문의 실행 이벤트와 영수증을 확인한다. [백엔드 코드 위치](docs/dual-market/AGENT-CLI.md)
+
+로컬 개인 정산은 HashKey 포크에서 실행된다. 기관 주문은 별도 원장에 기록되며 승인된 로컬 EVM 인도는 테스트 토큰으로 실행된다. [기관 서비스 설정](docs/dual-market/INSTITUTIONAL_DEPLOYMENT.md)
 
 ## 검증과 배포
 
@@ -30,6 +32,6 @@ make dev
 - `.runtime/venv/bin/python -m scripts.demo.llm_check`는 승인된 모델 설정이 있으면 합성 주문으로 실제 모델·도구 왕복 호출을 검증한다.
 - `make backtest`는 보관된 과거 데이터를 재생한다. 당시 거래 조건·비용·수익 수치는 보관 자료에 해당한다.
 
-[최종 빌드 보고서](reports/FINAL_BUILD_REPORT.md) · [구조](docs/dual-market/FINAL_ARCHITECTURE.md) · [시연](docs/dual-market/DEMO_GUIDE.md) · [배포 절차](docs/dual-market/DEPLOYMENT.md) · [준비 상태](docs/dual-market/MAINNET_READINESS.md) · [환경변수](.env.example)
+[최종 빌드 보고서](reports/FINAL_BUILD_REPORT.md) · [구조](docs/dual-market/FINAL_ARCHITECTURE.md) · [배포 절차](docs/dual-market/DEPLOYMENT.md) · [준비 상태](docs/dual-market/MAINNET_READINESS.md) · [환경변수](.env.example)
 
 [최초 저장소 감사](reports/repository_audit.md) · [파일별 분류](reports/file_inventory.csv) · [정리 내역](reports/deleted_files.md)

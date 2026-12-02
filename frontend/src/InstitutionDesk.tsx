@@ -48,23 +48,29 @@ type Review = {
   tools: { name: string; status: string }[];
 };
 const message = (e: unknown) =>
-  e instanceof Error ? e.message : "Request failed.";
+  e instanceof Error && !/[가-힣]/.test(e.message)
+    ? e.message
+    : "The request could not be completed.";
 const time = (s: number) =>
   new Date(s * 1000).toLocaleString("en-US", {
     timeZone: "UTC",
     timeZoneName: "short",
   });
-const money = (v: number) => {
-  if (!Number.isSafeInteger(v)) return "Outside display precision";
-  const magnitude = BigInt(Math.abs(v));
+const money = (v: number | bigint) => {
+  if (typeof v === "number" && !Number.isSafeInteger(v))
+    return "Outside display precision";
+  const amount = BigInt(v);
+  const magnitude = amount < 0n ? -amount : amount;
   const whole = (magnitude / 1000000n).toLocaleString("en-US");
   const fraction = (magnitude % 1000000n)
     .toString()
     .padStart(6, "0")
     .replace(/0+$/, "")
     .padEnd(2, "0");
-  return (v < 0 ? "−" : "") + whole + "." + fraction + " USDT";
+  return (amount < 0n ? "−" : "") + whole + "." + fraction + " USDT";
 };
+const lots = (value: number) => value.toLocaleString("en-US");
+const cashDirection = (v: number) => (v < 0 ? "Net payment" : "Net proceeds");
 const micros = (value: string) => {
   if (!/^\d+(\.\d{1,6})?$/.test(value))
     throw Error("Enter a USDT amount with up to six decimals.");
@@ -117,24 +123,207 @@ async function request<T>(
   return r.json();
 }
 
-function CashDetails({ leg }: { leg: Leg }) {
+function CashSummary({ leg }: { leg: Leg }) {
   return (
-    <dl className="inst-facts">
-      <dt>Quantity</dt>
-      <dd>
-        {leg.lots.toLocaleString("en-US")} {leg.asset} lots
-      </dd>
-      <dt>Net cash movement</dt>
-      <dd>{money(leg.cashDelta)}</dd>
-      <dt>Total cost / service fee</dt>
-      <dd>
-        {money(leg.cost)} / {money(leg.fee)}
-      </dd>
-      <dt>Improvement vs signed limit</dt>
-      <dd>{money(leg.improvement)}</dd>
-      <dt>Settlement account</dt>
-      <dd className="inst-id">{leg.account}</dd>
-    </dl>
+    <>
+      <div className="inst-metric">
+        <span>{cashDirection(leg.cashDelta)}</span>
+        <strong>{money(Math.abs(leg.cashDelta))}</strong>
+      </div>
+      <dl className="inst-facts">
+        <dt>Fill quantity</dt>
+        <dd>
+          {lots(leg.lots)} {leg.asset} lots
+        </dd>
+        <dt>Total cost</dt>
+        <dd>{money(leg.cost)}</dd>
+        <dt>Service fee</dt>
+        <dd>{money(leg.fee)}</dd>
+        <dt>Improvement vs signed limit</dt>
+        <dd className={leg.improvement > 0 ? "positive" : undefined}>
+          {money(leg.improvement)}
+        </dd>
+        <dt>Settlement account</dt>
+        <dd className="inst-id">{leg.account}</dd>
+      </dl>
+    </>
+  );
+}
+
+type Draft = {
+  asset: string;
+  side: string;
+  quantity: string;
+  price: string;
+  cost: string;
+  fee: string;
+  improvement: string;
+};
+
+function OrderTicket({
+  account,
+  register,
+}: {
+  account: string;
+  register: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  const [draft, setDraft] = useState<Draft>({
+    asset: "WHSK",
+    side: "SELL",
+    quantity: "",
+    price: "",
+    cost: "0",
+    fee: "0",
+    improvement: "0.000001",
+  });
+
+  const enteredAmount = (value: string) => {
+    try {
+      return micros(value);
+    } catch {
+      return null;
+    }
+  };
+  const moneyField = (value: string) => {
+    const raw = enteredAmount(value);
+    return raw === null ? "—" : money(raw);
+  };
+  const quantity = Number(draft.quantity);
+  const limit = enteredAmount(draft.price);
+  const hasQuantity = Number.isSafeInteger(quantity) && quantity > 0;
+  const notional =
+    hasQuantity && limit !== null
+      ? money(BigInt(quantity) * BigInt(limit))
+      : "—";
+  const update = (key: keyof Draft, value: string) =>
+    setDraft((current) => ({ ...current, [key]: value }));
+  return (
+    <form className="inst-columns" onSubmit={register}>
+      <section
+        className="trade-card inst-card"
+        aria-labelledby="institution-order"
+      >
+        <h2 id="institution-order">Limit order</h2>
+        <div className="inst-grid">
+          <label>
+            Side
+            <select
+              name="side"
+              aria-label="Side"
+              value={draft.side}
+              onChange={(e) => update("side", e.target.value)}
+            >
+              <option value="SELL">Sell</option>
+              <option value="BUY">Buy</option>
+            </select>
+          </label>
+          <label>
+            Asset
+            <select
+              name="asset"
+              aria-label="Asset"
+              value={draft.asset}
+              onChange={(e) => update("asset", e.target.value)}
+            >
+              {["WHSK", "WETH", "WBTC"].map((asset) => (
+                <option key={asset}>{asset}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="inst-ticket-amounts">
+          <label>
+            Quantity (lots)
+            <input
+              type="number"
+              min="1"
+              step="1"
+              name="lots"
+              required
+              value={draft.quantity}
+              onChange={(e) => update("quantity", e.target.value)}
+            />
+          </label>
+          <label>
+            Limit per lot (USDT)
+            <input
+              name="price"
+              inputMode="decimal"
+              required
+              value={draft.price}
+              onChange={(e) => update("price", e.target.value)}
+            />
+          </label>
+        </div>
+        <div className="inst-grid">
+          <label>
+            Expiry (local time)
+            <input type="datetime-local" name="expiry" required />
+          </label>
+          <label>
+            Minimum retained lots
+            <input
+              name="reserve"
+              type="number"
+              min="0"
+              step="1"
+              defaultValue="0"
+              required
+            />
+          </label>
+        </div>
+        <label>
+          Settlement account
+          <input name="account" defaultValue={account} required />
+        </label>
+        <label>
+          Approved peers (comma-separated)
+          <input name="peers" required />
+        </label>
+        <label className="inst-check">
+          <input type="checkbox" name="partial" />
+          Allow partial fills
+        </label>
+      </section>
+      <section className="result-card inst-card">
+        <h2>Order review</h2>
+        <div className="inst-metric">
+          <span>
+            {draft.side === "SELL"
+              ? "Gross proceeds at limit"
+              : "Gross spend at limit"}
+          </span>
+          <strong>{notional}</strong>
+        </div>
+        <dl className="inst-facts">
+          <dt>Quantity</dt>
+          <dd>
+            {hasQuantity ? lots(quantity) + " " + draft.asset + " lots" : "—"}
+          </dd>
+          <dt>Limit price</dt>
+          <dd>{moneyField(draft.price)}</dd>
+        </dl>
+        {(
+          [
+            ["cost", "maxCost", "Maximum total cost (USDT)"],
+            ["fee", "maxFee", "Maximum service fee (USDT)"],
+            ["improvement", "minimumImprovement", "Minimum improvement (USDT)"],
+          ] as const
+        ).map(([key, name, label]) => (
+          <label key={name}>
+            {label}
+            <input
+              name={name}
+              inputMode="decimal"
+              value={draft[key]}
+              onChange={(e) => update(key, e.target.value)}
+              required
+            />
+          </label>
+        ))}
+        <button className="trade-action">Sign and register order</button>
+      </section>
+    </form>
   );
 }
 
@@ -176,20 +365,14 @@ export function InstitutionDesk() {
     );
   return (
     <section className="inst-login">
-      <div>
-        <h1>Institutional trading</h1>
-        <p>
-          Sign in to manage private orders, review settlement terms and plan
-          funding.
-        </p>
-      </div>
       <form
+        className="trade-card inst-card"
         onSubmit={(e) => {
           e.preventDefault();
           void connect(entry.trim());
         }}
       >
-        <h2>Institution access</h2>
+        <h1>Institutional access</h1>
         <label>
           Access token
           <input
@@ -200,40 +383,37 @@ export function InstitutionDesk() {
             onChange={(e) => setEntry(e.target.value)}
           />
         </label>
-        <button className="inst-primary" disabled={busy}>
-          Connect session
+        <button disabled={busy}>
+          {busy ? "Connecting…" : "Connect session"}
         </button>
         <label className="inst-file">
-          Import session file
+          Import session
           <input
-            aria-label="Import session file"
+            aria-label="Import session"
             type="file"
             accept=".json,application/json"
             disabled={busy}
             onChange={async (e) => {
               const f = e.target.files?.[0];
               if (!f) return;
+              e.currentTarget.value = "";
               try {
                 if (f.size > 8192) throw Error();
                 const d = JSON.parse(await f.text());
                 if (
                   typeof d.accessToken !== "string" ||
                   !d.accessToken ||
-                  typeof d.orderId !== "string"
+                  (d.orderId !== undefined && typeof d.orderId !== "string")
                 )
                   throw Error();
-                orderPath(d.orderId);
-                await connect(d.accessToken, d.orderId);
+                if (d.orderId) orderPath(d.orderId);
+                await connect(d.accessToken.trim(), d.orderId);
               } catch {
                 setError("Invalid session file.");
               }
             }}
           />
         </label>
-        <small>
-          For a local demo, select the demo-session.json file shown in the
-          launch terminal.
-        </small>
         {error && <p role="alert">{error}</p>}
       </form>
     </section>
@@ -407,7 +587,10 @@ function AuthenticatedDesk({
           <span className="inst-id">{session.owner}</span>
         </div>
         <div>
-          <span>{session.role} · Simulated ledger</span>
+          <span>
+            {session.role === "trader" ? "Trading enabled" : "Read only"} ·
+            Local ledger
+          </span>
           <button disabled={busy} onClick={logout}>
             Disconnect
           </button>
@@ -433,7 +616,7 @@ function AuthenticatedDesk({
       <fieldset className="inst-body" disabled={busy}>
         {tab === "Orders" && (
           <div className="inst-columns">
-            <section>
+            <section className="trade-card inst-card">
               <h2>Order ticket</h2>
               {history.length > 0 && (
                 <label>
@@ -458,14 +641,15 @@ function AuthenticatedDesk({
                     <option value="">Select an order</option>
                     {history.map((r) => (
                       <option key={r.orderId} value={r.orderId}>
-                        {r.side} {r.asset} · {r.remaining} lots open ·{" "}
-                        {r.orderId.slice(0, 10)}
+                        {r.side === "SELL" ? "Sell" : "Buy"} {r.asset} ·{" "}
+                        {lots(r.remaining)} lots open · {r.orderId.slice(0, 10)}
                       </option>
                     ))}
                   </select>
                 </label>
               )}
               <form
+                className="inst-order-lookup"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void run(async () => {
@@ -492,88 +676,85 @@ function AuthenticatedDesk({
               </form>
               {order && (
                 <>
-                  <h3>
-                    {order.order.side === "BUY" ? "Buy" : "Sell"}{" "}
-                    {order.order.asset}
-                  </h3>
+                  <div className="inst-metric">
+                    <span>
+                      {order.order.side === "BUY" ? "Buy" : "Sell"}{" "}
+                      {order.order.asset} · Limit
+                    </span>
+                    <strong>{money(order.order.limitMicroUSDTPerLot)}</strong>
+                    <span>per lot</span>
+                  </div>
+                  <div className="inst-order-actions">
+                    <button
+                      className="trade-action"
+                      disabled={!order.remaining}
+                      onClick={() =>
+                        void run(async () => {
+                          setPreview(null);
+                          const v = await request<Preview>(
+                            token,
+                            orderPath(id) + "/preview",
+                            {},
+                          );
+                          setNow(Date.now());
+                          setPreview(v);
+                        })
+                      }
+                    >
+                      Preview settlement
+                    </button>
+                    <button
+                      onClick={() =>
+                        void run(async () =>
+                          setAi(
+                            await request<Review>(token, "/agent/review", {
+                              orderId: id,
+                              intent: "review",
+                            }),
+                          ),
+                        )
+                      }
+                    >
+                      Review with AI
+                    </button>
+                  </div>
                   <dl className="inst-facts">
                     <dt>Original / remaining</dt>
                     <dd>
                       {order.order.lots.toLocaleString("en-US")} /{" "}
                       {order.remaining.toLocaleString("en-US")} lots
                     </dd>
-                    <dt>Limit per lot</dt>
-                    <dd>{money(order.order.limitMicroUSDTPerLot)}</dd>
                     <dt>Order expiry</dt>
                     <dd>{time(order.order.expiry)}</dd>
                     <dt>Settlement account</dt>
                     <dd className="inst-id">{order.order.account}</dd>
+                    <dt>Maximum total cost</dt>
+                    <dd>{money(order.order.maxCost)}</dd>
+                    <dt>Maximum service fee</dt>
+                    <dd>{money(order.order.maxFee)}</dd>
+                    <dt>Minimum improvement</dt>
+                    <dd>{money(order.order.minimumImprovement)}</dd>
+                    <dt>Minimum retained lots</dt>
+                    <dd>
+                      {order.order.minimumRemainingLots.toLocaleString("en-US")}
+                    </dd>
+                    <dt>Partial fills</dt>
+                    <dd>{order.order.partial ? "Allowed" : "All or none"}</dd>
+                    <dt>Approved peers</dt>
+                    <dd className="inst-id">
+                      {order.order.approvedPeers.map((peer) => (
+                        <div key={peer}>{peer}</div>
+                      ))}
+                    </dd>
                   </dl>
-                  <details>
-                    <summary>Signed trading limits</summary>
-                    <dl className="inst-facts">
-                      <dt>Maximum total cost</dt>
-                      <dd>{money(order.order.maxCost)}</dd>
-                      <dt>Maximum service fee</dt>
-                      <dd>{money(order.order.maxFee)}</dd>
-                      <dt>Minimum improvement</dt>
-                      <dd>{money(order.order.minimumImprovement)}</dd>
-                      <dt>Minimum retained lots</dt>
-                      <dd>
-                        {order.order.minimumRemainingLots.toLocaleString(
-                          "en-US",
-                        )}
-                      </dd>
-                      <dt>Partial fills</dt>
-                      <dd>{order.order.partial ? "Allowed" : "All or none"}</dd>
-                      <dt>Approved peers</dt>
-                      <dd className="inst-id">
-                        {order.order.approvedPeers.map((peer) => (
-                          <div key={peer}>{peer}</div>
-                        ))}
-                      </dd>
-                    </dl>
-                  </details>
-                  <button
-                    disabled={!order.remaining}
-                    onClick={() =>
-                      void run(async () => {
-                        setPreview(null);
-                        const v = await request<Preview>(
-                          token,
-                          orderPath(id) + "/preview",
-                          {},
-                        );
-                        setNow(Date.now());
-                        setPreview(v);
-                      })
-                    }
-                  >
-                    Preview settlement
-                  </button>
-                  <button
-                    onClick={() =>
-                      void run(async () =>
-                        setAi(
-                          await request<Review>(token, "/agent/review", {
-                            orderId: id,
-                            intent: "review",
-                          }),
-                        ),
-                      )
-                    }
-                  >
-                    Review with AI
-                  </button>
                 </>
               )}
             </section>
-            <section>
+            <section className="result-card inst-card">
               <h2>Settlement review</h2>
               {preview?.own ? (
                 <>
-                  <CashDetails leg={preview.own} />
-                  <p className="inst-id">Plan {preview.planHash}</p>
+                  <CashSummary leg={preview.own} />
                   <p role="status">
                     {ttl
                       ? "Approval expires in " + ttl + "s"
@@ -587,7 +768,7 @@ function AuthenticatedDesk({
                   )}
                   {trader && (
                     <button
-                      className="inst-primary"
+                      className="trade-action"
                       disabled={!ttl || !precise}
                       onClick={() =>
                         void run(async () => {
@@ -603,14 +784,14 @@ function AuthenticatedDesk({
                           );
                           setNote(
                             r.status === "MOCK_SETTLED"
-                              ? "Settlement confirmed on the simulated ledger."
+                              ? "Settlement confirmed."
                               : "No eligible plan.",
                           );
                           setOrder(await request<Order>(token, orderPath(id)));
                         })
                       }
                     >
-                      Confirm simulated settlement
+                      Confirm settlement
                     </button>
                   )}
                 </>
@@ -624,96 +805,22 @@ function AuthenticatedDesk({
                 </p>
               )}
               {order?.fills.map((leg) => (
-                <div key={leg.tradeId}>
+                <div key={leg.tradeId} className="inst-fill">
                   <h3>Fill receipt</h3>
                   <p className="inst-id">Trade {leg.tradeId}</p>
-                  <CashDetails leg={leg} />
+                  <CashSummary leg={leg} />
                 </div>
               ))}
             </section>
           </div>
         )}
         {tab === "New order" && (
-          <form className="inst-form" onSubmit={register}>
-            <h2>Signed mandate</h2>
-            <div className="inst-grid">
-              <label>
-                Asset
-                <select name="asset" aria-label="Asset">
-                  {["WHSK", "WETH", "WBTC"].map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Side
-                <select name="side" aria-label="Side">
-                  <option value="SELL">Sell</option>
-                  <option value="BUY">Buy</option>
-                </select>
-              </label>
-              <label>
-                Quantity (lots)
-                <input type="number" min="1" step="1" name="lots" required />
-              </label>
-              {[
-                ["price", "Limit per lot (USDT)", ""],
-                ["maxCost", "Maximum total cost (USDT)", "0"],
-                ["maxFee", "Maximum service fee (USDT)", "0"],
-                [
-                  "minimumImprovement",
-                  "Minimum improvement (USDT)",
-                  "0.000001",
-                ],
-              ].map(([key, label, value]) => (
-                <label key={key}>
-                  {label}
-                  <input
-                    name={key}
-                    inputMode="decimal"
-                    defaultValue={value}
-                    required
-                  />
-                </label>
-              ))}
-              <label>
-                Minimum retained lots
-                <input
-                  name="reserve"
-                  type="number"
-                  min="0"
-                  step="1"
-                  defaultValue="0"
-                  required
-                />
-              </label>
-              <label>
-                Expiry (local time)
-                <input type="datetime-local" name="expiry" required />
-              </label>
-              <label>
-                Settlement account
-                <input name="account" defaultValue={session.owner} required />
-              </label>
-              <label>
-                Approved peers (comma-separated)
-                <input name="peers" required />
-              </label>
-              <label className="inst-check">
-                <input type="checkbox" name="partial" />
-                Allow partial fills
-              </label>
-            </div>
-            <p>
-              Improvement is measured against the signed limit. The registered
-              wallet signs the order commitment.
-            </p>
-            <button className="inst-primary">Sign and register order</button>
-          </form>
+          <OrderTicket account={session.owner} register={register} />
         )}
         {tab === "Funding" && (
           <div className="inst-columns">
             <form
+              className="trade-card inst-card"
               onSubmit={(e) => {
                 e.preventDefault();
                 void run(() => funding(false));
@@ -746,7 +853,7 @@ function AuthenticatedDesk({
                   }}
                 />
               </label>
-              <button className="inst-primary">Calculate funding plan</button>
+              <button className="trade-action">Calculate funding plan</button>
               <button
                 type="button"
                 onClick={() => void run(() => funding(true))}
@@ -754,7 +861,7 @@ function AuthenticatedDesk({
                 Review goal with AI
               </button>
             </form>
-            <section>
+            <section className="result-card inst-card">
               <h2>Funding projection</h2>
               {goal ? (
                 <>
@@ -763,9 +870,14 @@ function AuthenticatedDesk({
                       ? "Target achievable"
                       : "Funding shortfall"}
                   </h3>
-                  <p>Shortfall · {money(goal.shortfallMicroUSDT)}</p>
-                  {goal.steps.map((l, i) => (
-                    <CashDetails key={i} leg={l} />
+                  <div className="inst-metric">
+                    <span>Shortfall</span>
+                    <strong>{money(goal.shortfallMicroUSDT)}</strong>
+                  </div>
+                  {goal.steps.map((leg, i) => (
+                    <div className="inst-fill" key={i}>
+                      <CashSummary leg={leg} />
+                    </div>
                   ))}
                 </>
               ) : (

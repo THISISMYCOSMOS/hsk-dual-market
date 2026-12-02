@@ -1,0 +1,216 @@
+.workspace .execution-activity {
+  display: grid;
+  gap: 16px;
+  padding: 22px 0 12px;
+  color: #ededee;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.workspace .execution-heading,
+.execution-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.workspace .execution-heading {
+  position: static;
+  padding: 0;
+  height: auto;
+  background: none;
+  border: 0;
+}
+
+.workspace .execution-heading h1 {
+  font-size: 24px;
+  margin: 0;
+}
+
+.workspace .execution-card {
+  min-width: 0;
+  border: 1px solid #48494d;
+  border-radius: 12px;
+  padding: 16px;
+  background: #262729;
+}
+
+.workspace .execution-card h2 {
+  color: inherit;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.execution-card-heading label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.workspace .execution-card select,
+.workspace .execution-review input,
+.workspace .execution-review textarea {
+  min-width: 0;
+  border: 1px solid #64676b;
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: #202124;
+  color: #ededee;
+}
+
+.execution-columns,
+.execution-summary {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.execution-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 14px;
+}
+
+.execution-summary div {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: #303236;
+}
+
+.execution-summary strong {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.execution-summary span,
+.execution-heading span,
+.execution-note,
+.execution-events time,
+.execution-settlements p {
+  color: #bfc5ca;
+}
+
+.execution-table {
+  overflow: auto;
+  max-height: 290px;
+  border-top: 1px solid #414348;
+}
+
+.workspace .execution-table table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace .execution-table th,
+.workspace .execution-table td {
+  padding: 7px 9px;
+  border-bottom: 1px solid #414348;
+  text-align: left;
+}
+
+.workspace .execution-table thead th {
+  position: sticky;
+  top: 0;
+  background: #262729;
+  color: #bfc5ca;
+}
+
+.execution-table tr[data-selected="true"] {
+  color: #a4eedc;
+  background: #2c3b3a;
+}
+
+.execution-settlements,
+.execution-events {
+  display: grid;
+  margin: 9px 0 0;
+  padding: 0;
+  max-height: 280px;
+  overflow: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.execution-settlements li,
+.execution-events li {
+  padding: 9px 0;
+  border-bottom: 1px solid #414348;
+}
+
+.execution-settlements li > div {
+  display: flex;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.execution-settlements p {
+  margin: 3px 0;
+}
+
+.workspace .execution-quote-link {
+  padding: 0;
+  color: #a4eedc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.execution-settlements code,
+.execution-review pre {
+  color: #d2dadd;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.execution-events li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 1px 10px;
+}
+
+.execution-events li > span:nth-of-type(2) {
+  grid-column: 2;
+  color: #bfc5ca;
+}
+
+.execution-notice {
+  margin: 0;
+  color: #f1cf99;
+}
+
+.workspace .execution-review h3 {
+  margin: 0 0 10px;
+}
+.workspace .execution-review label {
+  display: grid;
+  max-width: 440px;
+  margin: 7px 0;
+}
+.workspace .execution-review button {
+  padding: 6px 10px;
+  border: 1px solid #64676b;
+}
+
+@media (max-width: 720px) {
+  .execution-columns,
+  .execution-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.quote-evaluation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 6px 12px;
+  font-size: 0.9em;
+  margin-bottom: 0;
+}
+.quote-evaluation dd {
+  text-align: right;
+}

@@ -13,7 +13,7 @@ const tabs = [
   "Agent Activity",
   "Execution History",
   "Analytics & Verification",
-  "Demo Mode",
+  "Order Entry",
 ] as const;
 type Page = (typeof tabs)[number];
 const titles: Record<Page, string> = {
@@ -22,12 +22,15 @@ const titles: Record<Page, string> = {
   "Agent Activity": "Agent activity",
   "Execution History": "Execution history",
   "Analytics & Verification": "Market verification",
-  "Demo Mode": "Local simulation",
+  "Order Entry": "Order entry",
 };
 function activePage(): Page {
   return (
-    tabs.find((t) => encodeURIComponent(t) === location.hash.slice(1)) ||
-    "Trade"
+    tabs.find(
+      (t) =>
+        encodeURIComponent(t) === location.hash.slice(1) ||
+        (t === "Order Entry" && location.hash === "#Demo%20Mode"),
+    ) || "Trade"
   );
 }
 function App() {
@@ -43,9 +46,9 @@ function App() {
       .then((v) =>
         setEngineMode(
           v.mode === "FORK"
-            ? "FORK_SIMULATION"
+            ? "HSK fork"
             : v.mode === "MOCK"
-              ? "SYNTHETIC · MOCK"
+              ? "Local order book"
               : "UNVERIFIED",
         ),
       )
@@ -117,7 +120,6 @@ function App() {
         <main>
           <div className="page-head">
             <div>
-              <small>Verification-based AI Optimal Execution Agent</small>
               <h1>{titles[page]}</h1>
             </div>
             <Tag>
@@ -138,7 +140,9 @@ function App() {
               <code>{wallet.account}</code>
               <span>Chain {wallet.chain}</span>
               {wallet.chain !== 177 && page === "Trade" ? (
-                <button onClick={wallet.switchChain}>Switch to HashKey Chain</button>
+                <button onClick={wallet.switchChain}>
+                  Switch to HashKey Chain
+                </button>
               ) : wallet.chain === 177 ? (
                 <span>
                   HSK / WHSK / USDT ·{" "}
@@ -157,11 +161,15 @@ function App() {
           ) : page === "Analytics & Verification" ? (
             <>
               <Observations />
-              {data && <Analytics data={data} />}
+              {data && (
+                <>
+                  <Analytics data={data} />
+                  <Simulation data={data} />
+                </>
+              )}
             </>
-          ) : page === "Demo Mode" ? (
+          ) : page === "Order Entry" ? (
             <>
-              {data && <Simulation data={data} />}
               <BackendView
                 section="Local Order"
                 account={wallet.account}
@@ -196,6 +204,17 @@ function EntryPoint() {
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
-  return hash && tabs.some(t => "#" + encodeURIComponent(t) === hash) ? <><a href="#" className="return-market">HSK Dual-Market</a><App /></> : <DualMarket />;
+  return hash &&
+    (hash === "#Demo%20Mode" ||
+      tabs.some((t) => "#" + encodeURIComponent(t) === hash)) ? (
+    <>
+      <a href="#" className="return-market">
+        HSK Dual-Market
+      </a>
+      <App />
+    </>
+  ) : (
+    <DualMarket />
+  );
 }
 createRoot(document.getElementById("root")!).render(<EntryPoint />);

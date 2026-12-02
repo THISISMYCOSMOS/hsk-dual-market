@@ -32,7 +32,7 @@ def main():
             except OSError:
                 probe.bind(("127.0.0.1",0))
                 api_port=probe.getsockname()[1]
-    print(f"Demo http://127.0.0.1:{web_port} · Engine http://127.0.0.1:{api_port}", flush=True)
+    print(f"Workspace http://127.0.0.1:{web_port} · Engine http://127.0.0.1:{api_port}", flush=True)
     with ExitStack() as stack:
         work=Path(stack.enter_context(tempfile.TemporaryDirectory())) if options.test else ROOT/".runtime"
         work.mkdir(exist_ok=True)

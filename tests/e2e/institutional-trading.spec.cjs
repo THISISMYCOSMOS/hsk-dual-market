@@ -68,8 +68,8 @@ test("unified institutional desk signs, previews and settles the approved plan",
     await expect(seller.getByText("Model unavailable",{exact:false})).toBeVisible();
     await seller.getByRole("button",{name:"Orders",exact:true}).click();
     await seller.getByRole("button",{name:"Preview settlement"}).click();
-    await seller.getByRole("button",{name:"Confirm simulated settlement"}).click();
-    await expect(seller.getByText("Settlement confirmed on the simulated ledger.")).toBeVisible();
+    await seller.getByRole("button",{name:"Confirm settlement"}).click();
+    await expect(seller.getByText("Settlement confirmed.")).toBeVisible();
     await pages[1].getByRole("button",{name:"Load order"}).click();
     await expect(pages[1].getByRole("heading",{name:"Fill receipt"})).toBeVisible();
     await expect(seller.locator("main")).not.toContainText(/[가-힣]/);

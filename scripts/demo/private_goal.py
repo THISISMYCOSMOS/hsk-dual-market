@@ -45,7 +45,7 @@ def run(serve=False):
                 primary=key
         if serve:
             import uvicorn
-            login = Path(tmp)/"demo-session.json"
+            login = Path(tmp)/"institution-session.json"
             with os.fdopen(os.open(login, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as stream:
                 json.dump({"accessToken":tokens[0], "orderId":primary, "expires":expiry}, stream)
             port = int(os.getenv("HSK_PRIVATE_PORT","8770"))

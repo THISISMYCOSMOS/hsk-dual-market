@@ -45,7 +45,7 @@ def run(check):
         ready = False
         while True:
             if any(child.poll() is not None for child in processes):
-                raise RuntimeError("DEMO_SERVICE_EXITED")
+                raise RuntimeError("WORKSPACE_SERVICE_EXITED")
             if not ready:
                 try:
                     with urlopen(f"http://127.0.0.1:{ui}/institution-api/health", timeout=2) as res:
@@ -58,7 +58,7 @@ def run(check):
                     print(f"Retail and Institutional ready at http://127.0.0.1:{ui}/",flush=True)
                 except (URLError,TimeoutError,ValueError):
                     if time.monotonic()>deadline:
-                        raise RuntimeError("DEMO_STARTUP_TIMEOUT") from None
+                        raise RuntimeError("WORKSPACE_STARTUP_TIMEOUT") from None
             if ready and check:
                 return
             time.sleep(1)

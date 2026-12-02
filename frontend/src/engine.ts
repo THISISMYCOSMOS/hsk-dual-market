@@ -25,7 +25,7 @@ export async function api<T>(
   });
   if (!r.ok)
     throw Error(
-      "Agent B API " + r.status + " · " + (await r.text()).slice(0, 220),
+      "Execution API " + r.status + " · " + (await r.text()).slice(0, 220),
     );
   if (!r.headers.get("content-type")?.includes("application/json"))
     throw Error("Execution API unavailable.");
@@ -134,7 +134,7 @@ export async function signLocal(
   if (!provider && !demoSigner) throw Error("Connect a wallet.");
   async function verify() {
     if (demoSigner) {
-      if (demoSigner.address !== account) throw Error("Demo account changed");
+      if (demoSigner.address !== account) throw Error("Local account changed");
       return;
     }
     const [chain, accounts] = await Promise.all([

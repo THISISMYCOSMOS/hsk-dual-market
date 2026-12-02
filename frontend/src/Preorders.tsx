@@ -40,7 +40,7 @@ export function RetailPreorder({
       </button>
       {mode === "MOCK" && (
         <small>
-          {signer ? "Demo account · simulated funds" : "Simulated funds"}
+          {signer ? "Local account" : "Local order book"}
         </small>
       )}
       {mode === "FORK" && <small>Local fork · chain 31337</small>}

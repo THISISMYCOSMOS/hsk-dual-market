@@ -8,4 +8,4 @@ LLM_PROVIDER=openai와 승인된 LLM_MODEL, OPENAI_API_KEY를 서버에 공급�
 
 AI 검토는 요청 단위로 동작한다. 등록된 서명 주문의 상시 감시와 자동 재계산은 이벤트 작업자가 담당한다. 실제 모델의 속도, 선택 품질, 토큰 비용은 별도 실측이 필요하다.
 
-실제 모델 검증 명령은 `.runtime/venv/bin/python -m scripts.demo.llm_check`이다. 실행할 때 임시 DB와 합성 지갑을 생성하며 모델에 주문 제출 도구를 제공하지 않는다. 설정이 없으면 BLOCKED를 반환한다. 개인 웹의 Details → AI order review 또는 Institutional → Funding → Review goal with AI에서 각 서비스의 권한 범위로 호출할 수 있다.
+실제 모델 검증 명령은 `.runtime/venv/bin/python -m scripts.demo.llm_check`이다. 임시 DB와 테스트 지갑으로 검토 도구를 호출한다. 모델 설정이 없으면 BLOCKED를 반환한다. 서버의 도구 호출과 거래 엔진의 실행 흐름은 구조화 로그로 확인한다. [백엔드 실행 추적](AGENT-CLI.md)

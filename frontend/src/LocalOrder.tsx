@@ -118,7 +118,7 @@ export function LocalOrderForm({
         "Connect to a local mock or fork service.",
       );
     if (demoSigner && service.mode !== "MOCK")
-      throw Error("Demo signing requires MOCK mode.");
+      throw Error("The local account is unavailable on this network.");
     const order = composeOrder(terms, account);
     setFork(service.mode === "FORK" ? await forkReview(order) : null);
     setMode(service.mode);
@@ -202,22 +202,16 @@ export function LocalOrderForm({
       {!preorder && (
         <>
           <div className="section-head">
-            <h2>Signed local order</h2>
+            <h2>Signed order</h2>
             <Tag>
               {mode === "FORK"
-                ? "FORK_SIMULATION"
+                ? "HSK fork"
                 : mode === "MOCK"
-                  ? "SYNTHETIC"
+                  ? "Local order book"
                   : mode}{" "}
               · 31337
             </Tag>
           </div>
-          <p>
-            The order is recorded in the local order book after signing.{" "}
-            {mode === "FORK"
-              ? "Fork execution requires separate policy and settlement signatures. Cost bounds are simulated."
-              : "The mock ledger uses simulated balances."}
-          </p>
         </>
       )}
       <fieldset disabled={working} style={{ border: 0, padding: 0, margin: 0 }}>
@@ -352,10 +346,6 @@ export function LocalOrderForm({
                 ? "Expires " + preorderExpiry(Number(draft.expiry))
                 : `Expiry ${new Date(Number(draft.expiry) * 1000).toISOString()} · ${draft.priority} · ${draft.timing}`}
             </p>
-            <details>
-              <summary>{"Signing details"}</summary>
-              <pre>{JSON.stringify(draft, null, 2)}</pre>
-            </details>
             {fork && (
               <>
                 <p>
@@ -376,12 +366,6 @@ export function LocalOrderForm({
                   )}{" "}
                   {draft.kind === "EXACT_IN" ? "WHSK" : "USDT"}
                 </p>
-                <details>
-                  <summary>
-                    {"Settlement terms"}
-                  </summary>
-                  <pre>{JSON.stringify(fork.server, null, 2)}</pre>
-                </details>
                 {fork.allowance < fork.required && (
                   <button
                     onClick={() =>

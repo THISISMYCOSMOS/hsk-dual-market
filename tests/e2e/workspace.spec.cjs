@@ -87,7 +87,7 @@ test("wallet → reviewed typed data → database → own off-chain cancellation
 }) => {
   const user = localAccount();
   await wallet(page, user);
-  await page.goto("/#Demo%20Mode");
+  await page.goto("/#Order%20Entry");
   await page.getByRole("button", { name: "Connect wallet" }).click();
   await page
     .getByLabel("Draft an order")
@@ -112,7 +112,7 @@ test("wallet → reviewed typed data → database → own off-chain cancellation
 });
 test("chain change invalidates signature review", async ({ page }) => {
   await wallet(page, localAccount());
-  await page.goto("/#Demo%20Mode");
+  await page.goto("/#Order%20Entry");
   await page.getByRole("button", { name: "Connect wallet" }).click();
   await page.getByRole("button", { name: "Review order" }).click();
   await expect(
@@ -208,7 +208,7 @@ test("mobile archive review and unavailable market never show a transaction rece
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/#Demo%20Mode");
+  await page.goto("/#Analytics%20%26%20Verification");
   await page.getByLabel("Verification scenario").selectOption("too_costly");
   await expect(page.getByText("Additional costs exceed potential savings")).toBeVisible();
   await page.getByRole("link", { name: "Trade", exact: false }).click();
@@ -285,7 +285,7 @@ test("retail crossing pre-order fills against a signed resting order", async ({
   await page.getByRole("button", { name: "Quote preview", exact: true }).click();
   await page.getByRole("button", { name: "Conditional order", exact: true }).click();
   const form = page.getByRole("region", { name: "Retail pre-order" });
-  await expect(form).toContainText("Demo account");
+  await expect(form).toContainText("Local account");
   if (process.env.HSK_CAPTURE) {
     await page.setViewportSize({ width: 1440, height: 810 });
     await page.screenshot({
