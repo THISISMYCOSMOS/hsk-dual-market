@@ -74,48 +74,46 @@ def tool_call(name):
 
 
 def test_local_api_tool_messages_are_normalized_and_keep_sensitive_data_on_server(monkeypatch):
+    def native_call(name):
+        return {"function": {"name": name, "arguments": {}}}
+
     responses = [
-        {"tool_calls": [dict(tool_call("optimize_private_order"), extra="drop-provider-metadata")]},
-        {"tool_calls": [tool_call("validate_plan")]},
+        {"tool_calls": [dict(native_call("optimize_private_order"), extra="drop-provider-metadata")]},
+        {"tool_calls": [native_call("validate_plan")]},
         {"content": '{"decision":"REVIEW_PLAN"}'},
     ]
     captured = []
 
-    def post(url, *, headers, timeout, json):
+    def post(self, url, *, timeout, json):
         captured.append(deepcopy(json))
-        assert url == "http://127.0.0.1:11434/v1/chat/completions"
-        assert not headers and "response_format" not in json
-        assert json["parallel_tool_calls"] is False
-        return httpx.Response(
-            200, request=httpx.Request("POST", url),
-            json={"choices": [{"message": responses.pop(0)}], "usage": {"total_tokens": 5}},
-        )
+        assert url == "http://127.0.0.1:11434/api/chat"
+        assert not self.trust_env and not json["think"] and "format" not in json
+        return httpx.Response(200, request=httpx.Request("POST", url),
+                              json={"message": responses.pop(0), "prompt_eval_count": 4, "eval_count": 1})
 
-    monkeypatch.setattr("backend.app.agent.orchestrator.httpx.post", post)
+    monkeypatch.setattr(httpx.Client, "post", post)
     result = review("institution", "review", {
         "optimize_private_order": lambda: ("CHECKED", {"order": "private-raw-mandate"}),
         "validate_plan": lambda: ("CHECKED", {}),
-    }, Chat("fixture", local=True))
+    }, Chat("fixture", "http://127.0.0.1:11434"))
     assert result["decision"] == "REVIEW_PLAN" and result["tokens"] == 15
-    assert captured[-1]["messages"][2]["tool_calls"] == [tool_call("optimize_private_order")]
+    assert captured[-1]["messages"][2]["tool_calls"] == [native_call("optimize_private_order")]
+    assert captured[-1]["messages"][3]["tool_name"] == "optimize_private_order"
     assert "private-raw-mandate" not in json.dumps(captured)
 
 
-@pytest.mark.parametrize("reply", [
-    {"choices": []},
-    {"choices": [{"message": ["invalid"]}]},
-    None,
-])
-def test_external_provider_failure_returns_read_only_decision(monkeypatch, reply):
-    request = httpx.Request("POST", "http://127.0.0.1:11434/v1/chat/completions")
+@pytest.mark.parametrize("reply", [{}, {"message": ["invalid"]}, None])
+def test_local_provider_failure_returns_read_only_decision(monkeypatch, reply):
+    request = httpx.Request("POST", "http://127.0.0.1:11434/api/chat")
 
     def post(*args, **kwargs):
         if reply is None:
             raise httpx.ReadTimeout("timeout", request=request)
         return httpx.Response(200, request=request, json=reply)
 
-    monkeypatch.setattr("backend.app.agent.orchestrator.httpx.post", post)
-    result = review("retail", "review", {"validate_plan": lambda: pytest.fail("Tool was invoked")}, Chat("fixture", local=True))
+    monkeypatch.setattr(httpx.Client, "post", post)
+    result = review("retail", "review", {"validate_plan": lambda: pytest.fail("Tool was invoked")},
+                    Chat("fixture", "http://127.0.0.1:11434"))
     assert result["decision"] == "NEEDS_DATA"
     assert result["plannerError"] == "MODEL_OR_TOOL_UNAVAILABLE"
     assert result["llmCalls"] == 1 and not result["executionAuthorized"]

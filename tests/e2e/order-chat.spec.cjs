@@ -40,6 +40,13 @@ test("retail order chat requires conflict resolution before changing the signed 
   await ticket.getByRole("button", { name: "Open order chat" }).click();
   await send(dialog, "왜 아직 안 됐어?");
   await expect(dialog.getByText(/대기 중입니다/)).toBeVisible();
+  await expect(dialog.getByText("Last matching scan", { exact: true })).toBeVisible();
+  await send(dialog, "지갑 잔액 알려줘");
+  await expect(dialog.getByText("WHSK balance", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("MOCK", { exact: true })).toBeVisible();
+  await send(dialog, "목표 100,001 USDT까지 얼마 필요해?");
+  await expect(dialog.getByText("Shortfall (USDT)", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("1", { exact: true })).toBeVisible();
 });
 
 test("institutional order chat marks a loosened price and uses it in the submitted order", async ({ page }) => {

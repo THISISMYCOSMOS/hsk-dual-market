@@ -190,6 +190,16 @@ class MarketData:
     ):
         return self._quote(token_in, token_out, amount_out, block_ref, True)
 
+    def get_wallet_snapshot(self, wallet, spender=None):
+        def read(n, header):
+            tokens = (A["WHSK"], A["USDT"])
+            calls = [call(token, "70a08231", wallet, block=n) for token in tokens]
+            if spender:
+                calls.extend(call(token, "dd62ed3e", wallet, spender, block=n) for token in tokens)
+            data = [words(row)[0] for row in self.rpc.batch(calls)]
+            return {"balances": dict(zip(tokens, data[:2])), "allowances": dict(zip(tokens, data[2:]))}
+        return self._read("latest", read, ("wallet-snapshot", wallet, spender))
+
     def get_wallet_balance(self, wallet, token, block_ref="latest"):
         def read(n, h):
             if token is None:

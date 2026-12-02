@@ -11,6 +11,9 @@ type ChatRequest = {
   text: string;
   orderId?: string;
   orderToken?: string;
+  walletAddress?: string;
+  goalTarget?: string;
+  goalDeadline?: number;
 };
 type Reply = {
   proposals: ChatValues;
@@ -21,6 +24,7 @@ type Reply = {
   question: string | null;
   unsupported: string | null;
   explanation: string | null;
+  facts?: Record<string, string>;
 };
 const labels: Record<Field, string> = {
   amount: "Quantity", price: "Limit price", hours: "Expiry hours", side: "Side",
@@ -32,11 +36,14 @@ function textValue(value?: Value) {
   return value === undefined || value === "" ? "—" : typeof value === "boolean" ? (value ? "Enabled" : "Disabled") : value;
 }
 
-export function OrderChat({ context, current, orderId, orderToken, apply, request, disabled }: {
+export function OrderChat({ context, current, orderId, orderToken, walletAddress, goalTarget, goalDeadline, apply, request, disabled }: {
   context: ChatRequest["context"];
   current: ChatValues;
   orderId?: string;
   orderToken?: string;
+  walletAddress?: string;
+  goalTarget?: string;
+  goalDeadline?: number;
   apply?: (values: ChatValues) => void;
   request?: (data: ChatRequest) => Promise<Reply>;
   disabled?: boolean;
@@ -51,7 +58,7 @@ export function OrderChat({ context, current, orderId, orderToken, apply, reques
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const currentSnapshot = JSON.stringify({ current, orderId, orderToken });
+  const currentSnapshot = JSON.stringify({ current, orderId, orderToken, walletAddress, goalTarget, goalDeadline });
   const fields = Object.keys(labels) as Field[];
   const proposed = reply ? fields.filter((field) => field in reply.proposals) : [];
   const conflicts = proposed.filter((field) => reply?.comparison[field]?.relation === "conflict");
@@ -69,7 +76,7 @@ export function OrderChat({ context, current, orderId, orderToken, apply, reques
     setError("");
     setFeedback("");
     try {
-      const data = { context, text: text.trim(), current, orderId, orderToken };
+      const data = { context, text: text.trim(), current, orderId, orderToken, walletAddress, goalTarget, goalDeadline };
       setReply(await (request ? request(data) : api<Reply>("/agent/order-chat", data)));
       setSnapshot(currentSnapshot);
       setChoices({});
@@ -107,6 +114,8 @@ export function OrderChat({ context, current, orderId, orderToken, apply, reques
       {error && <p role="alert">{error}</p>}
       {feedback && <p role="status">{feedback}</p>}
       {reply?.explanation && <p role="status">{reply.explanation}</p>}
+      {!!Object.keys(reply?.facts ?? {}).length && <dl>{Object.entries(reply?.facts ?? {}).map(([label, value]) =>
+        <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
       {reply?.question && <p role="status">{reply.question}</p>}
       {reply?.unsupported && <p role="status">Not applied · {reply.unsupported}</p>}
       {reply && apply && proposed.map((field) => {

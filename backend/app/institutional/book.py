@@ -274,6 +274,7 @@ class Book:
         with self.transaction() as db:
             db.execute("SAVEPOINT projection")
             wid = self.wallet_id(owner)
+            starting_cash = self.get(db, wid).get("USDT", 0)
             steps = []
             while self.get(db, wid).get("USDT", 0) < target and time.time() < deadline and len(steps) < 16:
                 rows = self.orders(db)
@@ -293,7 +294,9 @@ class Book:
                     row = rows[leg["id"]]
                     row["remaining"] -= leg["lots"]
                     self.put(db, leg["id"], "order", row)
-            short = max(0, target - self.get(db, wid).get("USDT", 0))
+            projected_cash = self.get(db, wid).get("USDT", 0)
+            short = max(0, target - projected_cash)
             db.execute("ROLLBACK TO projection")
             return dict(status="SHORTFALL" if short else "FEASIBLE", shortfallMicroUSDT=short,
+                        startingCashMicroUSDT=starting_cash, projectedCashMicroUSDT=projected_cash,
                         steps=steps, settlementTimeVerified=False)

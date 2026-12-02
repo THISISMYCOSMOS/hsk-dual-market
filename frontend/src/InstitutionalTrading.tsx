@@ -211,6 +211,8 @@ export function InstitutionalTrading({
     [now, setNow] = useState(Date.now());
   const [target, setTarget] = useState(""),
     [deadline, setDeadline] = useState("");
+  let chatDeadline: number | undefined;
+  try { chatDeadline = localTimestamp(deadline, "deadline"); } catch { /* The funding form accepts only a valid deadline. */ }
   const [history, setHistory] = useState<OrderSummary[]>([]);
   const [historyUnavailable, setHistoryUnavailable] = useState(false);
   const activeOperation = useRef(false);
@@ -690,6 +692,10 @@ export function InstitutionalTrading({
                   }}
                 >
                   <h2>Funding target</h2>
+                  <OrderChat context="institution" current={{}}
+                    goalTarget={/^\d{1,18}(?:\.\d{1,6})?$/.test(target) ? target : undefined}
+                    goalDeadline={chatDeadline}
+                    request={(data) => forAccount("/agent/order-chat", data)} />
                   <label>
                     Target cash balance (USDT)
                     <input

@@ -47,7 +47,7 @@ llama-server -m /path/to/Qwen3-1.7B-Q8_0.gguf \
 ```
 
 ```sh
-LLM_PROVIDER=ollama LLM_MODEL=qwen3-1.7b-q8 \
+LLM_PROVIDER=llamacpp LLM_MODEL=qwen3-1.7b-q8 \
   .runtime/venv/bin/python -m scripts.demo.hackathon.ai \
   --output "$capture/ai/live-local-review.json"
 ```

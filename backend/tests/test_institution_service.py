@@ -56,7 +56,19 @@ def test_isolated_book_end_to_end(tmp_path):
     assert c.post("/agent/order-chat", json=chat, headers=header(3)).status_code == 404
     result = c.post("/agent/order-chat", json=chat, headers=header(0)).json()
     assert "대기 중" in result["explanation"] and "999" not in result["explanation"]
+    assert result["facts"]["Suggested next step"] == "Review the order conditions"
     assert result["llmCalls"] == 0 and result["proposals"] == {}
+    account_chat = {"context": "institution", "text": "지갑 잔액 알려줘"}
+    wallet = c.post("/agent/order-chat", json=account_chat, headers=header(0)).json()
+    assert wallet["facts"] == {"Source": "MOCK_LEDGER", "USDT balance": "0", "WHSK inventory (lots)": "110"}
+    funding_chat = {**account_chat, "text": "목표 1,200 USDT까지 얼마 필요해?", "goalDeadline": int(time.time()) + 60}
+    funding = c.post("/agent/order-chat", json=funding_chat, headers=header(0)).json()
+    assert funding["facts"]["Target (USDT)"] == "1200"
+    assert funding["facts"]["Available cash (USDT)"] == "0"
+    assert funding["facts"]["Eligible projected fills"] == "1"
+    assert funding["facts"]["Projected WHSK sales (lots)"] == "100"
+    assert float(funding["facts"]["Shortfall (USDT)"]) < 1200
+    assert c.post("/agent/order-chat", json=account_chat, headers=header(0)).json()["facts"] == wallet["facts"]
     with book.transaction() as db:
         assert db.execute("SELECT count(*) FROM proposals").fetchone()[0] == 0
     preview = c.post(url+"/preview", headers=header(0)).json()

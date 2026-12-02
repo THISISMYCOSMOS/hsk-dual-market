@@ -128,7 +128,7 @@ def main():
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     chat = configured(include_local=True)
-    provider = "NOT_CONFIGURED" if chat is None else "LOCAL_COMPATIBLE_API" if chat.local else "OPENAI_API"
+    provider = "NOT_CONFIGURED" if chat is None else "LOCAL_COMPATIBLE_API" if chat.compatible else "OLLAMA"
     env = {
         "HSK_NETWORK": "MOCK", "HSK_ACTION_MODE": "SIMULATION", "HSK_ORDER_LOG": "",
         "AGENT_MAX_RUNTIME": "45", "AGENT_MAX_EXECUTION_STEPS": "5",

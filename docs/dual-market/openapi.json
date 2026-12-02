@@ -2501,6 +2501,43 @@
             ],
             "title": "Orderid"
           },
+          "walletAddress": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^0x[0-9a-fA-F]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Walletaddress"
+          },
+          "goalTarget": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{1,18}(?:\\.\\d{1,6})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goaltarget"
+          },
+          "goalDeadline": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMaximum": 9007199254740992.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goaldeadline"
+          },
           "orderToken": {
             "anyOf": [
               {

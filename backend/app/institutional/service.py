@@ -1,4 +1,5 @@
 """Dedicated institutional API. Only this process receives the book key and tenancy configuration."""
+from collections import Counter
 import hashlib
 import json
 import os
@@ -14,6 +15,7 @@ from pydantic import Field
 from web3 import Web3
 from ..agent.orchestrator import Review, configured, review
 from ..agent.order_chat import Request as OrderChatRequest, respond as order_chat_respond
+from ..agent.wallet_status import units
 from .book import Book, Mandate, Submission
 from ..schemas.orders import Hash, Model
 
@@ -119,21 +121,50 @@ def create_app(book=None, principals=None):
 
     @app.post("/agent/order-chat")
     def order_chat(data: OrderChatRequest, p=Depends(identity)):
-        if data.context != "institution" or not data.orderId:
-            raise HTTPException(422, "INSTITUTION_ORDER_REQUIRED")
+        if data.context != "institution":
+            raise HTTPException(422, "INSTITUTION_CONTEXT_REQUIRED")
         owner = access(p)
         def facts(_request):
+            if not data.orderId:
+                return None
             now = int(time.time())
             with book.transaction() as db:
                 order = book.owned(db, owner, data.orderId)
                 remaining = order["remaining"]
                 status = "FILLED" if not remaining else "EXPIRED" if order["order"]["expiry"] <= now else "OPEN"
                 reason = None
-                if status == "OPEN" and not book.choices(db, data.orderId, order, book.orders(db), now):
-                    reason = "NO_COUNTERPARTY"
-            return dict(status=status, reason=reason, partiallyFilled=bool(order["fills"]))
+                if status == "OPEN":
+                    choices = book.choices(db, data.orderId, order, book.orders(db), now)
+                    if not choices:
+                        reason = "NO_COUNTERPARTY"
+                    elif not order["order"].get("autoMatch"):
+                        reason = "APPROVAL_REQUIRED"
+            return dict(status=status, reason=reason, partiallyFilled=bool(order["fills"]),
+                        expiresAt=order["order"]["expiry"], lastChecked=now)
 
-        return order_chat_respond(data, lookup=facts, only_reasons=True, use_model=False)
+        def wallet(_request):
+            with book.transaction() as db:
+                balances = book.get(db, book.wallet_id(owner))
+            detail = {"Source": "MOCK_LEDGER", "USDT balance": units(balances.get("USDT", 0))}
+            detail.update({f"{asset} inventory (lots)": str(value)
+                           for asset, value in sorted(balances.items()) if asset != "USDT"})
+            return detail
+
+        def funding(request, target):
+            result = book.goal(owner, target, request.goalDeadline)
+            sales = Counter()
+            for step in result["steps"]:
+                sales[step["asset"]] += step["lots"]
+            return dict(explanation="조건에 맞는 등록 주문을 기준으로 계산한 모의 자금 전망입니다. 체결 시각은 확정되지 않았습니다.",
+                        facts={"Source": "MOCK_LEDGER", "Available cash (USDT)": units(result["startingCashMicroUSDT"]),
+                               "Projected cash (USDT)": units(result["projectedCashMicroUSDT"]),
+                               "Shortfall (USDT)": units(result["shortfallMicroUSDT"]),
+                               "Eligible projected fills": str(len(result["steps"])),
+                               **{f"Projected {asset} sales (lots)": str(lots)
+                                  for asset, lots in sorted(sales.items())}})
+
+        return order_chat_respond(data, lookup=facts, wallet=wallet, funding=funding,
+                                  only_reasons=True, use_model=False)
 
     @app.post("/agent/review")
     def agent_review(data: Review, p=Depends(identity)):

@@ -21,6 +21,7 @@ from ..agent.mcp_client import verify as mcp_verify
 from ..agent.intent import Intent, parse_user_intent
 from ..agent.order_chat import Request as OrderChatRequest, respond as order_chat_respond
 from ..agent.worker import Worker
+from ..agent.wallet_status import snapshot as wallet_snapshot, units
 from ..agent.tools import Ask, handlers, route_tools
 from ..execution.mock import check
 from ..models import tables as db
@@ -429,7 +430,7 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
             view = shared_book.get(preorders.id(data.orderToken)) or preorders.get(data.orderToken)
             if view:
                 return dict(status=view["status"], partiallyFilled=bool(view.get("fills")),
-                            reason="NO_COUNTERPARTY")
+                            reason="NO_COUNTERPARTY", expiresAt=view.get("expiry"))
         if data.context != "retail" or not data.orderId:
             return None
         ask = Ask(text=data.text[:1200], orderId=data.orderId)
@@ -440,16 +441,61 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
         order, comparison = result["order"], result["comparison"]["comparison"]
         candidates = [row for row in comparison.get("candidates", []) if row["kind"] != "DEX_ONLY"]
         reasons = {row.get("reason") for row in candidates}
-        reason = next((code for code in ("FEE_CAP_OR_COST_LIMIT", "INSUFFICIENT_SAVING",
-                                        "COST_BOUND_UNKNOWN") if code in reasons), None)
+        reason = next((code for code in ("INSUFFICIENT_BALANCE", "INSUFFICIENT_ALLOWANCE",
+                                        "FEE_CAP_OR_COST_LIMIT", "INSUFFICIENT_SAVING",
+                                        "COST_BOUND_UNKNOWN", "SIMULATION_FAILED") if code in reasons), None)
         if order["status"] in {"OPEN", "UNFILLED"} and comparison and not candidates:
             reason = "NO_COUNTERPARTY"
-        return dict(status=order["status"], reason=reason,
+        if order["status"] == "OPEN" and comparison.get("selected") and order["order"].get("allowAutoExecution") is False:
+            reason = "APPROVAL_REQUIRED"
+        quote_id = result["comparison"]["quoteId"]
+        last_checked = duration = None
+        if quote_id is not None:
+            with store.engine.connect() as conn:
+                evaluation = conn.execute(select(db.events.c.at, db.events.c.payload).where(
+                    db.events.c.kind == "ECONOMIC_VALIDATION",
+                    db.events.c.payload["quoteId"].as_string() == str(quote_id)).order_by(db.events.c.id.desc()).limit(1)).first()
+            if evaluation:
+                last_checked, payload = evaluation
+                duration = payload.get("matchingMs")
+        return dict(status=order["status"], reason=reason, expiresAt=int(order["order"]["expiry"]),
+                    lastChecked=last_checked, matchingMs=duration,
                     partiallyFilled=int(order["remaining"]) < int(order["order"]["fixedAmount"]))
+
+    def retail_wallet(data):
+        if data.context != "retail" or profile.name not in {"MAINNET", "MAINNET_FORK", "MOCK"}:
+            return None
+        wallet = data.walletAddress
+        if not wallet and data.orderId:
+            with store.engine.connect() as conn:
+                try:
+                    wallet = store.one(conn, data.orderId)["maker"]
+                except KeyError:
+                    return None
+        if not wallet:
+            return None
+        configured_spender = os.getenv("HSK_TEAM_SETTLEMENT")
+        return wallet_snapshot(worker, wallet, usage.provider, configured_spender)
+
+    def retail_wallet_facts(data):
+        state = retail_wallet(data)
+        return state[0] if state else None
+
+    def retail_goal(data, target):
+        state = retail_wallet(data)
+        if state is None:
+            return None
+        details, cash = state
+        return dict(explanation="현재 USDT 잔액을 기준으로 목표까지 남은 금액입니다.",
+                    facts={"Source": details["Source"], "Available cash (USDT)": units(cash),
+                           "Shortfall (USDT)": units(max(0, target - cash))})
 
     @app.post("/agent/order-chat")
     def order_chat(data: OrderChatRequest):
-        result = order_chat_respond(data, lookup=order_chat_facts, use_model=demo_enabled)
+        result = order_chat_respond(data, lookup=order_chat_facts,
+                                   wallet=retail_wallet_facts,
+                                   funding=retail_goal if data.context == "retail" else None,
+                                   monitor=configured() if demo_enabled else None, use_model=demo_enabled)
         if result["llmCalls"]:
             with store.write() as conn:
                 store.emit(conn, "AI_CALL", {k: result[k] for k in ("llmCalls", "tokens", "latencyMs")})

@@ -2,6 +2,9 @@
 import hashlib
 import json
 import os
+import re
+from threading import BoundedSemaphore
+from urllib.parse import urlsplit
 import time
 from typing import Literal
 import httpx
@@ -18,42 +21,113 @@ class Summary(Model):
     decision: Literal["REVIEW_PLAN", "WAIT", "NEEDS_DATA"]
 
 
+TRADE_MODEL = "qwen3:1.7b"
+CHAT_MODEL = "qwen2.5:3b"
+_model_slot = BoundedSemaphore(1)
+
+
+def loopback_url():
+    url = os.getenv("HSK_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+    return url if loopback_url_for(url) else None
+
+
+def native_messages(messages):
+    result, names = [], {}
+    for message in messages:
+        role = message["role"]
+        row = {"role": role, "content": message.get("content") or ""}
+        if role == "tool":
+            row["tool_name"] = names[message["tool_call_id"]]
+        if message.get("tool_calls"):
+            row["tool_calls"] = []
+            for call in message["tool_calls"]:
+                function = call["function"]
+                names[call["id"]] = function["name"]
+                row["tool_calls"].append({"function": {"name": function["name"],
+                                                        "arguments": json.loads(function["arguments"])}})
+        result.append(row)
+    return result
+
+
 class Chat:
-    def __init__(self, model, key=None, local=False):
-        self.model, self.key, self.local = model, key, local
+    def __init__(self, model, url, *, compatible=False):
+        if not loopback_url_for(url):
+            raise ValueError("LOCAL_MODEL_URL_REQUIRED")
+        if not re.fullmatch(r"[a-zA-Z0-9._/-]+(?::[a-zA-Z0-9._-]+)?", model) or re.search(
+            r"(?:^|[:/-])cloud(?:$|[:/-])", model, re.I
+        ):
+            raise ValueError("LOCAL_MODEL_REQUIRED")
+        self.model, self.url = model, url
+        self.compatible = compatible
 
     def __call__(self, messages, tools, timeout, *, schema=None, max_tokens=None):
-        endpoint = ("http://127.0.0.1:11434/v1/chat/completions" if self.local else
-                    "https://api.openai.com/v1/chat/completions")
-        headers = {"Authorization": "Bearer " + self.key} if self.key else {}
-        payload = dict(model=self.model, messages=messages)
-        if tools:
-            payload.update(tools=tools, parallel_tool_calls=False)
-        if max_tokens is not None:
-            payload["max_tokens" if self.local else "max_completion_tokens"] = max_tokens
-        # Local servers can apply the JSON grammar before emitting a function call.
-        # The final decision is always validated by Summary after any tool turns.
-        if not self.local or not tools:
-            payload["response_format"] = {
-                "type": "json_schema",
-                "json_schema": {"name": "order_draft" if schema else "review", "strict": True, "schema": schema or Summary.model_json_schema()},
-            }
-        result = httpx.post(endpoint, headers=headers, timeout=timeout, json=payload)
-        result.raise_for_status()
-        data = result.json()
-        if not isinstance(data, dict) or not isinstance(data.get("choices"), list) or not data["choices"]:
-            raise ValueError("INVALID_MODEL_RESPONSE")
-        return data["choices"][0]["message"], data.get("usage", {})
+        started = time.monotonic()
+        if not _model_slot.acquire(timeout=max(0, min(timeout, 1.0))):
+            raise TimeoutError("LOCAL_MODEL_BUSY")
+        try:
+            remaining = timeout - (time.monotonic() - started)
+            if remaining <= 0:
+                raise TimeoutError("LOCAL_MODEL_BUSY")
+            with httpx.Client(trust_env=False) as client:
+                if self.compatible:
+                    payload = dict(model=self.model, messages=messages, max_tokens=max_tokens or 160)
+                    if tools:
+                        payload.update(tools=tools, parallel_tool_calls=False)
+                    else:
+                        payload["response_format"] = {"type": "json_schema", "json_schema": {
+                            "name": "local_result", "strict": True, "schema": schema or Summary.model_json_schema()}}
+                    response = client.post(self.url + "/v1/chat/completions", timeout=remaining, json=payload)
+                    response.raise_for_status()
+                    data = response.json()
+                    return data["choices"][0]["message"], data.get("usage", {})
+                payload = dict(model=self.model, messages=native_messages(messages), stream=False, think=False,
+                               keep_alive="5m", options={"num_ctx": 2048, "num_predict": max_tokens or 160,
+                                                         "temperature": 0})
+                if tools:
+                    payload["tools"] = tools
+                if schema or not tools:
+                    payload["format"] = schema or Summary.model_json_schema()
+                response = client.post(self.url + "/api/chat", timeout=remaining, json=payload)
+                response.raise_for_status()
+                data = response.json()
+        finally:
+            _model_slot.release()
+        message = data["message"]
+        if not isinstance(message, dict):
+            raise ValueError("INVALID_LOCAL_MODEL_RESPONSE")
+        calls = message.get("tool_calls") or []
+        if calls:
+            message = {**message, "tool_calls": [
+                {"id": f"local_{len(messages)}_{index}", "type": "function",
+                 "function": {"name": call["function"]["name"],
+                              "arguments": json.dumps(call["function"]["arguments"])}}
+                for index, call in enumerate(calls)
+            ]}
+        return message, {"total_tokens": int(data.get("prompt_eval_count") or 0) + int(data.get("eval_count") or 0)}
 
 
-def configured(*, include_local=False):
-    model = os.getenv("LLM_MODEL")
-    provider = os.getenv("LLM_PROVIDER", "openai")
-    if include_local and provider == "ollama" and model:
-        return Chat(model, local=True)
-    if provider == "openai" and model and os.getenv("OPENAI_API_KEY"):
-        return Chat(model, os.environ["OPENAI_API_KEY"])
-    return None
+def loopback_url_for(url):
+    try:
+        parts = urlsplit(url)
+        return (parts.scheme == "http" and parts.hostname in {"localhost", "127.0.0.1", "::1"}
+                and parts.username is None and not (parts.path or parts.query or parts.fragment)
+                and parts.port is not None)
+    except (TypeError, ValueError):
+        return False
+
+
+def configured(*, kind="trade", include_local=False):
+    model = os.getenv("HSK_CHAT_MODEL" if kind == "chat" else "HSK_TRADE_MODEL") or os.getenv("LLM_MODEL")
+    provider = os.getenv("LLM_PROVIDER") or ("ollama" if model else "")
+    if provider != "ollama" and (not include_local or provider != "llamacpp"):
+        return None
+    url = loopback_url()
+    if url is None:
+        return None
+    try:
+        return Chat(model or (CHAT_MODEL if kind == "chat" else TRADE_MODEL), url, compatible=provider == "llamacpp")
+    except ValueError:
+        return None
 
 
 def plan_hash(data):

@@ -205,7 +205,7 @@ export function LocalOrderForm({
   );
   return (
     <section className="panel">
-      <OrderChat context="retail" orderId={lastOrder?.account === account ? lastOrder?.id : undefined}
+      <OrderChat context="retail" walletAddress={account ?? undefined} orderId={lastOrder?.account === account ? lastOrder?.id : undefined}
         current={{ side: terms.side, amount: terms.amount, price: terms.price, hours: terms.hours,
           allowPartial: terms.allowPartial, allowDex: terms.allowDex, fee: terms.fee,
           serviceFee: terms.serviceFee, saving: terms.saving, allowAutoExecution: terms.allowAutoExecution }}

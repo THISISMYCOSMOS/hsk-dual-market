@@ -56,13 +56,15 @@ class Worker:
                 snapshot = source()
                 reused = self.fork.existing_approvals([entry, *others], snapshot.block_number)
                 return reuse_settlement_approvals(snapshot, reused)
+        quote_started = time.monotonic()
         market = collect(snapshot_source, entry, others, now, search)
         result = compare(entry, others, market, int(time.time()), search)
+        matching_ms = round((time.monotonic() - quote_started) * 1000)
         state("OPTIMIZATION")
         qid = conn.execute(
             db.quotes.insert().values(order_id=entry.id, comparison=result)
         ).inserted_primary_key[0]
-        state("ECONOMIC_VALIDATION", quoteId=str(qid))
+        state("ECONOMIC_VALIDATION", quoteId=str(qid), matchingMs=matching_ms)
         while (selected := result["selected"]) and (self.mode == "MOCK" or self.fork):
             if approved and (result["blockHash"] != approved["blockHash"] or selected != approved["candidate"] or int(time.time()) >= approved["expires"]):
                 raise ValueError("APPROVED_PLAN_CHANGED")
