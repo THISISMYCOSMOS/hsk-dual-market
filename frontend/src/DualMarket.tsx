@@ -352,6 +352,15 @@ export function DualMarket() {
           throw Error("Unknown execution mode");
         setEngineMode(result.mode);
         if (result.mode === "FORK") {
+          void import("./forkOrder")
+            .then(({ resumeFork }) => resumeFork())
+            .then((id) => {
+              if (!id) return;
+              sessionStorage.setItem("hsk-fork-primary", id);
+              setPending(id);
+              setStatus("Submitting");
+            })
+            .catch(() => {});
           const saved = sessionStorage.getItem("hsk-fork-primary");
           if (saved) {
             setPending(saved);

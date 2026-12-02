@@ -1,6 +1,26 @@
 import { getAddress } from "viem";
 import { api, composeOrderTerms, signLocal } from "./engine";
 import { approveFork, forkReview, signFork } from "./fork";
+import { registerOnce, resolveSaved, type Io } from "./signedPayload";
+
+const UNRESOLVED = "hsk-fork-unresolved";
+const io = (): Io => ({
+  key: UNRESOLVED,
+  storage: sessionStorage,
+  exists: (digest) =>
+    api<unknown>("/orders/" + digest).then(
+      () => true,
+      (e: Error) => {
+        if (/Execution API 404/.test(e.message)) return false;
+        throw e;
+      },
+    ),
+  post: (body) => api<{ orderId: string }>("/orders", body),
+});
+
+/** After a reload: settle a signed order whose POST outcome is unknown. Never signs. */
+export const resumeFork = () => resolveSaved(io());
+
 
 export async function submitFork(
   side: "Buy" | "Sell",
@@ -30,6 +50,12 @@ export async function submitFork(
   if (BigInt(chain) !== 31337n) throw Error("Connect a wallet on local chain 31337.");
   const [owner] = await provider.request({ method: "eth_requestAccounts" });
   if (!owner) throw Error("Wallet connection required");
+  // Resolve a previously signed, unresolved order first: it is resent as-is, never re-signed.
+  const resumed = await resolveSaved(io());
+  if (resumed) {
+    onRegister(resumed);
+    return resumed;
+  }
   const draft = { maker: getAddress(owner), ...terms };
   const review = await forkReview(draft);
   if (review.balance < review.required)
@@ -38,14 +64,11 @@ export async function submitFork(
     review.allowance < review.required
       ? await approveFork(draft, review)
       : review;
-  const { signature, digest } = await signLocal(draft.maker, draft);
-  const settlementSignature = await signFork(draft, ready);
-  const accepted = await api<{ orderId: string }>("/orders", {
-    order: draft,
-    signature,
-    settlementSignature,
+  const digest = await registerOnce(io(), async () => {
+    const { signature, digest } = await signLocal(draft.maker, draft);
+    const settlementSignature = await signFork(draft, ready);
+    return { digest, body: { order: draft, signature, settlementSignature } };
   });
-  if (accepted.orderId !== digest) throw Error("Order digest mismatch");
   onRegister(digest);
   return digest;
 }
