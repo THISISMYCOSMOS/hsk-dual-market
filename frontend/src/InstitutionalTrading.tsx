@@ -643,7 +643,7 @@ export function InstitutionalTrading({
                               );
                               setNote(
                                 r.status === "MOCK_SETTLED"
-                                  ? "Settlement confirmed."
+                                  ? "Mock-ledger settlement recorded locally. No on-chain transaction was made."
                                   : "No eligible plan.",
                               );
                               setOrder(null);
@@ -660,13 +660,16 @@ export function InstitutionalTrading({
                       {preview
                         ? "No eligible match meets the signed terms."
                         : order?.fills.length
-                          ? "Settlement recorded."
+                          ? "Fills below are local mock-ledger records."
                           : "Preview an open order to review its fill and fees."}
                     </p>
                   )}
                   {order?.fills.map((leg) => (
                     <div key={leg.tradeId} className="inst-fill">
                       <h3>Fill receipt</h3>
+                      <p role="note">
+                        Local mock ledger. This is not an on-chain record.
+                      </p>
                       <p className="inst-id">Trade {leg.tradeId}</p>
                       <CashSummary leg={leg} />
                     </div>

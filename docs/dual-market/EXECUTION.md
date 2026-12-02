@@ -90,7 +90,7 @@ PYTHONPATH=. .runtime/venv/bin/python scripts/demo/compare_retail_policy.py --fo
 
 ### 테스트넷
 
-기본 MockInstitutionalAdapter는 견적을 모의 수락한다. 전용 프로세스에서만 HSKTestnetAdapter를 활성화한다. 브라우저 경로의 정산 권한은 서명된 주문의 delivery 필드와 로컬 운영자 일회용 코드에 묶여 있다. 이 데모에서 브라우저 키는 비공개 거래 의도에 서명하고 별도의 합성 정산 지갑들이 최종 지갑·수량·대금을 승인한다. 정산 어댑터는 원본 주문 및 RFQ 기록을 온체인으로 보내지 않는다. 단일 호출 안의 한 이전이라도 실패하면 전체 토큰 이전이 롤백된다.
+기본 MockInstitutionalAdapter는 견적을 모의 수락한다. 전용 프로세스에서만 HSKTestnetAdapter를 활성화한다. 브라우저 경로의 정산 권한은 서명된 주문의 delivery 필드와 로컬 운영자 일회용 코드에 묶여 있다. 온체인 정산 권한은 기관의 자기 키에 있다. 기관 키가 원본 주문 커밋, 방향, 전체 수량, 한도 가격, 만료, 허용 거래 상대 목록을 EIP-712 Mandate로 서명하고, InstitutionalSettlement가 서명·만료·허용 상대·한도 가격·수량 일치·같은 주문의 재정산 금지를 온체인에서 강제한다. 운영자 키는 배포, 테스트 토큰 발행, 가스 납부와 전송만 맡으며 이 조건을 바꿀 수 없다. 거래 상대 B–E의 키는 서버가 생성한 모의 키로 실제 상대방 승인이 아니다. CLI는 별도의 institution 키로 서명하고, 브라우저용 서명 도우미(`signSettlementMandate`)는 있으나 현재 화면 흐름은 이를 호출하지 않는다. 데모 컨트랙트는 체인당 한 번 배포되며 deployment.json과 서명된 정산 원문이 충돌 복구 기록 역할을 한다. 정산 어댑터는 원본 주문 및 RFQ 기록을 온체인으로 보내지 않는다. 단일 호출 안의 한 이전이라도 실패하면 전체 토큰 이전이 롤백된다.
 
 `make institution-testnet`은 `.runtime/institution-testnet`의 전용 테스트 지갑을 사용한다. 최초 사용 시 로컬에 암호화 키스토어와 테스트 전용 비밀번호 파일을 소유자 전용 권한으로 생성한다. 로컬 운영자가 두 파일을 모두 읽을 수 있다. 두 파일은 Git 및 소스 ZIP에서 제외된다. 초기 잔액이 0이면 수신 주소를 출력하고 배포 전에 중단한다. 체인 133에서 해당 주소에 테스트 HSK가 들어오면 같은 명령으로 진행할 수 있다. 선택한 거래처의 테스트 잔액과 allowance만 초기화한다. 정산 해시는 deployment.json의 배포 해시와 별도의 submission.json에 기록된다. 같은 상태 디렉터리는 재제출하지 않는다. [HashKey 공식 네트워크 정보](https://docs.hskchain.net/docs/Build-on-HashKey-Chain/network-info) · [공식 테스트넷 수도꼭지](https://faucet.hsk.xyz/)
 

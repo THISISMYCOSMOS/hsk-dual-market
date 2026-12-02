@@ -1,9 +1,77 @@
-"""Final-fill adapter. Market discovery and unselected quotes stay off-chain."""
+"""Final-fill adapter. Market discovery and unselected quotes stay off-chain.
 
+The institution authorizes settlement with its own key: an EIP-712 mandate over the terms of its
+original private order (asset, side, full quantity, limit price, expiry, permitted counterparties).
+InstitutionalSettlement enforces those terms on-chain; the operator key only pays gas and relays.
+"""
+
+from .deployment import checkpoint
+from .private import commitment
 from .routing import venue
-from eth_account.messages import encode_defunct
+from eth_account import Account
+from eth_account.messages import encode_defunct, encode_typed_data
 from web3 import Web3, IPCProvider
 from web3.exceptions import TransactionNotFound
+
+MANDATE_FIELDS = [
+    {"name": "intent", "type": "bytes32"},
+    {"name": "institution", "type": "address"},
+    {"name": "asset", "type": "address"},
+    {"name": "cashToken", "type": "address"},
+    {"name": "buysAsset", "type": "bool"},
+    {"name": "qty", "type": "uint256"},
+    {"name": "limitPrice", "type": "uint256"},
+    {"name": "expiry", "type": "uint64"},
+    {"name": "counterparties", "type": "address[]"},
+]
+MANDATE_TYPE = "Mandate(" + ",".join(f"{f['type']} {f['name']}" for f in MANDATE_FIELDS) + ")"
+DOMAIN = {"name": "HSK Institutional Settlement", "version": "1"}
+
+
+def permitted_peers(taker):
+    """Counterparties the signed order permits, in a canonical order shared with the browser."""
+    return [p for p in sorted(taker.peers) if venue(p) in taker.routes]
+
+
+def build_mandate(taker, institution, asset, cash, addresses):
+    return dict(
+        intent=commitment(taker),
+        institution=Web3.to_checksum_address(institution),
+        asset=Web3.to_checksum_address(asset),
+        cashToken=Web3.to_checksum_address(cash),
+        buysAsset=taker.side == "Buy",
+        qty=taker.qty,
+        limitPrice=taker.price,
+        expiry=taker.expiry,
+        counterparties=[Web3.to_checksum_address(addresses[p]) for p in permitted_peers(taker)],
+    )
+
+
+def mandate_message(chain_id, contract, mandate):
+    return encode_typed_data(
+        full_message=dict(
+            types=dict(
+                EIP712Domain=[
+                    {"name": "name", "type": "string"},
+                    {"name": "version", "type": "string"},
+                    {"name": "chainId", "type": "uint256"},
+                    {"name": "verifyingContract", "type": "address"},
+                ],
+                Mandate=MANDATE_FIELDS,
+            ),
+            primaryType="Mandate",
+            domain=DOMAIN | {"chainId": chain_id, "verifyingContract": contract},
+            message=mandate,
+        )
+    )
+
+
+def sign_mandate(account, chain_id, contract, mandate):
+    return account.sign_message(mandate_message(chain_id, contract, mandate)).signature
+
+
+def mandate_tuple(m):
+    return tuple(m[f["name"]] for f in MANDATE_FIELDS)
 
 
 class HSKTestnetAdapter:
@@ -22,7 +90,12 @@ class HSKTestnetAdapter:
             raise ValueError("DEPLOYMENT_MISMATCH")
         self.w3, self.contract, self.chain = w3, contract, chain
 
-    def accept(self, plan, taker, wallets):
+    def accept(self, plan, taker, mandate, institution_signature, counterparties):
+        """Bind the selected fills to the institution's signed mandate.
+
+        `counterparties` holds the server-generated mock keys of B-E; the institution's key is
+        never available here, only its signature.
+        """
         buy = taker.side == "Buy"
         limit = taker.qty * taker.price
         if (
@@ -41,25 +114,34 @@ class HSKTestnetAdapter:
             )
         ):
             raise ValueError("UNAPPROVED_COUNTERPARTY")
-        ordered = [wallets[taker.maker], *[wallets[l.peer] for l in plan.legs]]
-        # Test tokens represent asset lots and micro-units of the selected currency. Bank balances are outside this adapter.
-        # Scope-bound salted ID prevents a second settlement of the same accepted terms.
-        nonce = Web3.keccak(text=taker.scope + taker.id)
-        batch = (
-            nonce,
-            taker.expiry,
-            ordered[0].address,
-            buy,
-            [
-                (w.address, l.qty, l.cash)
-                for w, l in zip(ordered[1:], plan.legs, strict=True)
-            ],
+        expected = build_mandate(
+            taker,
+            mandate["institution"],
+            self.contract.functions.asset().call(),
+            self.contract.functions.cashToken().call(),
+            {p: k.address for p, k in counterparties.items()},
         )
-        digest = self.contract.functions.digest(batch).call()
-        sigs = [
-            w.sign_message(encode_defunct(primitive=digest)).signature for w in ordered
-        ]
-        return self.contract.functions.settle(batch, sigs), digest
+        if mandate != expected:
+            raise ValueError("MANDATE_MISMATCH")
+        try:
+            signer = Account.recover_message(
+                mandate_message(self.chain, self.contract.address, mandate),
+                signature=institution_signature,
+            )
+        except Exception:
+            raise ValueError("INSTITUTION_AUTHORIZATION_REQUIRED") from None
+        if signer != mandate["institution"]:
+            raise ValueError("INSTITUTION_AUTHORIZATION_REQUIRED")
+        # Test tokens represent asset lots and micro-units of the selected currency.
+        wallets = [counterparties[l.peer] for l in plan.legs]
+        fills = [(w.address, l.qty, l.cash) for w, l in zip(wallets, plan.legs, strict=True)]
+        terms = mandate_tuple(mandate)
+        digest = self.contract.functions.digest(terms, fills).call()
+        sigs = [w.sign_message(encode_defunct(primitive=digest)).signature for w in wallets]
+        return (
+            self.contract.functions.settle(terms, fills, bytes(institution_signature), sigs),
+            digest,
+        )
 
     def submit(self, call, signer, max_gas, max_price, persist):
         if self.w3.eth.chain_id != self.chain or self.w3.eth.gas_price > max_price:
@@ -79,10 +161,12 @@ class HSKTestnetAdapter:
         )
         raw = signer.sign_transaction(built)
         expected = Web3.to_hex(raw.hash)
-        persist(
-            expected
-        )  # durable hash before submission; a timeout never triggers a second send
+        # Durable hash and signed bytes before submission; a timeout never triggers a second send,
+        # and recovery may only resend these identical bytes (same nonce).
+        persist(expected, raw=raw.raw_transaction.hex(), nonce=built["nonce"], sender=signer.address)
+        checkpoint(self.w3, "settlement-journaled")
         self.w3.eth.send_raw_transaction(raw.raw_transaction)
+        checkpoint(self.w3, "settlement-broadcast")
         return expected
 
     def status(self, tx_hash, expected_digest):

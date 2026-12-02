@@ -138,7 +138,16 @@ class DemoMarket:
                 now,
             )
             elapsed = round((time.perf_counter() - start) * 1000, 2)
+            snapshot = (dict(self.book.remaining), set(self.adapter.accepted))
+            # The institution's own mandate signature travels inside the sealed order.
+            approval = dict(
+                institution=self.book.signers["A"],
+                signature=self.book.authorizations.get(taker.id),
+            )
             if plan and not preview:
+                if delivery:
+                    # Reject out-of-scope delivery before any book quantity is consumed.
+                    delivery.check(taker, keys=self.keys, approval=approval)
                 self.adapter.accept(taker, plan, self.book, int(clock()))
             if not preview:
                 self.last_plan = plan
@@ -217,7 +226,15 @@ class DemoMarket:
             if self.scenario == "showcase":
                 summary["details"]["demoBook"] = self.sample + 1
             if plan and delivery:
-                delivery.start(taker, plan, self.keys, summary)
+                try:
+                    delivery.start(taker, plan, self.keys, summary, approval)
+                except Exception:
+                    # No settlement was queued: give the consumed quantities back.
+                    self.book.remaining.clear()
+                    self.book.remaining.update(snapshot[0])
+                    self.adapter.accepted.clear()
+                    self.adapter.accepted.update(snapshot[1])
+                    raise
                 return summary | dict(
                     status="Submitting", total=None, seller=None, buyer=None
                 )

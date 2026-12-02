@@ -187,11 +187,15 @@ test("unified institutional limit desk reviews and settles existing account orde
     await seller.getByRole("button", { name: "Orders", exact: true }).click();
     await seller.getByRole("button", { name: "Preview settlement" }).click();
     await seller.getByRole("button", { name: "Confirm settlement" }).click();
-    await expect(seller.getByText("Settlement confirmed.")).toBeVisible();
+    await expect(
+      seller.getByText("Mock-ledger settlement recorded locally", { exact: false }),
+    ).toBeVisible();
+    await expect(seller.getByText("Settlement confirmed")).toHaveCount(0);
     await buyer.getByRole("button", { name: "Load order" }).click();
     await expect(
       buyer.getByRole("heading", { name: "Fill receipt" }),
     ).toBeVisible();
+    await expect(buyer.getByText("not an on-chain record")).toBeVisible();
     await expect(seller.locator("main")).not.toContainText(/[가-힣]/);
   } finally {
     await Promise.all(pages.map((page) => page.close()));

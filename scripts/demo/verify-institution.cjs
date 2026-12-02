@@ -109,7 +109,7 @@ async function verify() {
     await expect(sellReceipt.getByText("Pending", { exact: true })).toBeVisible();
     const fill = await place(buyer, "Buy", "50");
     expect(fill).toMatchObject({ status: "FILLED", filledQuantity: "50", remainingQuantity: "0" });
-    await expect(sellReceipt.getByText("Partially filled", { exact: true })).toBeVisible();
+    await expect(sellReceipt.getByText("Partially matched", { exact: true })).toBeVisible();
     await expect(sellReceipt).toContainText("50 HSK remaining");
     await sellReceipt.getByRole("button", { name: "Cancel order" }).click();
     await expect(sellReceipt.getByText("Cancelled", { exact: true })).toBeVisible();
