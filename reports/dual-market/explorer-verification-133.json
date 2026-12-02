@@ -1,0 +1,30 @@
+{
+  "chainId": 133,
+  "explorer": "https://testnet-explorer.hskchain.net",
+  "results": [
+    {
+      "address": "0xC475AeFe40ce3555135B14F1ff8f2a72D281a695",
+      "contract": "QuotedRetailSettlement",
+      "verified": true,
+      "explorerUrl": "https://testnet-explorer.hskchain.net/address/0xC475AeFe40ce3555135B14F1ff8f2a72D281a695?tab=contract",
+      "timestamp": "2026-12-02T20:26:06.414527Z",
+      "method": "forge 1.5.1 verify-contract --verifier blockscout; solc 0.8.26, optimizer 200, via-IR, paris; confirmed via /api/v2/smart-contracts"
+    },
+    {
+      "address": "0x52bE78f52492d6Ce4f0A0E39d32f0BA2396e211D",
+      "contract": "InstitutionalSettlement",
+      "verified": true,
+      "explorerUrl": "https://testnet-explorer.hskchain.net/address/0x52bE78f52492d6Ce4f0A0E39d32f0BA2396e211D?tab=contract",
+      "timestamp": "2026-12-02T20:26:07.886313Z",
+      "method": "forge 1.5.1 verify-contract --verifier blockscout; solc 0.8.26, optimizer 200, via-IR, paris; confirmed via /api/v2/smart-contracts"
+    },
+    {
+      "address": "0xa38805EF6a8B43123DE7b1F9DC6aD7A99FC9EF4b",
+      "contract": "InstitutionalSettlement",
+      "verified": true,
+      "explorerUrl": "https://testnet-explorer.hskchain.net/address/0xa38805EF6a8B43123DE7b1F9DC6aD7A99FC9EF4b?tab=contract",
+      "timestamp": "2026-12-02T20:26:09.337244Z",
+      "method": "forge 1.5.1 verify-contract --verifier blockscout; solc 0.8.26, optimizer 200, via-IR, paris; confirmed via /api/v2/smart-contracts"
+    }
+  ]
+}
