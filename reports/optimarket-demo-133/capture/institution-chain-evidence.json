@@ -1,0 +1,31 @@
+{
+  "wallet": "0x060710F37Dc3EBD0755d43522828098524911Aa1",
+  "tx": "0xfecec824c813df00065ceca58ea2bde002dc21ffe5a144caf95de55ed05e38d4",
+  "block": 36526290,
+  "rpc": "https://testnet.hsk.xyz",
+  "balances": [
+    {
+      "name": "test USD",
+      "addr": "0xa065D72cD7C48e4f8Ad4e65f1EdCA59da7a50F48",
+      "before": 10000,
+      "after": 0,
+      "delta": -10000
+    },
+    {
+      "name": "test HKD",
+      "addr": "0x1F96Ab284c1a4FD9Cc3B1F261A31416c2dFb48Fa",
+      "before": 0,
+      "after": 78000,
+      "delta": 78000
+    }
+  ],
+  "receiptStatus": 1,
+  "markers": {
+    "explorerStart": 0,
+    "panelStart": 6.5,
+    "end": 12
+  },
+  "status": "Success",
+  "blockText": "36526290",
+  "bodyHasTx": true
+}

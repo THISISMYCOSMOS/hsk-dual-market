@@ -110,8 +110,8 @@ async function main() {
   const duration = manifest.scenes.reduce((sum, scene) => sum + scene.shots.reduce((elapsed, shot) => {
     if (!Number.isFinite(shot.duration) || shot.duration <= 0 || (shot.crop && !shot.crop.every(Number.isInteger)))
       throw Error("Invalid segment dimensions or duration");
-    if (manifest.fullViewport && (!shot.path || shot.crop))
-      throw Error("Full viewport scenes require an uncropped recording or screenshot");
+    if (manifest.fullViewport && !shot.path)
+      throw Error("Full viewport scenes require a recording or screenshot");
     if (shot.path && !existsSync(path.resolve(manifestDir, shot.path)))
       throw Error(`Missing capture ${shot.path}`);
     return elapsed + shot.duration;

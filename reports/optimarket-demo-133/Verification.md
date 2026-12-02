@@ -1,5 +1,7 @@
 # OptiMarket demo 133 — verification
 
+**Current file is v3 (103.9 s); see "v3 changes" at the end.** The sections before it describe v1 and v2 (120 s), kept as `OptiMarket-Demo-133-v1.mp4` and `OptiMarket-Demo-133-v2.mp4`.
+
 Recorded 2026-12-03 from commit `5d063c7` (branch `claude/testnet-retail-deploy`). No blockchain transaction was sent while recording.
 
 ## File checks
@@ -55,3 +57,33 @@ Explorer scene re-recorded (`capture-explorer-transfers.cjs`, read-only page vie
 Frame checks (one frame inside each changed cue, bottom band): all subtitles are one line, fully inside the frame, none cut off. The longest cues (1:30 and 1:52) fit on one line with the renderer's font step-down; I did not measure the font size that was applied. Frames at 0:14, 0:40, 0:48, 1:15, 1:26, 1:40, 1:48, 1:56.
 
 Also added: `docs/media/copilot-pool.gif`, `draft-apply.gif`, `receipt-to-explorer.gif` (960 px wide, 12 fps, from the raw captures without the subtitle band, built by `scripts/demo/hackathon-133/make-gifs.cjs`).
+
+## v3 changes (2026-12-03): real-demo edit and institutional scenes
+`OptiMarket-Demo-133.mp4` is now v3: H.264 High, yuv420p, 1920x1080, 30 fps, 3117 frames (ffprobe 103.899 s), 3.2 MB, no audio track. v2 is kept as `OptiMarket-Demo-133-v2.mp4`. `English.srt` has 20 cues of at most 12 words; the one scope line is cue 7 (0:40.7). `Timeline.md` lists every shot with its source offset and crop. No chain transaction was sent; the only network calls were a read-only explorer page view and `eth_call` / `eth_getTransactionReceipt` / `eth_chainId` to `https://testnet.hsk.xyz`.
+
+| Time | Scene | What it shows | Source |
+|---|---|---|---|
+| 0:00-0:04 | Retail home | unchanged still, shorter | `local/home.png` |
+| 0:04-0:16 | Pool question | as v2; the answer shots carry the label "model wait cut" instead of saying it in the subtitle | `local/local.mp4` |
+| 0:16-0:33.2 | Draft and confirm | as v2; the confirm shot now ends 1 s after the form shows 0.08 | `local/local.mp4` |
+| 0:33.2-0:40.7 | No better route | as v2, 0.5 s shorter | `local/local.mp4` |
+| 0:40.7-0:50.4 | Operator script (changed) | **No typing.** The real command and the recorded JSON are on screen from the first frame in a centred terminal window labelled "recorded output of the live run"; after 3.8 s settlementTx / receiptStatus / block / route are highlighted. 9.6 s instead of 18 s. | `capture-terminal.cjs` (v3), same `live_demo.log`, checked against `reports/dual-market/retail-testnet-trade-demo.json` |
+| 0:50.4-1:03.6 | Retail receipt (changed) | Cropped to the retail receipt card only (crop 1536:800:360:4): the empty left sidebar and the institutional card below are out of frame; the card is centred. Three shots: tx link, seller row, buyer row. The card's own note (test-only tUSDT, self-seeded pool) is visible throughout. | `testnet/card.mp4` |
+| 1:03.6-1:12.9 | Explorer (changed) | Card link click (same crop), then the explorer page cropped to its main column (1760:916:150:44): Success and Block 36521165, then the Token transfers tab with the WHSK and tUSDT rows. The recorded CSS zoom of v2 is left out. | `testnet/card.mp4`, `testnet/explorer-v2.mp4` |
+| 1:12.9-1:24.2 | **A. Institutional order in the app (new)** | Institutional tab, USD / HKD. The order book shows Best bid 7.8, 10000 (a resting Buy 10,000 USD at 7.80 placed before recording from a separate browser context). Sell is selected, 10,000 and 7.79 typed into the form, Place order; "Your orders" shows Sell 10000 USD **Matched** and the order assistant shows **FILLED**, remaining quantity 0. Cropped to the app box (1488:775:216:0). | `capture-institution-book.cjs` recording `institution-book.mp4`; markers in `capture/institution-book-timeline.json` |
+| 1:24.2-1:36.2 | **B. Settled on chain 133 (new)** | Split frame. Left "App": the Matched card and the FILLED card, cut from the app's still at the matched moment. Right "Chain 133 · institution wallet": first the public explorer tx page for 0xfece…38d4 (Success, Block 36526290), then a read-only balance panel: `balanceOf(0x060710F37Dc3EBD0755d43522828098524911Aa1)` at blocks 36526289 and 36526290 gives test USD 10,000 → 0 (**-10,000**) and test HKD 0 → 78,000 (**+78,000**), receipt status 1. | `capture-institution-chain.cjs`; evidence `capture/institution-chain-evidence.json` |
+| 1:36.2-1:44 | Closing (changed) | Centred card with both settlement txs: retail match (0x4513…b999, block 36521165, Success) and the institutional order from the app (0xfece…38d4, block 36526290, Success), plus one small footnote line (test tokens and keys, self-seeded pool, operator script). | `capture-terminal.cjs` (closing page) |
+
+Checks behind scene B, asserted at capture time and again in `timeline-133.cjs`: chain id 133; receipt status 1 and block 36526290 for 0xfecec824c813df00065ceca58ea2bde002dc21ffe5a144caf95de55ed05e38d4; the explorer page text "Success" and block link "36526290"; balance changes equal to `reports/dual-market/institution-book-133.json` `settlement.walletDeltas` for the institution wallet (-10000 USD units, +78000000000 micro-HKD). The demo tokens emit no Transfer events, so the explorer's Token transfers tab is not shown or claimed for this tx; the balance check is used instead. Asset token 0xa065D72cD7C48e4f8Ad4e65f1EdCA59da7a50F48 is read with 0 decimals (1 unit = 1 USD), cash token 0x1F96Ab284c1a4FD9Cc3B1F261A31416c2dFb48Fa with 6 (micro-HKD).
+
+Subtitle claims and their evidence: +2.4 % is 0.000928/0.000906 - 1 and -2.2 % is 1 - 0.000999/0.001021, amounts after the service fee (receipt card, asserted in `timeline-133.cjs`); "status 1, block 36521165" from the recorded output; "Matched" from the app's "Your orders" text; "-10,000 / +78,000" from the balance check. The scope line ("Testnet only: test tokens and keys; our operator script sends settlement.") covers both runs: in the institutional run the institution and counterparty keys are test keys held by `scripts/demo/institution_from_book.py`, and the operator relays the settlement. The closing says both trades settled on chain; it does not say both sides beat the DEX (at this size operator gas exceeded the fees).
+
+What a viewer may notice:
+- In scene A, before Sell is selected the order form still shows Buy / 10,000 / 7.81. That is the form, not an order; the resting bid is the order-book row "Best bid 7.8 / 10000".
+- The order assistant's reply line is in Korean ("주문이 체결됐습니다.", "the order has been filled"), as the app rendered it.
+- The explorer pages show relative times ("52m ago", "18m ago") from when they were captured.
+- The form fields in scene A and the order-assistant prompts are typed by the recording script into the real app inputs; no typing effect is added in the edit.
+
+Frame checks (ffmpeg -ss on the final file, each frame viewed): scene middles at 0:02, 0:10, 0:24.6, 0:37, 0:45.5, 0:57, 1:08.1, 1:18.3, 1:29.95, 1:39.95, plus 0:42, 1:04.4, 1:05.8, 1:08.5, 1:14.6, 1:22.5, 1:33. Every scene's content is centred horizontally; the receipt card has nothing else in frame; subtitles are one line in the bottom band and never overlap the picture; text in the cropped shots is readable at 1080p. At 1:08.1 the Token transfers tab is still loading (skeleton rows); the rows are in at 1:08.5.
+
+Raw v3 captures (terminal, closing still, institution recordings) were made into the editor's scratch capture folder alongside copies of the v2 raw captures in `.runtime/optimarket-133`; `capture/` here holds the manifest and the evidence JSONs only.

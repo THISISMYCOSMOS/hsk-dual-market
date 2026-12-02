@@ -279,7 +279,7 @@ def test_operator_gas_about_120_micro_tusdt_and_2_gwei():
 def test_first_trade_numbers():
     seller, buyer = sides(FIRST)
     assert FIRST["receiptStatus"] == 1
-    has(f"First trade, block {FIRST['block']}")
+    has(f"other test wallets), block {FIRST['block']}")
     up = pct(int(seller["received"]) - int(seller["benchmarkUSDT"]), seller["benchmarkUSDT"])
     down = pct(int(buyer["benchmarkUSDT"]) - int(buyer["spent"]), buyer["benchmarkUSDT"])
     has(f"seller received {seller['received']} against {seller['benchmarkUSDT']} (+{up}%)")

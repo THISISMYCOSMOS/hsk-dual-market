@@ -4,7 +4,7 @@ Two traders with opposite orders on WHSK/USDT swap with each other when that bea
 
 ![The Retail testnet settlement receipt panel for tx 0x4513...b999 on chain 133: seller and buyer rows, each fill next to its DEX-only benchmark, and the explorer link](docs/media/01-receipt-133.png)
 
-[Demo video (120 s)](reports/optimarket-demo-133/OptiMarket-Demo-133.mp4) (hosted link: TODO) | [Demo-wallet trade on chain 133](https://testnet-explorer.hskchain.net/tx/0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999) | [Institutional order from the app, settled on chain 133](https://testnet-explorer.hskchain.net/tx/0xfecec824c813df00065ceca58ea2bde002dc21ffe5a144caf95de55ed05e38d4)
+[Demo video (104 s)](reports/optimarket-demo-133/OptiMarket-Demo-133.mp4) (hosted link: TODO) | [Demo-wallet trade on chain 133](https://testnet-explorer.hskchain.net/tx/0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999) | [Institutional order from the app, settled on chain 133](https://testnet-explorer.hskchain.net/tx/0xfecec824c813df00065ceca58ea2bde002dc21ffe5a144caf95de55ed05e38d4)
 
 Hackathon prototype on a tiny test pool: the figures prove a mechanism, not a saving. Read [Limitations](#limitations) before you judge them.
 
@@ -91,6 +91,8 @@ The product has two kinds of users and one kind of checker. Each flow below is o
 
 **2. The match settles on chain 133 and the institution wallet receives the cash.** `scripts/demo/institution_from_book.py` reads that fill from the app's database and settles it in one transaction under an EIP-712 mandate built from the order. Result: tx 0xfece...38d4, block 36526290; the institution wallet goes -10,000 test USD and +78,000 test HKD. Details, keys and limits are under [Results on 133](#institutional-order-from-the-screen-to-chain-133).
 
+![Left, the app: Sell 10000 USD Matched, FILLED. Right, chain 133: the explorer shows tx 0xfecec824... Success in block 36526290, then a read-only balance check of the institution wallet: test USD 10,000 to 0 (-10,000), test HKD 0 to 78,000 (+78,000)](docs/media/institution-settled-133.gif)
+
 ### Flow 3: Judge, check it without our code
 
 Open the [demo trade on the explorer](https://testnet-explorer.hskchain.net/tx/0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999). Then run the two `curl` calls in [Recheck the demo trade](#recheck-the-demo-trade-with-read-only-rpc-calls). They read both wallets' balances one block before and at the settlement block, and print the amounts in the table above.
@@ -140,7 +142,7 @@ Retail result in micro-tUSDT (1 tUSDT = 1,000,000), demo-wallet trade, block 365
 | Seller | sold 0.012 WHSK | received 928 | would receive 906 | +22 | +2.4% | 36 |
 | Buyer | bought 0.012 WHSK | paid 999 | would pay 1,021 | 22 less | -2.2% | 35 |
 
-First trade, block 36520077: seller received 928 against 906 (+2.4%), buyer paid 998 against 1,021 (-2.3%), service fee 35 and 35.
+First trade ([tx 0x2c78...f2e0](https://testnet-explorer.hskchain.net/tx/0x2c784ec8d1b18df4538adf70458a911f617dd51ea154d6456fed520c327cf2e0), other test wallets), block 36520077: seller received 928 against 906 (+2.4%), buyer paid 998 against 1,021 (-2.3%), service fee 35 and 35.
 
 Where the gap went: the DEX quotes for buying and selling the same 0.012 WHSK were 115 apart (1,021 - 906). The direct match settled both sides at 964. The two users kept 44 of the 115 (22 each) and the service fee took 71. At this size the trade is not economic: operator gas was about 120 micro-tUSDT, more than the 71 collected and the 44 the users gained. With a fee that covered gas, neither side would have beaten its quote; at 1,000 WHSK on mainnet, gas is about 6% of the gap ([The pitch](#the-pitch)).
 

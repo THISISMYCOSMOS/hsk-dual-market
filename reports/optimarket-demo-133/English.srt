@@ -1,55 +1,79 @@
 1
-00:00:00,000 --> 00:00:05,000
-Two opposite orders trade with each other when that beats the DEX quote.
+00:00:00,000 --> 00:00:04,000
+OptiMarket matches opposite orders when that beats the DEX quote.
 
 2
-00:00:05,000 --> 00:00:10,000
-I ask about the WHSK pool.
+00:00:04,000 --> 00:00:09,000
+First I ask the order assistant how the WHSK pool is doing.
 
 3
-00:00:10,000 --> 00:00:18,000
-Pool data from mainnet 177, block 30941311. Read-only. Model wait cut.
+00:00:09,000 --> 00:00:16,000
+It reads mainnet 177 at block 30941311, read-only.
 
 4
-00:00:18,000 --> 00:00:27,000
-I ask for a draft: sell 1,000 WHSK, minimum 0.08.
+00:00:16,000 --> 00:00:25,000
+Then I ask it for a draft: sell 1,000 WHSK, minimum 0.08.
 
 5
-00:00:27,000 --> 00:00:36,000
-I confirm. Only the form changes. No order is registered.
+00:00:25,000 --> 00:00:33,242
+Confirming only fills in the form. No order is placed.
 
 6
-00:00:36,000 --> 00:00:44,000
-I try a small order, 10 WHSK. No match beats the DEX after costs: quote only, nothing settles.
+00:00:33,242 --> 00:00:40,742
+At 10 WHSK, no match beats the DEX, so nothing settles.
 
 7
-00:00:44,000 --> 00:00:52,415
-A separate 0.012 WHSK test order, settled earlier on testnet 133 by the operator script. Recorded output.
+00:00:40,742 --> 00:00:44,651
+Testnet only: test tokens and keys; our operator script sends settlement.
 
 8
-00:00:52,415 --> 00:01:02,000
-Status 1. Tx 0x45134008, block 36521165.
+00:00:44,651 --> 00:00:50,351
+This 0.012 WHSK match settled: status 1, block 36521165.
 
 9
-00:01:02,000 --> 00:01:08,000
-The app shows the same tx.
+00:00:50,351 --> 00:00:54,651
+The app shows the same transaction.
 
 10
-00:01:08,000 --> 00:01:22,000
-Seller received 2.4% more than the DEX quote. Buyer paid 2.2% less. Both after fees.
+00:00:54,651 --> 00:00:59,351
+After fees, the seller got 2.4% more than the DEX quote.
 
 11
-00:01:22,000 --> 00:01:30,000
-Quote comparison on a tiny pool we seeded. It shows the mechanism, not the size of a real saving.
+00:00:59,351 --> 00:01:03,551
+And the buyer paid 2.2% less.
 
 12
-00:01:30,000 --> 00:01:44,000
-Same tx on the HashKey testnet explorer: Success. WHSK and tUSDT move between the two wallets in one transaction.
+00:01:03,551 --> 00:01:07,163
+The HashKey testnet explorer shows Success, in the same block.
 
 13
-00:01:44,000 --> 00:01:52,000
-An institutional order was also settled on 133 by script. Tx 0xb67ca269, Success.
+00:01:07,163 --> 00:01:12,663
+Token transfers: WHSK and tUSDT change hands in one transaction.
 
 14
-00:01:52,000 --> 00:02:00,000
-One transaction on HashKey testnet 133: both sides beat the DEX quote. Settled by script, test token, pool seeded by us.
+00:01:12,663 --> 00:01:16,342
+On the institutional side, a bid rests: 10,000 USD at 7.80 HKD.
+
+15
+00:01:16,342 --> 00:01:20,151
+A second institution sells 10,000 USD with a 7.79 limit.
+
+16
+00:01:20,151 --> 00:01:23,951
+It fills at the bid's 7.80. The app shows Matched.
+
+17
+00:01:23,951 --> 00:01:30,451
+Settled on chain 133: Success, block 36526290.
+
+18
+00:01:30,451 --> 00:01:35,951
+The institution's wallet: 10,000 test USD out, 78,000 test HKD in.
+
+19
+00:01:35,951 --> 00:01:39,551
+On HashKey testnet 133, two trades settled on chain:
+
+20
+00:01:39,551 --> 00:01:43,951
+a retail match, and an institutional order from the app.

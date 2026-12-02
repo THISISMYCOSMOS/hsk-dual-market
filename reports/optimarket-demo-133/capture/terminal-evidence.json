@@ -27,11 +27,8 @@
   ],
   "markers": {
     "start": 0.002,
-    "typing": 0.716,
-    "typed": 3.887,
-    "enter": 4.503,
-    "output": 5.499,
-    "highlight": 8.715,
-    "end": 17.812
+    "output": 0.002,
+    "highlight": 4.409,
+    "end": 9.744
   }
 }

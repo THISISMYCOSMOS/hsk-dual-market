@@ -1,7 +1,7 @@
 {
   "brand": "OptiMarket",
   "fullViewport": true,
-  "expectedSeconds": 120,
+  "expectedSeconds": 103.951,
   "filename": "OptiMarket-Demo-133.mp4",
   "scenes": [
     {
@@ -11,71 +11,71 @@
       "shots": [
         {
           "path": "local/home.png",
-          "duration": 5,
-          "caption": "Two opposite orders trade with each other when that beats the DEX quote.",
+          "duration": 4,
+          "caption": "OptiMarket matches opposite orders when that beats the DEX quote.",
           "tag": "Local mock engine"
         }
       ]
     },
     {
       "id": "pool",
-      "title": "Copilot pool question",
+      "title": "Order assistant: pool question",
       "tag": "Local mock engine",
       "shots": [
         {
           "path": "local/local.mp4",
           "start": 3.43,
           "duration": 4.078,
-          "caption": "I ask about the WHSK pool.",
+          "caption": "First I ask the order assistant how the WHSK pool is doing.",
           "tag": "Local mock engine"
         },
         {
           "path": "local/local.mp4",
           "start": 21.277,
           "duration": 0.922,
-          "caption": "I ask about the WHSK pool.",
-          "tag": "Local mock engine"
+          "caption": "First I ask the order assistant how the WHSK pool is doing.",
+          "tag": "Local mock engine · model wait cut"
         },
         {
           "path": "local/local.mp4",
           "start": 22.146,
-          "duration": 8,
-          "caption": "Pool data from mainnet 177, block 30941311. Read-only. Model wait cut.",
-          "tag": "Local mock engine"
+          "duration": 7,
+          "caption": "It reads mainnet 177 at block 30941311, read-only.",
+          "tag": "Local mock engine · model wait cut"
         }
       ]
     },
     {
       "id": "draft",
-      "title": "Copilot draft and confirm",
+      "title": "Order assistant: draft and confirm",
       "tag": "Local mock engine",
       "shots": [
         {
           "path": "local/local.mp4",
           "start": 30.1,
           "duration": 9,
-          "caption": "I ask for a draft: sell 1,000 WHSK, minimum 0.08.",
+          "caption": "Then I ask it for a draft: sell 1,000 WHSK, minimum 0.08.",
           "tag": "Local mock engine"
         },
         {
           "path": "local/local.mp4",
           "start": 39.1,
-          "duration": 9,
-          "caption": "I confirm. Only the form changes. No order is registered.",
+          "duration": 8.242,
+          "caption": "Confirming only fills in the form. No order is placed.",
           "tag": "Local mock engine"
         }
       ]
     },
     {
       "id": "no-route",
-      "title": "Trade result without a better route",
+      "title": "Small order: no better route",
       "tag": "Local mock engine",
       "shots": [
         {
           "path": "local/local.mp4",
           "start": 49.309,
-          "duration": 8,
-          "caption": "I try a small order, 10 WHSK. No match beats the DEX after costs: quote only, nothing settles.",
+          "duration": 7.5,
+          "caption": "At 10 WHSK, no match beats the DEX, so nothing settles.",
           "tag": "Local mock engine"
         }
       ]
@@ -88,50 +88,61 @@
         {
           "path": "terminal/terminal.mp4",
           "start": 0,
-          "duration": 8.415,
-          "caption": "A separate 0.012 WHSK test order, settled earlier on testnet 133 by the operator script. Recorded output.",
+          "duration": 3.909,
+          "caption": "Testnet only: test tokens and keys; our operator script sends settlement.",
           "tag": "Testnet 133"
         },
         {
           "path": "terminal/terminal.mp4",
-          "start": 8.415,
-          "duration": 9.585,
-          "caption": "Status 1. Tx 0x45134008, block 36521165.",
+          "start": 3.909,
+          "duration": 5.7,
+          "caption": "This 0.012 WHSK match settled: status 1, block 36521165.",
           "tag": "Testnet 133"
         }
       ]
     },
     {
       "id": "receipt",
-      "title": "Retail testnet receipt in the 133 app",
+      "title": "Retail receipt in the 133 app",
       "tag": "Testnet 133",
       "shots": [
         {
           "path": "testnet/card.mp4",
-          "start": 0,
-          "duration": 6,
-          "caption": "The app shows the same tx.",
+          "start": 0.3,
+          "duration": 4.3,
+          "crop": [
+            1536,
+            800,
+            360,
+            4
+          ],
+          "caption": "The app shows the same transaction.",
           "tag": "Testnet 133"
         },
         {
           "path": "testnet/card.mp4",
-          "start": 6,
-          "duration": 14,
-          "caption": "Seller received 2.4% more than the DEX quote. Buyer paid 2.2% less. Both after fees.",
+          "start": 6.315,
+          "duration": 4.7,
+          "crop": [
+            1536,
+            800,
+            360,
+            4
+          ],
+          "caption": "After fees, the seller got 2.4% more than the DEX quote.",
           "tag": "Testnet 133"
-        }
-      ]
-    },
-    {
-      "id": "note",
-      "title": "Receipt note",
-      "tag": "Testnet 133",
-      "shots": [
+        },
         {
           "path": "testnet/card.mp4",
-          "start": 20,
-          "duration": 8,
-          "caption": "Quote comparison on a tiny pool we seeded. It shows the mechanism, not the size of a real saving.",
+          "start": 13.177,
+          "duration": 4.2,
+          "crop": [
+            1536,
+            800,
+            360,
+            4
+          ],
+          "caption": "And the buyer paid 2.2% less.",
           "tag": "Testnet 133"
         }
       ]
@@ -145,28 +156,106 @@
           "path": "testnet/card.mp4",
           "start": 28.382,
           "duration": 1.7,
-          "caption": "Same tx on the HashKey testnet explorer: Success. WHSK and tUSDT move between the two wallets in one transaction.",
+          "crop": [
+            1536,
+            800,
+            360,
+            4
+          ],
+          "caption": "The HashKey testnet explorer shows Success, in the same block.",
           "tag": "Testnet 133"
         },
         {
           "path": "testnet/explorer-v2.mp4",
-          "start": 0,
-          "duration": 12.3,
-          "caption": "Same tx on the HashKey testnet explorer: Success. WHSK and tUSDT move between the two wallets in one transaction.",
+          "start": 0.2,
+          "duration": 1.912,
+          "crop": [
+            1760,
+            916,
+            150,
+            44
+          ],
+          "caption": "The HashKey testnet explorer shows Success, in the same block.",
+          "tag": "Testnet 133"
+        },
+        {
+          "path": "testnet/explorer-v2.mp4",
+          "start": 6.101,
+          "duration": 5.5,
+          "crop": [
+            1760,
+            916,
+            150,
+            44
+          ],
+          "caption": "Token transfers: WHSK and tUSDT change hands in one transaction.",
           "tag": "Testnet 133"
         }
       ]
     },
     {
-      "id": "institution",
-      "title": "Institutional testnet receipt",
+      "id": "institution-app",
+      "title": "Institutional order in the app",
+      "tag": "Local app · institutional book",
+      "shots": [
+        {
+          "path": "institution/institution-book.mp4",
+          "start": 2.419,
+          "duration": 3.679,
+          "crop": [
+            1488,
+            775,
+            216,
+            0
+          ],
+          "caption": "On the institutional side, a bid rests: 10,000 USD at 7.80 HKD.",
+          "tag": "Local app · institutional book"
+        },
+        {
+          "path": "institution/institution-book.mp4",
+          "start": 6.098,
+          "duration": 3.809,
+          "crop": [
+            1488,
+            775,
+            216,
+            0
+          ],
+          "caption": "A second institution sells 10,000 USD with a 7.79 limit.",
+          "tag": "Local app · institutional book"
+        },
+        {
+          "path": "institution/institution-book.mp4",
+          "start": 9.907,
+          "duration": 3.8,
+          "crop": [
+            1488,
+            775,
+            216,
+            0
+          ],
+          "caption": "It fills at the bid's 7.80. The app shows Matched.",
+          "tag": "Local app · institutional book"
+        }
+      ]
+    },
+    {
+      "id": "institution-chain",
+      "title": "Settled on chain 133",
       "tag": "Testnet 133",
       "shots": [
         {
-          "path": "testnet/institution.mp4",
-          "start": 0.2,
-          "duration": 8,
-          "caption": "An institutional order was also settled on 133 by script. Tx 0xb67ca269, Success.",
+          "path": "institution/institution-chain.mp4",
+          "start": 0,
+          "duration": 6.5,
+          "caption": "Settled on chain 133: Success, block 36526290.",
+          "tag": "Testnet 133"
+        },
+        {
+          "path": "institution/institution-chain.mp4",
+          "start": 6.5,
+          "duration": 5.5,
+          "caption": "The institution's wallet: 10,000 test USD out, 78,000 test HKD in.",
           "tag": "Testnet 133"
         }
       ]
@@ -178,8 +267,14 @@
       "shots": [
         {
           "path": "terminal/closing.png",
-          "duration": 8,
-          "caption": "One transaction on HashKey testnet 133: both sides beat the DEX quote. Settled by script, test token, pool seeded by us.",
+          "duration": 3.6,
+          "caption": "On HashKey testnet 133, two trades settled on chain:",
+          "tag": "Testnet 133"
+        },
+        {
+          "path": "terminal/closing.png",
+          "duration": 4.4,
+          "caption": "a retail match, and an institutional order from the app.",
           "tag": "Testnet 133"
         }
       ]

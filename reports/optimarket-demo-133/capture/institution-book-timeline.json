@@ -1,0 +1,101 @@
+{
+  "baseUrl": "http://127.0.0.1:5193",
+  "pair": "USD / HKD",
+  "quantity": "10000",
+  "resting": {
+    "side": "Buy",
+    "price": "7.80"
+  },
+  "taker": {
+    "side": "Sell",
+    "price": "7.79"
+  },
+  "steps": [
+    {
+      "step": "resting institution: Buy selected",
+      "at": "2026-12-02T19:16:19.682Z",
+      "msSinceRecordingStart": 529
+    },
+    {
+      "step": "resting institution: quantity 10000 USD typed",
+      "at": "2026-12-02T19:16:20.881Z",
+      "msSinceRecordingStart": 1728
+    },
+    {
+      "step": "resting institution: limit price 7.80 HKD typed",
+      "at": "2026-12-02T19:16:21.984Z",
+      "msSinceRecordingStart": 2831
+    },
+    {
+      "step": "resting institution: Place order clicked",
+      "at": "2026-12-02T19:16:23.260Z",
+      "msSinceRecordingStart": 4107
+    },
+    {
+      "step": "resting Buy 10000 USD @ 7.80 is OPEN (shown as Pending) in the book",
+      "at": "2026-12-02T19:16:23.630Z",
+      "msSinceRecordingStart": 4477
+    },
+    {
+      "step": "recording started",
+      "at": "2026-12-02T19:16:23.803Z",
+      "msSinceRecordingStart": 0
+    },
+    {
+      "step": "home loaded",
+      "at": "2026-12-02T19:16:25.497Z",
+      "msSinceRecordingStart": 1694
+    },
+    {
+      "step": "Institutional tab opened",
+      "at": "2026-12-02T19:16:25.592Z",
+      "msSinceRecordingStart": 1789
+    },
+    {
+      "step": "USD / HKD pair selected",
+      "at": "2026-12-02T19:16:26.230Z",
+      "msSinceRecordingStart": 2427
+    },
+    {
+      "step": "order book shows the resting bid",
+      "at": "2026-12-02T19:16:27.322Z",
+      "msSinceRecordingStart": 3519
+    },
+    {
+      "step": "taker institution: Sell selected",
+      "at": "2026-12-02T19:16:30.001Z",
+      "msSinceRecordingStart": 6198
+    },
+    {
+      "step": "taker institution: quantity 10000 USD typed",
+      "at": "2026-12-02T19:16:31.192Z",
+      "msSinceRecordingStart": 7389
+    },
+    {
+      "step": "taker institution: limit price 7.79 HKD typed",
+      "at": "2026-12-02T19:16:32.291Z",
+      "msSinceRecordingStart": 8488
+    },
+    {
+      "step": "taker institution: Place order clicked",
+      "at": "2026-12-02T19:16:33.567Z",
+      "msSinceRecordingStart": 9764
+    },
+    {
+      "step": "UI shows the order Matched (FILLED)",
+      "at": "2026-12-02T19:16:33.910Z",
+      "msSinceRecordingStart": 10107
+    },
+    {
+      "step": "screenshot institution-filled.png",
+      "at": "2026-12-02T19:16:36.544Z",
+      "msSinceRecordingStart": 12741
+    },
+    {
+      "step": "recording finished",
+      "at": "2026-12-02T19:16:40.107Z",
+      "msSinceRecordingStart": 16304
+    }
+  ],
+  "uiOrdersText": "Your orders Sell 10000 USD Matched USD / HKD Order details"
+}
