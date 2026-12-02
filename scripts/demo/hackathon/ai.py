@@ -68,7 +68,8 @@ def scripted_responses(names):
 def review(client, order_id, token, patch_target, names):
     body = {"intent": "review", "orderId": order_id}
     headers = bearer(token)
-    observed = request_json(client, "/agent/review", body, headers)
+    with patch(patch_target, lambda: configured(include_local=True)):
+        observed = request_json(client, "/agent/review", body, headers)
     with patch(patch_target, lambda: scripted_responses(names)):
         replay = request_json(client, "/agent/review", body, headers)
     return {
@@ -126,7 +127,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    chat = configured()
+    chat = configured(include_local=True)
     provider = "NOT_CONFIGURED" if chat is None else "LOCAL_COMPATIBLE_API" if chat.local else "OPENAI_API"
     env = {
         "HSK_NETWORK": "MOCK", "HSK_ACTION_MODE": "SIMULATION", "HSK_ORDER_LOG": "",

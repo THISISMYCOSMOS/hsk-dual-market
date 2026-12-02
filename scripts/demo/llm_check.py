@@ -14,13 +14,16 @@ import os
 
 
 def run():
-    if configured() is None:
+    def model_client():
+        return configured(include_local=True)
+
+    if model_client() is None:
         return {"status":"BLOCKED","llmCalls":0,"reason":"MODEL_NOT_CONFIGURED"}
     token = secrets.token_urlsafe(32)
     env = {"HSK_NETWORK":"MOCK","HSK_ACTION_MODE":"SIMULATION",
            "HSK_RETAIL_AGENT_TOKEN_SHA256": hashlib.sha256(token.encode()).hexdigest()}
     with TemporaryDirectory() as tmp, patch.dict(os.environ,env):
-        app = create_app("sqlite:///"+str(Path(tmp)/"model.db"),mode="MOCK",run_worker=False)
+        app = create_app("sqlite:///"+str(Path(tmp)/"model.db"),mode="MOCK",run_worker=False, model_client=model_client)
         client = TestClient(app)
         for sell in (False,True):
             actor = Account.create()

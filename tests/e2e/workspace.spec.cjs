@@ -338,6 +338,7 @@ test("a resting retail seller fills automatically when a second trader places a 
       await form.getByLabel(side === "BUY" ? /^Maximum purchase price/ : /^Minimum sale price/).fill(price);
       await form.getByText("Execution settings", { exact: true }).click();
       await form.getByLabel("Maximum cost (USDT)").fill("0.20");
+      await form.getByLabel("Maximum service fee (USDT)").fill("0.05");
       await form.getByRole("button", { name: "Review order" }).click();
       await form.getByRole("button", { name: "Sign & place order" }).click();
       return tab.getByRole("region", { name: "Your conditional orders" });

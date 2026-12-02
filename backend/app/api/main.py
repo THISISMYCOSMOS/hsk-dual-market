@@ -43,7 +43,7 @@ from ..schemas.results import (
 )
 
 
-def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution=None, planner=None, institutional_relay=None, institutional_url=None):
+def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution=None, planner=None, institutional_relay=None, institutional_url=None, *, model_client=None):
     prepare_order_log()
     profile = configuration(mode, adapter=bool(fork_execution), custom_market=market is not None)
     mode = profile.engine
@@ -98,7 +98,7 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
 
     @app.post("/agent/review")
     def agent_review(data: Review, authorization: str = Header("")):
-        chat = configured()
+        chat = (model_client or configured)()
         if chat is not None:
             digest = os.getenv("HSK_RETAIL_AGENT_TOKEN_SHA256", "")
             scheme, _, token = authorization.partition(" ")
@@ -142,9 +142,8 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
         return approve(worker, plan_id, data.signature, profile,
                        fork_execution.contract.address if fork_execution else None)
 
-    @app.post("/agent/ask")
-    def ask_tools(ask: Ask):
-        tools = handlers(
+    def agent_handlers(ask):
+        return handlers(
             worker,
             ask,
             simulation=simulate,
@@ -152,7 +151,9 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
             state=state,
             provider=usage.provider,
         )
-        result = route_tools(ask, tools, planner)
+    @app.post("/agent/ask")
+    def ask_tools(ask: Ask):
+        result = route_tools(ask, agent_handlers(ask), planner)
         if result["llmCalls"]:
             with store.write() as conn:
                 store.emit(
@@ -423,9 +424,32 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
                 receipt=receipt,
             )
 
+    def order_chat_facts(data):
+        if data.context == "institution" and data.orderToken and demo_enabled:
+            view = shared_book.get(preorders.id(data.orderToken)) or preorders.get(data.orderToken)
+            if view:
+                return dict(status=view["status"], partiallyFilled=bool(view.get("fills")),
+                            reason="NO_COUNTERPARTY")
+        if data.context != "retail" or not data.orderId:
+            return None
+        ask = Ask(text=data.text[:1200], orderId=data.orderId)
+        try:
+            result = route_tools(ask, agent_handlers(ask), None)["tools"][0]["data"]
+        except KeyError:
+            return None
+        order, comparison = result["order"], result["comparison"]["comparison"]
+        candidates = [row for row in comparison.get("candidates", []) if row["kind"] != "DEX_ONLY"]
+        reasons = {row.get("reason") for row in candidates}
+        reason = next((code for code in ("FEE_CAP_OR_COST_LIMIT", "INSUFFICIENT_SAVING",
+                                        "COST_BOUND_UNKNOWN") if code in reasons), None)
+        if order["status"] in {"OPEN", "UNFILLED"} and comparison and not candidates:
+            reason = "NO_COUNTERPARTY"
+        return dict(status=order["status"], reason=reason,
+                    partiallyFilled=int(order["remaining"]) < int(order["order"]["fixedAmount"]))
+
     @app.post("/agent/order-chat")
     def order_chat(data: OrderChatRequest):
-        result = order_chat_respond(data)
+        result = order_chat_respond(data, lookup=order_chat_facts, use_model=demo_enabled)
         if result["llmCalls"]:
             with store.write() as conn:
                 store.emit(conn, "AI_CALL", {k: result[k] for k in ("llmCalls", "tokens", "latencyMs")})

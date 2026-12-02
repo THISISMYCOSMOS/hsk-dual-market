@@ -1230,6 +1230,42 @@
           }
         }
       }
+    },
+    "/agent/order-chat": {
+      "post": {
+        "summary": "Order Chat",
+        "operationId": "order_chat_agent_order_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Request"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2174,7 +2210,8 @@
               "direct",
               "mixed",
               "costly",
-              "showcase"
+              "showcase",
+              "proposal"
             ],
             "title": "Scenario",
             "default": "direct"
@@ -2336,6 +2373,16 @@
           },
           "costs": {
             "$ref": "#/components/schemas/CostBreakdown"
+          },
+          "costSummary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CostSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -2382,6 +2429,98 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "CostSummary": {
+        "properties": {
+          "transactionMicroUSDT": {
+            "type": "string",
+            "maxLength": 78,
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Transactionmicrousdt"
+          },
+          "setupApprovalMicroUSDT": {
+            "type": "string",
+            "maxLength": 78,
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Setupapprovalmicrousdt"
+          },
+          "settlementApprovalReused": {
+            "type": "boolean",
+            "title": "Settlementapprovalreused"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "transactionMicroUSDT",
+          "setupApprovalMicroUSDT",
+          "settlementApprovalReused"
+        ],
+        "title": "CostSummary"
+      },
+      "Request": {
+        "properties": {
+          "context": {
+            "type": "string",
+            "enum": [
+              "retail",
+              "institution"
+            ],
+            "title": "Context"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "current": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "type": "object",
+            "maxProperties": 14,
+            "title": "Current"
+          },
+          "orderId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^0x[0-9a-fA-F]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orderid"
+          },
+          "orderToken": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{32,64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordertoken"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "context",
+          "text"
+        ],
+        "title": "Request"
       }
     }
   }

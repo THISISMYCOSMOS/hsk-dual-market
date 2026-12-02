@@ -13,6 +13,7 @@ from nacl.public import PrivateKey, SealedBox
 from pydantic import Field
 from web3 import Web3
 from ..agent.orchestrator import Review, configured, review
+from ..agent.order_chat import Request as OrderChatRequest, respond as order_chat_respond
 from .book import Book, Mandate, Submission
 from ..schemas.orders import Hash, Model
 
@@ -113,13 +114,34 @@ def create_app(book=None, principals=None):
     @app.post("/orders/{order_id}/settle")
     def settle(order_id: Hash, data: Approval, p=Depends(identity)):
         return book.match(access(p, True), order_id, data)
+    def review_owned_order(owner, order_id):
+        return book.match(owner, order_id)
+
+    @app.post("/agent/order-chat")
+    def order_chat(data: OrderChatRequest, p=Depends(identity)):
+        if data.context != "institution" or not data.orderId:
+            raise HTTPException(422, "INSTITUTION_ORDER_REQUIRED")
+        owner = access(p)
+        def facts(_request):
+            now = int(time.time())
+            with book.transaction() as db:
+                order = book.owned(db, owner, data.orderId)
+                remaining = order["remaining"]
+                status = "FILLED" if not remaining else "EXPIRED" if order["order"]["expiry"] <= now else "OPEN"
+                reason = None
+                if status == "OPEN" and not book.choices(db, data.orderId, order, book.orders(db), now):
+                    reason = "NO_COUNTERPARTY"
+            return dict(status=status, reason=reason, partiallyFilled=bool(order["fills"]))
+
+        return order_chat_respond(data, lookup=facts, only_reasons=True, use_model=False)
+
     @app.post("/agent/review")
     def agent_review(data: Review, p=Depends(identity)):
         owner = access(p)
         with book.transaction() as db:
             book.owned(db, owner, data.orderId)
         def evaluate():
-            view = book.match(owner, data.orderId)
+            view = review_owned_order(owner, data.orderId)
             return ("CHECKED" if view["status"]=="PREVIEW" else "BLOCKED"), view
         def settlement():
             with book.transaction() as db:

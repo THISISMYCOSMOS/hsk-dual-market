@@ -1,3 +1,4 @@
+import { OrderChat } from "./OrderChat";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./institution.css";
 
@@ -565,6 +566,8 @@ export function InstitutionalTrading({
                         >
                           Review with AI
                         </button>
+                        <OrderChat context="institution" current={{}} orderId={id}
+                          request={(data) => forAccount("/agent/order-chat", data)} />
                       </div>
                       <dl className="inst-facts">
                         <dt>Original / remaining</dt>

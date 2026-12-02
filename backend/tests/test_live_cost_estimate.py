@@ -63,6 +63,12 @@ def fake_chain(monkeypatch, actors, *, budget):
         get_block = staticmethod(lambda *_: head)
 
         @staticmethod
+        def call(transaction, *, block_identifier):
+            assert transaction['data'].startswith('0xdd62ed3e')
+            assert block_identifier == head.number
+            return (10**30).to_bytes(32, 'big')
+
+        @staticmethod
         def contract(address=None, abi=None):
             return Quoter
 

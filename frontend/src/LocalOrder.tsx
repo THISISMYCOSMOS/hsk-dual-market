@@ -60,6 +60,7 @@ export function LocalOrderForm({
   const [reviewed, setDraft] = useState<Order | null>(null),
     [status, setStatus] = useState(""),
     [error, setError] = useState("");
+  const [lastOrder, setLastOrder] = useState<{ id: string; account: Address }>();
   const [fork, setFork] = useState<ForkReview | null>(null),
     [mode, setMode] = useState("UNVERIFIED");
   const draft = chain === 31337 && reviewed?.maker === account ? reviewed : null;
@@ -151,6 +152,7 @@ export function LocalOrderForm({
       throw Error(
         "Order ID mismatch. Check your order history before retrying.",
       );
+    setLastOrder({ id: result.orderId, account });
     onRegistered?.(result.orderId);
     setStatus(preorder ? "Order submitted." : "Registered · " + result.orderId);
     setDraft(null);
@@ -203,7 +205,11 @@ export function LocalOrderForm({
   );
   return (
     <section className="panel">
-      <OrderChat context="retail" current={{...terms}} apply={(changes) => {
+      <OrderChat context="retail" orderId={lastOrder?.account === account ? lastOrder?.id : undefined}
+        current={{ side: terms.side, amount: terms.amount, price: terms.price, hours: terms.hours,
+          allowPartial: terms.allowPartial, allowDex: terms.allowDex, fee: terms.fee,
+          serviceFee: terms.serviceFee, saving: terms.saving, allowAutoExecution: terms.allowAutoExecution }}
+        disabled={working} apply={(changes) => {
         setTerms((previous) => ({...previous, ...changes} as Terms));
         setDraft(null); setFork(null); setStatus(""); setError("");
       }} />

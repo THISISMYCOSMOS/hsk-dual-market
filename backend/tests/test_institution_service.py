@@ -51,6 +51,14 @@ def test_isolated_book_end_to_end(tmp_path):
     url = "/orders/" + orders[0]
     assert c.get(url, headers=header(3)).status_code == 404
     assert c.get(url).status_code == 401
+    chat = {"context": "institution", "text": "왜 999개가 미체결이야?", "orderId": orders[0]}
+    assert c.post("/agent/order-chat", json=chat).status_code == 401
+    assert c.post("/agent/order-chat", json=chat, headers=header(3)).status_code == 404
+    result = c.post("/agent/order-chat", json=chat, headers=header(0)).json()
+    assert "대기 중" in result["explanation"] and "999" not in result["explanation"]
+    assert result["llmCalls"] == 0 and result["proposals"] == {}
+    with book.transaction() as db:
+        assert db.execute("SELECT count(*) FROM proposals").fetchone()[0] == 0
     preview = c.post(url+"/preview", headers=header(0)).json()
     assert preview["own"]["lots"] == 100
     approval = {k:preview[k] for k in ("planHash","expires")}

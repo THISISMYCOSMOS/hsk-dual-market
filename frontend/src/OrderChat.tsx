@@ -1,38 +1,145 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { api } from "./engine";
 
-type Value = string | boolean | undefined;
-type Values = Record<string, Value>;
-type Reply = { proposals: Record<string, string | boolean>; comparison?: Record<string, {relation: string; effect: string}>; question: string | null; unsupported: string | null; llmCalls: number; tokens: number };
-const labels: Record<string, string> = { amount: "Quantity", price: "Limit price", hours: "Expiry hours", side: "Side", allowPartial: "Partial fills", allowDex: "DEX remainder", fee: "Maximum cost", serviceFee: "Maximum service fee", saving: "Minimum savings", allowAutoExecution: "Automatic execution" };
-export function OrderChat({ context, current, apply }: { context: "retail" | "institution"; current: Values; apply: (values: Record<string, string | boolean>) => void }) {
-  const [open, setOpen] = useState(false), [text, setText] = useState(""), [reply, setReply] = useState<Reply | null>(null), [snapshot, setSnapshot] = useState(""), [selected, setSelected] = useState<Record<string, boolean>>({}), [error, setError] = useState(""), [busy, setBusy] = useState(false);
-  const currentSnapshot = JSON.stringify(current);
+type Value = string | boolean;
+type Field = "amount" | "price" | "hours" | "side" | "allowPartial" | "allowDex"
+  | "fee" | "serviceFee" | "saving" | "allowAutoExecution";
+export type ChatValues = Partial<Record<Field, Value>>;
+type ChatRequest = {
+  context: "retail" | "institution";
+  current: ChatValues;
+  text: string;
+  orderId?: string;
+  orderToken?: string;
+};
+type Reply = {
+  proposals: ChatValues;
+  comparison: Partial<Record<Field, {
+    relation: "same" | "new" | "conflict";
+    effect: "unchanged" | "change" | "strengthen" | "weaken";
+  }>>;
+  question: string | null;
+  unsupported: string | null;
+  explanation: string | null;
+};
+const labels: Record<Field, string> = {
+  amount: "Quantity", price: "Limit price", hours: "Expiry hours", side: "Side",
+  allowPartial: "Partial fills", allowDex: "DEX remainder", fee: "Maximum cost",
+  serviceFee: "Maximum service fee", saving: "Minimum savings", allowAutoExecution: "Automatic execution",
+};
+const effects = { unchanged: "Unchanged", change: "", strengthen: "Stricter limit", weaken: "Looser limit" };
+function textValue(value?: Value) {
+  return value === undefined || value === "" ? "—" : typeof value === "boolean" ? (value ? "Enabled" : "Disabled") : value;
+}
+
+export function OrderChat({ context, current, orderId, orderToken, apply, request, disabled }: {
+  context: ChatRequest["context"];
+  current: ChatValues;
+  orderId?: string;
+  orderToken?: string;
+  apply?: (values: ChatValues) => void;
+  request?: (data: ChatRequest) => Promise<Reply>;
+  disabled?: boolean;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const messageId = useId();
+  const lock = useRef(false);
+  const [text, setText] = useState("");
+  const [reply, setReply] = useState<Reply | null>(null);
+  const [snapshot, setSnapshot] = useState("");
+  const [choices, setChoices] = useState<Partial<Record<Field, "current" | "proposed">>>({});
+  const [feedback, setFeedback] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const currentSnapshot = JSON.stringify({ current, orderId, orderToken });
+  const fields = Object.keys(labels) as Field[];
+  const proposed = reply ? fields.filter((field) => field in reply.proposals) : [];
+  const conflicts = proposed.filter((field) => reply?.comparison[field]?.relation === "conflict");
+  const selected = proposed.filter((field) =>
+    choices[field] === "proposed" || reply?.comparison[field]?.relation === "new");
+  const linked = conflicts.includes("side") && proposed.includes("price");
+  const inconsistent = linked && selected.includes("side") !== selected.includes("price");
+  const stale = !!reply && snapshot !== currentSnapshot;
+
   async function send() {
-    setBusy(true); setError(""); setReply(null);
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setReply(null);
+    setError("");
+    setFeedback("");
     try {
-      const result = await api<Reply>("/agent/order-chat", { context, text, current });
-      setSnapshot(currentSnapshot); setReply(result); setSelected({});
-    } catch { setError("The chat service is unavailable."); }
-    finally { setBusy(false); }
+      const data = { context, text: text.trim(), current, orderId, orderToken };
+      setReply(await (request ? request(data) : api<Reply>("/agent/order-chat", data)));
+      setSnapshot(currentSnapshot);
+      setChoices({});
+    } catch {
+      setError("The order chat could not read this request.");
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
   }
+
+  function confirm() {
+    if (!reply || !apply || stale || inconsistent || disabled
+      || !selected.length || conflicts.some((field) => !choices[field])) return;
+    apply(Object.fromEntries(selected.map((field) => [field, reply.proposals[field]])));
+    setReply(null);
+    setText("");
+    setFeedback("Changes applied to the order form. Review the order before signing.");
+  }
+
   return <>
-    <button type="button" onClick={() => setOpen(true)}>Open order chat</button>
-    {open && <div role="dialog" aria-modal="true" aria-label="Order chat" style={{position:"fixed", inset:"12% 15%", zIndex:1000, background:"#fff", color:"#151515", padding:"24px", overflow:"auto", boxShadow:"0 0 0 100vmax #0009"}}>
-      <h2>Order chat</h2><p>Proposals only. Confirmed changes fill the order form; they do not sign or submit.</p>
-      <label>Message <textarea value={text} onChange={e => { setText(e.target.value); setReply(null); }} /></label>
-      <button type="button" disabled={busy || !text.trim()} onClick={() => void send()}>{busy ? "Checking…" : "Send"}</button>
+    <button type="button" disabled={disabled} onClick={() => dialog.current?.showModal()}>Open order chat</button>
+    <dialog ref={dialog} aria-label="Order chat" style={{ maxWidth: "min(90vw, 42rem)", maxHeight: "85vh", overflow: "auto" }}>
+      <h2>Order chat</h2>
+      <label htmlFor={messageId}>Message</label>
+      <textarea id={messageId} value={text} disabled={busy} maxLength={1000} onChange={(event) => {
+        setText(event.target.value);
+        setReply(null);
+        setFeedback("");
+        setError("");
+      }} />
+      <button type="button" disabled={busy || !text.trim()} onClick={() => void send()}>
+        {busy ? "Checking…" : "Send"}
+      </button>
       {error && <p role="alert">{error}</p>}
-      {reply?.question && <p>{reply.question}</p>}{reply?.unsupported && <p>Not applied: {reply.unsupported}</p>}
-      {reply && Object.entries(reply.proposals).map(([key, value]) => <label key={key} style={{display:"block", margin:"12px 0"}}>
-        <input type="checkbox" checked={!!selected[key]} onChange={e => setSelected({...selected, [key]:e.target.checked})} /> {labels[key] || key}: {String(current[key] ?? "—")} → {String(value)} · {reply.comparison?.[key]?.relation} · {reply.comparison?.[key]?.effect}
-      </label>)}
-      {reply && Object.keys(reply.proposals).length > 0 && <button type="button" disabled={snapshot !== currentSnapshot || !Object.values(selected).some(Boolean)} onClick={() => {
-        if (snapshot !== JSON.stringify(current)) return;
-        apply(Object.fromEntries(Object.entries(reply.proposals).filter(([key]) => selected[key]))); setReply(null); setOpen(false);
-      }}>Confirm selected changes</button>}
-      {reply && snapshot !== currentSnapshot && <p>Order fields changed. Send the message again before applying.</p>}
-      <button type="button" onClick={() => setOpen(false)}>Close</button>
-    </div>}
+      {feedback && <p role="status">{feedback}</p>}
+      {reply?.explanation && <p role="status">{reply.explanation}</p>}
+      {reply?.question && <p role="status">{reply.question}</p>}
+      {reply?.unsupported && <p role="status">Not applied · {reply.unsupported}</p>}
+      {reply && apply && proposed.map((field) => {
+        const detail = reply.comparison[field];
+        return <fieldset key={field}>
+          <legend>{labels[field]}</legend>
+          <p>{textValue(current[field])} → {textValue(reply.proposals[field])}</p>
+          {detail?.effect && effects[detail.effect] && <p>{effects[detail.effect]}</p>}
+          {detail?.relation === "conflict" && (["current", "proposed"] as const).map((choice) =>
+            <label key={choice}>
+              <input type="radio" name={messageId + "-" + field} checked={choices[field] === choice}
+                onChange={() => setChoices((previous) => ({ ...previous, [field]: choice }))} />
+              {choice === "current" ? "Keep current" : "Use proposal"}
+            </label>
+          )}
+        </fieldset>;
+      })}
+      {reply && apply && proposed.length > 0 && <>
+        {inconsistent && <p>Choose side and limit price together.</p>}
+        <details>
+          <summary>Final order form conditions</summary>
+          <dl>{fields.filter((field) => field in current || field in reply.proposals).map((field) =>
+            <div key={field}>
+              <dt>{labels[field]}</dt><dd>{textValue(selected.includes(field) ? reply.proposals[field] : current[field])}</dd>
+            </div>
+          )}</dl>
+        </details>
+        <button type="button"
+          disabled={disabled || stale || inconsistent || conflicts.some((field) => !choices[field]) || !selected.length}
+          onClick={confirm}>Confirm selected changes</button>
+      </>}
+      {stale && <p>Order fields changed. Send the message again before applying.</p>}
+      <button type="button" onClick={() => dialog.current?.close()}>Close</button>
+    </dialog>
   </>;
 }

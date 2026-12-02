@@ -792,6 +792,17 @@
         },
         "costs": {
           "$ref": "#/$defs/CostBreakdown"
+        },
+        "costSummary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CostSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -803,6 +814,34 @@
         "costs"
       ],
       "title": "UserSavings",
+      "type": "object"
+    },
+    "CostSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "transactionMicroUSDT": {
+          "maxLength": 78,
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "title": "Transactionmicrousdt",
+          "type": "string"
+        },
+        "setupApprovalMicroUSDT": {
+          "maxLength": 78,
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "title": "Setupapprovalmicrousdt",
+          "type": "string"
+        },
+        "settlementApprovalReused": {
+          "title": "Settlementapprovalreused",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "transactionMicroUSDT",
+        "setupApprovalMicroUSDT",
+        "settlementApprovalReused"
+      ],
+      "title": "CostSummary",
       "type": "object"
     }
   }

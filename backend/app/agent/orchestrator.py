@@ -26,15 +26,17 @@ class Chat:
         endpoint = ("http://127.0.0.1:11434/v1/chat/completions" if self.local else
                     "https://api.openai.com/v1/chat/completions")
         headers = {"Authorization": "Bearer " + self.key} if self.key else {}
-        payload = dict(model=self.model, messages=messages, tools=tools, parallel_tool_calls=False)
+        payload = dict(model=self.model, messages=messages)
+        if tools:
+            payload.update(tools=tools, parallel_tool_calls=False)
         if max_tokens is not None:
-            payload["max_tokens"] = max_tokens
+            payload["max_tokens" if self.local else "max_completion_tokens"] = max_tokens
         # Local servers can apply the JSON grammar before emitting a function call.
         # The final decision is always validated by Summary after any tool turns.
         if not self.local or not tools:
             payload["response_format"] = {
                 "type": "json_schema",
-                "json_schema": {"name": "review", "strict": True, "schema": schema or Summary.model_json_schema()},
+                "json_schema": {"name": "order_draft" if schema else "review", "strict": True, "schema": schema or Summary.model_json_schema()},
             }
         result = httpx.post(endpoint, headers=headers, timeout=timeout, json=payload)
         result.raise_for_status()
@@ -44,14 +46,12 @@ class Chat:
         return data["choices"][0]["message"], data.get("usage", {})
 
 
-def configured():
-    model = os.getenv("LLM_MODEL") or os.getenv("HSK_LOCAL_PLANNER_MODEL")
-    if not model:
-        return None
-    provider = os.getenv("LLM_PROVIDER", "ollama" if os.getenv("HSK_LOCAL_PLANNER_MODEL") else "openai")
-    if provider == "ollama":
+def configured(*, include_local=False):
+    model = os.getenv("LLM_MODEL")
+    provider = os.getenv("LLM_PROVIDER", "openai")
+    if include_local and provider == "ollama" and model:
         return Chat(model, local=True)
-    if provider == "openai" and os.getenv("OPENAI_API_KEY"):
+    if provider == "openai" and model and os.getenv("OPENAI_API_KEY"):
         return Chat(model, os.environ["OPENAI_API_KEY"])
     return None
 
