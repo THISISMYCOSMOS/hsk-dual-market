@@ -67,6 +67,164 @@ function receiptMetrics(fill) {
   };
 }
 
+function installCapturePointer() {
+  const pointer = document.createElement("div");
+  pointer.setAttribute("aria-hidden", "true");
+  Object.assign(pointer.style, {
+    position: "fixed", top: "0", left: "0", width: "18px", height: "24px",
+    zIndex: "2147483647", pointerEvents: "none", visibility: "hidden",
+    background: "#f7fafd",
+    clipPath: "polygon(0 0, 0 82%, 30% 57%, 55% 100%, 70% 90%, 46% 53%, 92% 53%)",
+  });
+  addEventListener("DOMContentLoaded", () => document.body.append(pointer), { once: true });
+  addEventListener("pointermove", (event) => {
+    pointer.style.transform = "translate(" + event.clientX + "px, " + event.clientY + "px)";
+    pointer.style.visibility = "visible";
+  }, { passive: true });
+}
+
+async function captureLocalOrder(openPage, uiBase, engineBase) {
+  const seller = await openPage();
+  const buyer = await openPage();
+  const quantity = "100";
+  const limitPrice = "0.20";
+  const path = "/engine/institutional/preorders";
+  const post = (response) => new URL(response.url()).pathname === path && response.request().method() === "POST";
+  const entry = (page) => page.getByRole("region", { name: "Order entry", exact: true });
+  const orderButton = (page) => entry(page).getByRole("button", { name: "Place order", exact: true });
+  async function openDesk(page) {
+    await page.goto(uiBase);
+    await page.getByRole("button", { name: "Institutional", exact: true }).click();
+    await expect(entry(page).getByRole("heading", { name: "HSK / USD" })).toBeVisible();
+  }
+  async function accepted(response, side) {
+    assert.equal(response.status(), 200, side + " native institutional submit");
+    const body = response.request().postDataJSON();
+    assert.deepEqual(Object.keys(body), ["ciphertext"]);
+    assert.match(body.ciphertext, /^[a-f0-9]+$/);
+    const authorization = await response.request().headerValue("authorization");
+    assert.match(authorization, /^Bearer /);
+    const receipt = await response.json();
+    assert.deepEqual(receipt.result, { side, asset: "HSK", unit: "USD", amount: Number(quantity) });
+    return { receipt, authorization };
+  }
+  function receiptState(receipt) {
+    return {
+      status: receipt.status, limitPrice: receipt.limitPrice,
+      filledQuantity: receipt.filledQuantity, remainingQuantity: receipt.remainingQuantity,
+      fills: receipt.fills,
+    };
+  }
+
+  try {
+    await seller.addInitScript(installCapturePointer);
+    await openDesk(buyer);
+    await entry(buyer).getByLabel("HSK quantity").fill(quantity);
+    await entry(buyer).getByLabel(/Maximum purchase price/).fill("0.21");
+    await openDesk(seller);
+    await seller.bringToFront();
+    const sell = entry(seller).getByRole("button", { name: "Sell", exact: true });
+    const amount = entry(seller).getByLabel("HSK quantity");
+    const limit = entry(seller).getByLabel(/Minimum sale price/);
+    const history = seller.getByRole("region", { name: "Your orders", exact: true });
+    const frames = { accepted: "entry-accepted.png", filled: "entry-filled.png" };
+    const timings = {};
+    let cursor = { x: 1220, y: 90 };
+    async function move(target) {
+      const bounds = await target.boundingBox();
+      assert(bounds, "Order control must be visible");
+      const from = cursor;
+      cursor = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+      for (let index = 1; index <= 14; index++) {
+        const fraction = index / 14;
+        const progress = fraction * fraction * (3 - 2 * fraction);
+        await seller.mouse.move(from.x + (cursor.x - from.x) * progress, from.y + (cursor.y - from.y) * progress);
+        await sleep(22);
+      }
+    }
+    const click = () => seller.mouse.click(cursor.x, cursor.y, { delay: 65 });
+    const selectAll = process.platform === "darwin" ? "Meta+A" : "Control+A";
+    const videoName = "entry.mp4";
+    const video = await recordViewport(seller, resolve(output, videoName));
+    const mark = (label) => { timings[label] = Number(video.time().toFixed(3)); };
+    try {
+      mark("entryStart");
+      await move(sell);
+      await sleep(290);
+      await click();
+      await expect(sell).toHaveAttribute("aria-pressed", "true");
+      mark("sellSelected");
+      await sleep(450);
+
+      await move(amount);
+      await click();
+      await amount.press(selectAll);
+      await amount.press("Backspace");
+      await sleep(440);
+      await amount.pressSequentially(quantity, { delay: 250 });
+      await expect(amount).toHaveValue(quantity);
+      mark("quantityEntered");
+      await sleep(450);
+
+      await move(limit);
+      await click();
+      await limit.press(selectAll);
+      await limit.press("Backspace");
+      await sleep(450);
+      mark("priceTyping");
+      await limit.pressSequentially(limitPrice, { delay: 280 });
+      await expect(limit).toHaveValue(limitPrice);
+      mark("priceEntered");
+      await sleep(780);
+
+      await move(orderButton(seller));
+      await sleep(520);
+      const sellerPost = seller.waitForResponse(post);
+      mark("placeClick");
+      await click();
+      const { receipt: before, authorization } = await accepted(await sellerPost, "Sell");
+      assert.equal(before.status, "OPEN");
+      assert.equal(before.remainingQuantity, quantity);
+      assert.equal(before.filledQuantity, "0");
+      assert.equal(Number(before.limitPrice), Number(limitPrice));
+      await expect(history.getByText("Pending", { exact: true })).toBeVisible();
+      mark("accepted");
+      await seller.screenshot({ path: resolve(output, frames.accepted), caret: "hide" });
+      await sleep(1450);
+
+      const [buyerResponse] = await Promise.all([buyer.waitForResponse(post), orderButton(buyer).click()]);
+      const { receipt: counterparty } = await accepted(buyerResponse, "Buy");
+      assert.equal(counterparty.status, "FILLED");
+      mark("peerArrival");
+      await expect(history.getByText("Matched", { exact: true })).toBeVisible();
+      mark("filledVisible");
+      await history.getByText("Order details", { exact: true }).click();
+      await expect(history.getByText("100 HSK at 0.2 USD · Total 20 USD", { exact: true })).toBeVisible();
+      await seller.screenshot({ path: resolve(output, frames.filled), caret: "hide" });
+      const sameOrder = await fetch(engineBase + "/institutional/preorders", { headers: { Authorization: authorization } });
+      assert.equal(sameOrder.status, 200);
+      const after = await sameOrder.json();
+      assert.equal(after.status, "FILLED");
+      assert.equal(after.filledQuantity, quantity);
+      assert.equal(after.remainingQuantity, "0");
+      assert.deepEqual(after.result, before.result);
+      assert.deepEqual(after.fills, counterparty.fills);
+      await sleep(1500);
+      return {
+        video: videoName, frames, timestamps: timings,
+        market: "HSK / USD", quantity, limitPrice, visibleFilledStatus: "Matched",
+        orderFingerprint: sha(authorization.slice(7)).slice(0, 10),
+        before: receiptState(before), after: receiptState(after),
+        browserEncryptedPosts: 2,
+      };
+    } finally {
+      await video.finish();
+    }
+  } finally {
+    await Promise.all([seller.context().close(), buyer.context().close()]);
+  }
+}
+
 async function run() {
   await sodium.ready;
   await fs.mkdir(output, { recursive: true });
@@ -105,6 +263,7 @@ async function run() {
       HSK_NETWORK: "MOCK", HSK_ACTION_MODE: "SIMULATION",
       HSK_ENGINE_DB: "sqlite:///" + resolve(instance, "engine.db"),
       HSK_ORDER_LOG: resolve(instance, "engine.log"),
+      HSK_PRIVATE_PREORDER_KEY: randomHex(),
     });
     const privateService = start(python, ["-m", "uvicorn", "backend.app.institutional.service:create_app", "--factory", "--host", "127.0.0.1", "--port", String(institutionPort), "--no-access-log"], {
       HSK_INSTITUTION_CONFIG: configPath, HSK_INSTITUTION_KEY_FILE: keyPath, HSK_INSTITUTION_DB: ledgerPath,
@@ -154,13 +313,17 @@ async function run() {
     const alternative = await register(single, [primary], "BUY", 100000, 83000);
     const unapproved = await register(outsider, [primary], "BUY", 100000, 120000);
     browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || (existsSync(chrome) ? chrome : undefined) });
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     const externalRequests = [];
-    await context.route((url) => url.origin !== uiBase && /^https?:/.test(url.protocol), (route) => {
-      externalRequests.push(new URL(route.request().url()).origin);
-      return route.abort();
-    });
-    const page = await context.newPage();
+    async function openPage() {
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+      await context.route((url) => url.origin !== uiBase && /^https?:/.test(url.protocol), (route) => {
+        externalRequests.push(new URL(route.request().url()).origin);
+        return route.abort();
+      });
+      return context.newPage();
+    }
+    const localOrder = await captureLocalOrder(openPage, uiBase, engineBase);
+    const page = await openPage();
     page.on("request", (request) => {
       const path = new URL(request.url()).pathname;
       if (path.startsWith("/institution-api/")) {
@@ -313,6 +476,7 @@ async function run() {
     assert(!operations.some(({ kind }) => /rfq|\/settle$|commitment/i.test(kind)));
     const proof = {
       health: { execution: health[0].network, privateLedger: health[1].settlement },
+      localOrder,
       signedRequests: { bodyFields: ["ciphertext"], count: operations.filter(({ method, kind }) => method === "POST" && kind === "/orders/encrypted").length },
       unauthorizedRead: "404", unauthenticatedRead: "401", externalRequests: 0, manualSettlements: 0,
       case4: { status: outcome4.status, asset: "WHSK", route: [{ participant: institution.label, lots: 60000 }, { participant: maker.label, lots: 40000 }], ...receiptMetrics(outcome4.fills[0]), alternativeNetMicroUSDT: audit.alternativeNetMicroUSDT, gainVsSingleMicroUSDT: outcome4.fills[0].cashDelta - audit.alternativeNetMicroUSDT, timestamps: immediateTimestamps },

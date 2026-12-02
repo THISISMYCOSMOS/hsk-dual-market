@@ -1033,6 +1033,51 @@
       "execution": "MOCK",
       "privateLedger": "MOCK"
     },
+    "localOrder": {
+      "video": "entry.mp4",
+      "frames": {
+        "accepted": "entry-accepted.png",
+        "filled": "entry-filled.png"
+      },
+      "timestamps": {
+        "entryStart": 0.004,
+        "sellSelected": 0.856,
+        "quantityEntered": 3.028,
+        "priceTyping": 4.393,
+        "priceEntered": 5.551,
+        "placeClick": 7.255,
+        "accepted": 7.636,
+        "peerArrival": 9.376,
+        "filledVisible": 10.685
+      },
+      "market": "HSK / USD",
+      "quantity": "100",
+      "limitPrice": "0.20",
+      "visibleFilledStatus": "Matched",
+      "orderFingerprint": "8ac8133c66",
+      "before": {
+        "status": "OPEN",
+        "limitPrice": "0.2",
+        "filledQuantity": "0",
+        "remainingQuantity": "100",
+        "fills": []
+      },
+      "after": {
+        "status": "FILLED",
+        "limitPrice": "0.2",
+        "filledQuantity": "100",
+        "remainingQuantity": "0",
+        "fills": [
+          {
+            "price": "0.2",
+            "quantity": "100",
+            "notional": "20",
+            "timestamp": 1796220869
+          }
+        ]
+      },
+      "browserEncryptedPosts": 2
+    },
     "signedRequests": {
       "bodyFields": [
         "ciphertext"
@@ -1066,8 +1111,8 @@
       "alternativeNetMicroUSDT": 8149998000,
       "gainVsSingleMicroUSDT": 449999000,
       "timestamps": {
-        "encryptedOrderAccepted": 1.2438856670000005,
-        "filledVisible": 1.3535020000000004
+        "encryptedOrderAccepted": 1.2502653750000028,
+        "filledVisible": 1.3372459589999999
       }
     },
     "case5": {
@@ -1075,15 +1120,15 @@
       "remainingLots": 100,
       "eligibleLots": 40,
       "reason": "Allocated orders require an all-or-none authorized fill; 40 of 100 lots available",
-      "orderFingerprint": "ab9d0811d4",
+      "orderFingerprint": "11086619a1",
       "copilot": {
         "request": "Why is my order pending?",
         "tool": "get_private_order_status",
         "state": "AVAILABLE"
       },
       "timestamps": {
-        "asked": 0.5985720839999995,
-        "answerVisible": 0.6604361250000002
+        "asked": 0.6165438749999994,
+        "answerVisible": 0.7004380420000016
       }
     },
     "case6": {
@@ -1098,11 +1143,11 @@
       "serviceFeeMicroUSDT": 667,
       "improvementMicroUSDT": 527000,
       "weightedSettlementPriceUSDT": "0.08529667",
-      "orderFingerprint": "ab9d0811d4",
+      "orderFingerprint": "11086619a1",
       "reconciled": true,
       "timestamps": {
-        "authorizedArrival": 1.5235028750000001,
-        "filledVisible": 2.3418545839999987
+        "authorizedArrival": 1.5283482089999998,
+        "filledVisible": 2.357333542
       }
     }
   },

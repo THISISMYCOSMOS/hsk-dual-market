@@ -67,29 +67,33 @@ My floor is 0.08070 and the buyer's ceiling is 0.08180 USDT per WHSK. I place th
 The engine selects 0.080720996 vs. the 0.08125 midpoint. The service fee is 0.0012 USDT.
 
 18
-00:01:28,000 --> 00:01:32,000
-The institution submits a signed, encrypted order to the private ledger.
+00:01:28,000 --> 00:01:35,800
+I choose Sell, enter the quantity and minimum price, then click Place order.
 
 19
-00:01:32,000 --> 00:01:36,500
-Two approved counterparties fill 60,000 and 40,000 WHSK lots.
+00:01:35,800 --> 00:01:37,800
+My order is now Pending in the local book.
 
 20
-00:01:36,500 --> 00:01:41,000
-The two-party route returns 8,599.997 USDT, 449.999 USDT more than the single-party route.
+00:01:37,800 --> 00:01:41,000
+A buy order arrives. All 100 HSK match at $0.20 each.
 
 21
-00:01:41,000 --> 00:01:46,000
-All 100 WETH lots must fill together. Only 40 qualify, so none are filled.
+00:01:41,000 --> 00:01:44,000
+Two approved counterparties fill 60,000 + 40,000 WHSK.
 
 22
-00:01:46,000 --> 00:01:49,600
-A second approved buyer adds 60 lots. The engine checks the same order again.
+00:01:44,000 --> 00:01:48,000
+All 100 WETH lots must fill together. Only 40 qualify.
 
 23
-00:01:49,600 --> 00:01:55,000
-All 100 WETH lots fill automatically, with no manual settlement.
+00:01:48,000 --> 00:01:51,000
+An approved buyer adds the missing 60 lots.
 
 24
+00:01:51,000 --> 00:01:55,000
+All 100 WETH lots fill automatically, with no manual settlement.
+
+25
 00:01:55,000 --> 00:02:00,000
 OptiMarket for retail and institutional trading.

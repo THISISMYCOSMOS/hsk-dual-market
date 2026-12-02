@@ -11,11 +11,19 @@ const chatFolder = "chat";
 const chat = read(join(chatFolder, "chat-evidence.json"));
 const mcp = read("mcp-proof.json");
 const trace = readFileSync(join(capture, "retail/engine-trace.jsonl"), "utf8").trim().split("\n").map(JSON.parse);
-const { case4, case5, case6 } = institution;
+const { localOrder, case4, case5, case6 } = institution;
 
 assert.equal(retail.cases.length, 3);
 assert.deepEqual(retail.failures, []);
 assert.equal(retail.chainId, 31337);
+assert.equal(localOrder.before.status, "OPEN");
+assert.equal(localOrder.after.status, "FILLED");
+assert.equal(localOrder.before.remainingQuantity, localOrder.quantity);
+assert.equal(localOrder.after.filledQuantity, localOrder.quantity);
+assert.equal(localOrder.after.remainingQuantity, "0");
+assert.equal(localOrder.after.fills.length, 1);
+assert.equal(localOrder.browserEncryptedPosts, 2);
+assert.equal(localOrder.visibleFilledStatus, "Matched");
 assert.equal(case4.status, "FILLED");
 assert(case4.sellerNetMicroUSDT > case4.alternativeNetMicroUSDT);
 assert.equal(case5.status, "PENDING");
@@ -148,25 +156,45 @@ for (const [index, row] of retail.cases.entries()) {
   ] });
 }
 
-const demoOrderTag = "INSTITUTIONAL · MOCK LEDGER · DEMO ORDER " + case5.orderFingerprint.toUpperCase();
+const entry = localOrder.timestamps;
+const entryStart = Math.max(0, entry.entryStart - 0.2);
+const entryDuration = Math.ceil((entry.placeClick - entryStart + 0.45) * 10) / 10;
+const localPendingDuration = 2;
+const localMatchedDuration = Number((13 - entryDuration - localPendingDuration).toFixed(1));
+assert(entry.entryStart < entry.sellSelected && entry.sellSelected < entry.quantityEntered &&
+  entry.quantityEntered < entry.priceTyping && entry.priceTyping < entry.priceEntered &&
+  entry.placeClick - entry.priceEntered >= 0.65 && entry.placeClick < entry.accepted &&
+  entry.accepted < entry.peerArrival && entry.peerArrival < entry.filledVisible &&
+  localMatchedDuration >= 1.5, "Show the whole institutional order entry and both order states");
+const localBookTag = "INSTITUTIONAL · LOCAL ORDER BOOK · " + localOrder.market.toUpperCase();
+const localFill = localOrder.after.fills[0];
+const demoOrderTag = "INSTITUTIONAL · PRIVATE MOCK LEDGER · DEMO ORDER " + case5.orderFingerprint.toUpperCase();
 scenes.push({
+  id: "institution-entry", title: "Place an institutional limit order", tag: localBookTag,
+  shots: [
+    shot("institution", localOrder.video, entryDuration,
+      "I choose Sell, enter the quantity and minimum price, then click Place order.", { start: entryStart }),
+    shot("institution", localOrder.frames.accepted, localPendingDuration, "My order is now Pending in the local book."),
+    shot("institution", localOrder.frames.filled, localMatchedDuration,
+      "A buy order arrives. All " + localFill.quantity + " HSK match at $" + Number(localFill.price).toFixed(2) + " each."),
+  ],
+}, {
   id: "institution-immediate", title: "Private institutional matching", tag: instTag,
   shots: [
-    shot("institution", "case4.mp4", 4, "The institution submits a signed, encrypted order to the private ledger."),
-    shot("institution", "case4.png", 4.5, "Two approved counterparties fill 60,000 and 40,000 WHSK lots."),
-    shot("institution", "case4.png", 4.5, "The two-party route returns " + micro(case4.sellerNetMicroUSDT) +
-      ", " + micro(case4.gainVsSingleMicroUSDT) + " more than the single-party route."),
+    shot("institution", "case4.png", 3, "Two approved counterparties fill 60,000 + 40,000 WHSK.", {
+      tag: instTag + " · " + micro(case4.gainVsSingleMicroUSDT) + " MORE THAN SINGLE ROUTE",
+    }),
   ],
 }, {
   id: "institution-auto", title: "Pending orders re-optimize automatically", tag: instTag,
   shots: [
-    shot("institution", "case5.png", 5,
-      "All " + fmt(case5.remainingLots) + " WETH lots must fill together. Only " + fmt(case5.eligibleLots) + " qualify, so none are filled.",
+    shot("institution", "case5.png", 4,
+      "All " + fmt(case5.remainingLots) + " WETH lots must fill together. Only " + fmt(case5.eligibleLots) + " qualify.",
       { tag: demoOrderTag + " · PENDING" }),
-    shot("institution", "case6.mp4", 3.6,
-      "A second approved buyer adds " + fmt(case6.addedLots) + " lots. The engine checks the same order again.",
+    shot("institution", "case6.mp4", 3,
+      "An approved buyer adds the missing " + fmt(case6.addedLots) + " lots.",
       { start: Math.max(0, case6.timestamps.authorizedArrival - 0.9), tag: demoOrderTag }),
-    shot("institution", "case6.png", 5.4,
+    shot("institution", "case6.png", 4,
       "All " + fmt(case6.fillLots) + " WETH lots fill automatically, with no manual settlement.",
       { tag: demoOrderTag + " · FILLED" }),
   ],
