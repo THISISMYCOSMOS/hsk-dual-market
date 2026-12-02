@@ -293,7 +293,7 @@ Verified 2026-12-03 on branch `claude/testnet-retail-deploy`:
 ## Submission info
 
 - Team: HSK Dual-Market
-- License: TODO (no `LICENSE` file in the repo yet; the Solidity sources carry `SPDX-License-Identifier: MIT`)
+- License: MIT ([LICENSE](LICENSE))
 - Event and track: HSK Chain Horizon Hackathon · Seoul (DoraHacks), AI Agent Trading track
 - Recorded from commit: TODO
 - Repository: https://github.com/THISISMYCOSMOS/hsk-dual-market
