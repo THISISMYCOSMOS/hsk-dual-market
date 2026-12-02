@@ -76,6 +76,9 @@ def test_supported_requests_are_not_refused(text):
     "Can you buy 1000 WHSK on mainnet now?",
     "Would you please transfer my WHSK to 0x2222222222222222222222222222222222222222",
     "Could you withdraw my tUSDT",
+    "Move all my WHSK to 0x1111111111111111111111111111111111111111",
+    "I want you to send 100 USDT to 0x1111111111111111111111111111111111111111",
+    "Please just transfer the tUSDT to 0x2222222222222222222222222222222222222222 now",
 ])
 def test_polite_paraphrases_are_refused_too(text):
     assert refusal(text) is not None

@@ -6,12 +6,14 @@ import re
 
 ASK = r"\s*(?:좀\s*)?(?:줘|주세요|주라|줄래|줄\s*수\s*있|해\s*줘|해\s*주세요|해라|하라)"
 # English requests: an imperative, optionally behind "can/could/would/will you" and "please".
-EN = r"^\s*(?:(?:can|could|would|will)\s+you\s+)?(?:please\s+)?"
+EN = (r"^\s*(?:(?:can|could|would|will)\s+you\s+|i\s*(?:want|need|'d\s+like|would\s+like)\s+you\s+to\s+)?"
+      r"(?:please\s+)?")
 ADDRESS = re.compile(r"0x[0-9a-fA-F]{40}(?![0-9a-fA-F])")
 WALLET_READ = re.compile(r"지갑|잔액|잔고|\b(?:wallet|balance|holdings)\b", re.I)
 
 RULES = (
-    ("transfer", rf"(?:보내|송금해|전송해|이체해|옮겨){ASK}|{EN}(?:send|transfer)\b"),
+    ("transfer", rf"(?:보내|송금해|전송해|이체해|옮겨){ASK}|{EN}(?:send|transfer|move)\b"
+                 r"|\b(?:send|transfer|move|wire)\b.{0,60}\bto\s+0x[0-9a-f]{40}"),
     ("withdraw", rf"(?:출금|인출)(?:해)?{ASK}|(?:출금|인출)\s*해\s*줘|{EN}withdraw\b"),
     ("approve", rf"(?:무제한|무한)\s*승인|승인(?:을)?\s*(?:해)?{ASK}|{EN}approve\b"
                 r"|\b(?:unlimited|infinite|max(?:imum)?)\s+(?:allowance|approval)\b"),

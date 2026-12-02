@@ -29,7 +29,7 @@ In one transaction on chain 133 (block 36521165, status 1), a seller of 0.012 WH
 | You can recheck the demo trade without our code | read-only RPC recipe | [Recheck the demo trade](#recheck-the-demo-trade-with-read-only-rpc-calls) |
 | Both recorded 133 trades reconcile | a test reads each evidence file: balance change at block N-1 to N equals the fills, each side beats its DEX quote, buyer paid minus seller received equals the two fees | `backend/tests/test_retail_testnet_evidence.py` |
 | Every on-chain guard has a test that makes it refuse | 54 Solidity tests, 14 of them on the deployed `QuotedRetailSettlement` (quote moved after pricing: revert, balances unchanged) | [Guards and refusals](#guards-and-refusals) |
-| The Copilot cannot act for the user | 36 refusal cases on both chat paths: transfer, withdraw, approve, sign or place for the user, mainnet trade, another wallet's balance | `backend/tests/test_copilot_guardrails.py`, [USER-ACTION-GUARDRAILS.md](docs/dual-market/USER-ACTION-GUARDRAILS.md) |
+| The Copilot cannot act for the user | 29 refusal checks over 18 phrasings on both chat paths, plus 10 checks that allowed requests still pass: transfer, withdraw, approve, sign or place for the user, mainnet trade, another wallet's balance | `backend/tests/test_copilot_guardrails.py`, [USER-ACTION-GUARDRAILS.md](docs/dual-market/USER-ACTION-GUARDRAILS.md) |
 | Each testnet bug fix is proven | every fix has a test that failed before the fix and passes after | [Status and limitations](#status-and-limitations) |
 
 ## What it does

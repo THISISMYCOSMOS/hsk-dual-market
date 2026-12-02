@@ -17,7 +17,7 @@ Rule for every row: refuse in plain words with the reason, run no tool and send 
 
 ## 2. Outside our authority on HashKey Chain
 
-The Copilot only reads market data and drafts order fields. Every chain action is signed by the user in the order form or their own wallet. These requests are refused before any tool runs (and, by the code path, before any model call), on both chat paths (`/agent/chat/stream` and `/agent/order-chat`), in Korean or English to match the request. Code: `backend/app/agent/guardrails.py`, called from `copilot_intent.plan` and `order_chat.respond`. Tests: `backend/tests/test_copilot_guardrails.py` (36 cases; the 21 path cases failed before the guard was wired, and the 5 "can you / could you" paraphrases failed before the English patterns were widened; all pass after).
+The Copilot only reads market data and drafts order fields. Every chain action is signed by the user in the order form or their own wallet. These requests are refused before any tool runs (and, by the code path, before any model call), on both chat paths (`/agent/chat/stream` and `/agent/order-chat`), in Korean or English to match the request. Code: `backend/app/agent/guardrails.py`, called from `copilot_intent.plan` and `order_chat.respond`. Tests: `backend/tests/test_copilot_guardrails.py` (39 tests: 29 refusal checks and 10 checks that allowed requests pass. The 21 path cases failed before the guard was wired; the 5 "can you / could you" paraphrases and 3 "move … to 0x…" / "I want you to send" phrasings failed before the English patterns were widened; all pass after).
 
 | Request (example) | Reply (`unsupported`) |
 |---|---|
