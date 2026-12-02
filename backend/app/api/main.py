@@ -9,7 +9,7 @@ from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import func, select
 from ..network import configuration
-from .activity import activity_api
+from .route_preview import route_preview_api
 from .retail import original_dex_result, retail_route_costs, router as retail_router, demo_router as retail_demo_router
 from ..institutional.api import private_api
 from ..institutional.preorders import Preorders
@@ -81,7 +81,7 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
         store.engine.dispose()
 
     app = FastAPI(title="HSK Dual-Market", version="0.2.0", lifespan=lifespan)
-    app.include_router(activity_api(store, profile, worker))
+    app.include_router(route_preview_api(store, worker))
     demo_enabled = profile.name in {"MOCK", "MAINNET_FORK"} and profile.action == "SIMULATION"
     if demo_enabled:
         app.include_router(private_api(preorders, institutional_relay))

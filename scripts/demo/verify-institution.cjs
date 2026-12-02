@@ -87,16 +87,15 @@ async function verify() {
       viewport: { width: 1440, height: 810 },
     });
     await page.goto("/");
-    const activity = await page.request.get("/engine/agent/activity");
-    expect(activity.ok()).toBeTruthy();
-    expect((await activity.json()).network).toBe("MAINNET_FORK");
+    const retail = await page.request.get("/engine/health");
+    expect(retail.ok()).toBeTruthy();
+    expect((await retail.json()).network).toBe("MAINNET_FORK");
     const privateApi = await page.request.get("/institution-api/health");
     expect(privateApi.ok()).toBeTruthy();
     await page
       .getByRole("button", { name: "Institutional", exact: true })
       .click();
-    await page.getByRole("button", { name: "Venue execution", exact: true }).click();
-    await page.getByRole("button", { name: "Quote / settlement" }).click();
+    await page.getByRole("button", { name: "Market", exact: true }).click();
     await page.getByLabel("Final settlement").selectOption("Local EVM");
     await page.getByLabel("Execution authorization").fill(code);
     const tokens = process.argv.includes("--tokens");
@@ -116,7 +115,7 @@ async function verify() {
           (await r.json()).status === "Confirmed",
         { timeout: 45000 },
       );
-      await page.getByRole("button", { name: "Auto Trade" }).click();
+      await page.getByRole("button", { name: "Submit trade" }).click();
       const result = await (await receipt).json();
       await expect(page.getByRole("status", { name: "Execution status" })).toContainText("Confirmed");
       await expect(
@@ -149,7 +148,7 @@ async function verify() {
         throw Error("Unbalanced FX settlement");
     }
     console.log(
-      "Shared workspace, execution activity, private API and local EVM buy/sell receipts verified",
+      "Shared workspace, private API and local EVM buy/sell receipts verified",
     );
   } finally {
     try {

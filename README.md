@@ -17,9 +17,9 @@ make setup
 make dev-fork
 ```
 
-터미널에 준비 메시지가 표시되면 웹에서 **Retail**과 **Institutional**을 전환한다. 기관 접속에는 등록된 계정의 접근 토큰 또는 실행 터미널에 표시되는 세션 파일을 사용한다. [로컬 거래 화면](http://127.0.0.1:5189/)
+터미널에 준비 메시지가 표시되면 웹에서 **Retail**과 **Institutional**을 전환한다. 기관 거래 화면에서 **Market**, **Venue limit**, **Signed limit** 주문을 직접 입력한다. 서명 주문을 제출하거나 원장을 조회하려면 **Connect account**에서 기관 토큰을 입력하거나 **Import session**에서 실행 터미널에 표시되는 파일을 선택한다. [로컬 거래 화면](http://127.0.0.1:5189/)
 
-**Retail → Market execution → Preview route**에서 현재 블록의 견적을 계산한다. **Execution activity**에서 해당 견적의 후보 경로, 선택 근거, 등록 주문의 실행 이벤트와 영수증을 확인한다. [백엔드 코드 위치](docs/dual-market/AGENT-CLI.md)
+**Retail → Market → Preview route**에서 현재 블록의 견적과 체결 경로를 확인한다. [백엔드 코드 위치](docs/dual-market/AGENT-CLI.md)
 
 로컬 개인 정산은 HashKey 포크에서 실행된다. 기관 주문은 별도 원장에 기록되며 승인된 로컬 EVM 인도는 테스트 토큰으로 실행된다. [기관 서비스 설정](docs/dual-market/INSTITUTIONAL_DEPLOYMENT.md)
 

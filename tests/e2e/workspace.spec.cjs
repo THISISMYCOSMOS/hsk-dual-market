@@ -233,10 +233,10 @@ test("retail preorder carries the draft into a signed limit order", async ({
   const user = localAccount();
   await wallet(page, user);
   await page.goto("/");
-  await page.getByRole("button", { name: "Quote preview", exact: true }).click();
+  await page.getByRole("button", { name: "Market", exact: true }).click();
   await page.getByRole("button", { name: "Buy", exact: true }).click();
   await page.getByLabel("WHSK quantity").fill("123");
-  await page.getByRole("button", { name: "Conditional order", exact: true }).click();
+  await page.getByRole("button", { name: "Limit", exact: true }).click();
   const dialog = page.getByRole("region", { name: "Retail pre-order" });
   await expect(dialog.getByLabel("Side")).toHaveValue("BUY");
   await expect(dialog.getByLabel("Quantity (WHSK)")).toHaveValue("123");
@@ -257,7 +257,7 @@ test("retail preorder carries the draft into a signed limit order", async ({
   const history = page.getByRole("region", { name: "Your conditional orders" });
   await expect(history).toContainText("Pending");
   await page.reload();
-  await page.getByRole("button", { name: "Conditional order", exact: true }).click();
+  await page.getByRole("button", { name: "Limit", exact: true }).click();
   await expect(history).toContainText("Buy 123 WHSK");
   await expect(history).toContainText("Pending");
   const orders = await (await request.get("/engine/orders")).json();
@@ -282,8 +282,8 @@ test("retail crossing pre-order fills against a signed resting order", async ({
     allowPartial: false,
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "Quote preview", exact: true }).click();
-  await page.getByRole("button", { name: "Conditional order", exact: true }).click();
+  await page.getByRole("button", { name: "Market", exact: true }).click();
+  await page.getByRole("button", { name: "Limit", exact: true }).click();
   const form = page.getByRole("region", { name: "Retail pre-order" });
   await expect(form).toContainText("Local account");
   if (process.env.HSK_CAPTURE) {

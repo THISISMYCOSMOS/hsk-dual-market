@@ -408,7 +408,7 @@ body:has(.workspace) {
 .comparison-note { color: #bdbdbd; font-size: 0.8em; }
 
 @media (min-width: 681px) and (max-height: 850px) {
-  .workspace { margin-block: 14px; }
+  .workspace { margin-block: 10px; }
   .workspace .mast { height: 80px; }
   .panels { margin-top: 18px; }
 }
@@ -528,12 +528,6 @@ body:has(.workspace) {
   border-top: 1px solid #444;
   font-size: .78em;
 }
-.activity-workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  margin-top: 20px;
-}
 @media (max-width: 680px) {
   .workspace .mast {
     height: auto;
@@ -562,10 +556,6 @@ body:has(.workspace) {
 .counter > span {
   grid-column: auto;
 }
-.workspace .trade-card > form .trade-action {
-  background: #9de6d8;
-  color: #112521;
-}
 
 .trade-actions {
   display: grid;
@@ -576,7 +566,72 @@ body:has(.workspace) {
 .workspace .trade-actions > .trade-action {
   margin: 0;
 }
-.workspace .result-card > .route-analysis-link {
+
+.exchange-tabs {
+  margin: 12px 0 0;
+  gap: 20px;
+  border-bottom: 1px solid #424649;
+}
+.exchange-tabs + .exchange-panels {
+  margin-top: 14px;
+}
+.exchange-panels {
+  margin-top: 12px;
+}
+.market-pair {
+  position: static;
+  height: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0 0 12px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.workspace .market-pair h1 {
+  margin: 0;
+}
+.market-pair > span {
+  color: #b5bcbd;
+  font-size: .75em;
+}
+.workspace .exchange-side {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-self: stretch;
+}
+.workspace .exchange-side button[data-side="buy"][aria-pressed="true"],
+.workspace .market-action[data-side="buy"] {
+  background: #9de6d8;
+  color: #112521;
+}
+.workspace .exchange-side button[data-side="sell"][aria-pressed="true"],
+.workspace .market-action[data-side="sell"] {
+  background: #f28f9a;
+  color: #301019;
+}
+.counter .quote-unit {
+  color: #eee;
+  font-weight: 650;
+}
+
+
+.result-card > .order-draft {
+  border-top: 1px solid #444;
   margin-top: 16px;
-  align-self: flex-start;
+  padding-top: 9px;
+  font-size: .78em;
+}
+.workspace .order-draft input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 3px 0 0;
+  padding: 5px 8px;
+  background: #303032;
+  border: 1px solid #505052;
+  border-radius: 6px;
 }

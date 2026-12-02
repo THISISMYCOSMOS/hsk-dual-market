@@ -15,17 +15,17 @@ test("16:9 retail order ticket and institutional envelope", async ({
 }) => {
   await page.setViewportSize({ width: 1440, height: 810 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Quote preview", exact: true }).click();
-  await page.getByRole("button", { name: "Auto Trade" }).click();
+  await page.getByRole("button", { name: "Market", exact: true }).click();
+  await page.getByRole("button", { name: "Get quote" }).click();
   await expect(page.locator(".saving")).toHaveText("+0.38842");
   const switcher = page.getByRole("group", { name: "Order side", exact: true });
   await switcher.getByRole("button", { name: "Buy", exact: true }).click();
   await expect(
     switcher.getByRole("button", { name: "Buy", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".counter span")).toHaveText("Sell");
+  await expect(page.locator(".counter span").first()).toHaveText("Estimated spend");
   await switcher.getByRole("button", { name: "Sell", exact: true }).click();
-  await page.getByRole("button", { name: "Auto Trade" }).click();
+  await page.getByRole("button", { name: "Get quote" }).click();
   await expect(page.locator(".saving")).toHaveText("+0.38842");
   const costs = page.getByRole("group", { name: "Route costs" });
   await expect(costs).toContainText("Service / ops 0");
@@ -46,7 +46,7 @@ test("16:9 retail order ticket and institutional envelope", async ({
   await page
     .getByRole("button", { name: "Institutional", exact: true })
     .click();
-    await page.getByRole("button", { name: "Venue execution", exact: true }).click();
+    await page.getByRole("button", { name: "Venue limit", exact: true }).click();
   await selectFxSale(page);
   const traffic = [];
   page.on("request", (r) => {
@@ -73,14 +73,14 @@ test("inline draft and route permissions on mobile", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Quote preview", exact: true }).click();
+  await page.getByRole("button", { name: "Market", exact: true }).click();
   await page.getByLabel("Order draft").fill("Buy 800 WHSK");
   await page.getByRole("button", { name: "Apply draft" }).click();
   await expect(page.getByLabel("WHSK quantity")).toHaveValue("800");
   await expect(
     page.getByRole("button", { name: "Buy", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Auto Trade" }).click();
+  await page.getByRole("button", { name: "Get quote" }).click();
   await expect(page.getByRole("status", { name: "Execution status" })).toHaveText("Route Found");
   await expect(page.locator(".saving")).toHaveText(/^\+/);
   await expect(page.getByLabel("Allow residual HSKSwap trade")).toBeVisible();
@@ -95,9 +95,9 @@ test("requotes keep the previous estimate visible while the next route loads", a
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Quote preview", exact: true }).click();
+  await page.getByRole("button", { name: "Market", exact: true }).click();
   const saving = page.locator(".saving");
-  const trade = page.getByRole("button", { name: "Auto Trade" });
+  const trade = page.getByRole("button", { name: "Get quote" });
   for (const [market, expected] of [
     ["Retail", ["+0.38842", "+0.29114", "+0.48575", "+0.35599", "+0.64805"]],
   ]) {
@@ -157,10 +157,10 @@ test("retail search displays the combined net estimate", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Quote preview", exact: true }).click();
+  await page.getByRole("button", { name: "Market", exact: true }).click();
   await page.getByRole("button", { name: "Buy", exact: true }).click();
   await expect(page.locator(".saving")).toHaveText("—");
-  await page.getByRole("button", { name: "Auto Trade" }).click();
+  await page.getByRole("button", { name: "Get quote" }).click();
   await expect(page.getByRole("status")).toHaveText("Route Found");
   await expect(page.locator(".saving")).toHaveText("+0.38889");
 });
@@ -170,11 +170,11 @@ test("token and fiat selection prices both directions in the selected currency",
 }) => {
   await page.setViewportSize({ width: 1440, height: 810 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Quote preview", exact: true }).click();
+  await page.getByRole("button", { name: "Market", exact: true }).click();
   await page
     .getByRole("button", { name: "Institutional", exact: true })
     .click();
-    await page.getByRole("button", { name: "Venue execution", exact: true }).click();
+    await page.getByRole("button", { name: "Venue limit", exact: true }).click();
   await expect(page.getByLabel("Trading asset")).toHaveValue("WETH");
   await expect(page.getByLabel("Settlement currency")).toHaveValue("USD");
   for (const asset of ["WETH", "WBTC", "WHSK"]) {
@@ -198,14 +198,14 @@ test("institutional conditional orders fill immediately, rest across reload, the
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Quote preview", exact: true }).click();
+  await page.getByRole("button", { name: "Market", exact: true }).click();
   const open = async () => {
     await page
       .getByRole("button", { name: "Institutional", exact: true })
       .click();
-    await page.getByRole("button", { name: "Venue execution", exact: true }).click();
+    await page.getByRole("button", { name: "Venue limit", exact: true }).click();
     await expect(
-      page.getByRole("button", { name: "Conditional order", exact: true }),
+      page.getByRole("button", { name: "Venue limit", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
   };
   await open();
@@ -239,16 +239,16 @@ test("institutional conditional orders fill immediately, rest across reload, the
 
 for (const market of ["Retail"]) {
   test(
-    market + " calculates the edited limit price only on Auto Trade",
+    market + " calculates the edited limit price only on Get quote",
     async ({ page }) => {
       await page.goto("/");
-  await page.getByRole("button", { name: "Quote preview", exact: true }).click();
+  await page.getByRole("button", { name: "Market", exact: true }).click();
       if (market === "Institutional") {
         await page.getByRole("button", { name: market, exact: true }).click();
         await selectFxSale(page);
       }
       const saving = page.locator(".saving");
-      const trade = page.getByRole("button", { name: "Auto Trade" });
+      const trade = page.getByRole("button", { name: "Get quote" });
       const rate = page.getByLabel("Minimum sale price", { exact: false });
       await expect(
         page.getByRole("region", { name: "Backend execution" }),
@@ -296,7 +296,7 @@ for (const market of ["Retail"]) {
 test("institutional receipt keeps the chosen expiry in hours", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Institutional", exact: true }).click();
-    await page.getByRole("button", { name: "Venue execution", exact: true }).click();
+    await page.getByRole("button", { name: "Venue limit", exact: true }).click();
   await page.getByLabel("Expiry (hours)").fill("24");
   const before = Math.floor(Date.now() / 1000);
   const result = page.waitForResponse(r => r.url().endsWith("/institutional/preorders") && r.request().method() === "POST");

@@ -108,20 +108,6 @@ def test_automatic_worker_public_api(tmp_path, actors):
         assert all(api.get("/orders/" + id_).json()["remaining"] == "0" for id_ in ids)
         comp = api.get(f"/executions/{execution['id']}/comparison").json()
         assert comp["comparison"]["selected"]["kind"] == "DIRECT_MATCH"
-        activity = api.get("/agent/activity")
-        assert activity.headers["cache-control"] == "no-store"
-        snapshot = activity.json()
-        assert all(digest not in activity.text for digest in ids)
-        assert snapshot["settlements"][0]["route"]["kind"] == "DIRECT_MATCH"
-        assert snapshot["settlements"][0]["transactionHash"] is None
-        quote = next(row for row in snapshot["quotes"] if row["id"] == int(comp["quoteId"]))
-        assert quote["selected"] == quote["candidates"][0]
-        assert {e["kind"] for e in snapshot["events"]} >= {"OPTIMIZATION", "RECONCILIATION"}
-        for order_id in ids:
-            scoped = api.get("/agent/activity", params={"orderId": order_id}).json()
-            assert scoped["settlements"] == snapshot["settlements"]
-            assert quote in scoped["quotes"]
-            assert any(e["kind"] == "CONFIRMATION" for e in scoped["events"])
         assert api.get("/metrics").json()["llmCalls"] == 0
         assert api.get("/agent/events").json()[-1]["kind"] == "IDLE"
         assert (
@@ -140,19 +126,20 @@ def test_unsigned_route_preview_uses_current_book_without_recording_order(app, a
     request = dict(side="Sell", amount="1000", limitPrice="0.079", maxCost="0.05", minSaving="0.001", allowDex=True)
     baseline = api.post("/retail/route-preview", json=request)
     assert baseline.status_code == 200 and baseline.json()["details"]["referenceOnly"]
-    assert baseline.json()["activityPreview"]["selected"] is None
 
     market_maker = actors[1]
     maker_order = terms(market_maker, sell=False, allowPartial=False)
     maker_id = api.post("/orders", json=sign(market_maker, maker_order).model_dump()).json()["orderId"]
     preview = api.post("/retail/route-preview", json=request)
     assert preview.status_code == 200 and preview.headers["cache-control"] == "no-store"
-    assert preview.json()["activityPreview"]["selected"]["kind"] == "DIRECT_MATCH"
+    assert preview.json()["status"] == "Route Found"
+    assert preview.json()["legs"] == [{"label": "Direct", "qty": 1000}]
     assert preview.json()["details"]["referenceNet"]
     assert maker_id not in preview.text
     assert [o["orderId"] for o in api.get("/orders").json()] == [maker_id]
     assert api.get("/orders/" + maker_id).json()["status"] == "OPEN"
-    assert api.get("/agent/activity").json()["quotes"] == []
+    with app.state.worker.store.engine.connect() as conn:
+        assert conn.scalar(select(func.count()).select_from(db.quotes)) == 0
     assert api.get("/executions").json() == []
     assert api.post("/retail/route-preview", json=request | {"limitPrice": "0"}).status_code == 422
 
