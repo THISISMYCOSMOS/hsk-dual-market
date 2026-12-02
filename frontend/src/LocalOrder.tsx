@@ -22,9 +22,9 @@ const initial: Terms = {
   allowDex: false,
   allowFallback: false,
   priority: "SAVINGS",
-  fee: "0.05",
+  fee: "0.02",
   saving: "0.01",
-  serviceFee: "0.05",
+  serviceFee: "0",
   allowAutoExecution: true,
 };
 interface Intent {

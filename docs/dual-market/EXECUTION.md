@@ -94,6 +94,8 @@ PYTHONPATH=. .runtime/venv/bin/python scripts/demo/compare_retail_policy.py --fo
 
 `make institution-testnet`은 `.runtime/institution-testnet`의 전용 테스트 지갑을 사용한다. 최초 사용 시 로컬에 암호화 키스토어와 테스트 전용 비밀번호 파일을 소유자 전용 권한으로 생성한다. 로컬 운영자가 두 파일을 모두 읽을 수 있다. 두 파일은 Git 및 소스 ZIP에서 제외된다. 초기 잔액이 0이면 수신 주소를 출력하고 배포 전에 중단한다. 체인 133에서 해당 주소에 테스트 HSK가 들어오면 같은 명령으로 진행할 수 있다. 선택한 거래처의 테스트 잔액과 allowance만 초기화한다. 정산 해시는 deployment.json의 배포 해시와 별도의 submission.json에 기록된다. 같은 상태 디렉터리는 재제출하지 않는다. [HashKey 공식 네트워크 정보](https://docs.hskchain.net/docs/Build-on-HashKey-Chain/network-info) · [공식 테스트넷 수도꼭지](https://faucet.hsk.xyz/)
 
+HashKey 테스트넷(체인 ID 133)에서 기관 데모 배포와 테스트 토큰 정산 각 1건의 성공 영수증을 읽기 전용 RPC로 재확인했다. 배포 블록 36,430,972와 정산 블록 36,431,008의 기관 정산 계약 실행 코드 4,126바이트는 포팅 커밋 `cde064b`를 같은 설정으로 컴파일해 재현한 코드와 일치했다. 원본 배포 커밋 `72fc440`과 포팅 커밋은 같은 계약 소스를 사용한다. [테스트넷 영수증 및 재현 방법](../../reports/dual-market/institution-testnet-evidence.json)
+
 ## 재현한 시험
 
 | 실행 | 결과 |
