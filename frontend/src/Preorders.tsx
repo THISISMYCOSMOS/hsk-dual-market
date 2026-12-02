@@ -170,6 +170,8 @@ const labels: Record<string, string> = {
   RESERVED: "Matching",
   PENDING_CONFIRMATION: "Confirming",
   CANCELLED: "Cancelled",
+  CANCEL_PENDING: "Cancelling",
+  CANCEL_FAILED: "Cancel failed",
   UNFILLED: "Unfilled",
 };
 

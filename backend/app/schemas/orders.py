@@ -8,6 +8,13 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validat
 WHSK = "0xb210d2120d57b758ee163cffb43e73728c471cf1"
 USDT = "0xf1b50ed67a9e2cc94ad3c477779e2d4cbfff9029"
 MAX = 2**256 - 1
+# (WHSK, USDT) markets an order may name. HSK mainnet is built in; another network's pair is
+# added only after its settlement deployment was checked on-chain (execution.authorized.market).
+PAIRS = {(WHSK, USDT)}
+
+
+def register_pair(whsk: str, usdt: str):
+    PAIRS.add((whsk.lower(), usdt.lower()))
 
 
 def uint_string(value: str) -> str:
@@ -50,8 +57,8 @@ class Order(Model):
 
     @model_validator(mode="after")
     def check_order(self):
-        pair = (WHSK, USDT) if self.selling else (USDT, WHSK)
-        if (self.tokenIn.lower(), self.tokenOut.lower()) != pair:
+        legs = (self.tokenIn.lower(), self.tokenOut.lower())
+        if legs not in {(w, u) if self.selling else (u, w) for w, u in PAIRS}:
             raise ValueError("unsupported pair or fixed side")
         if min(int(self.fixedAmount), int(self.limitAmount), int(self.expiry), int(self.maker, 16)) == 0:
             raise ValueError("zero maker, quantity, limit or expiry")
