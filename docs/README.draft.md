@@ -521,7 +521,7 @@ What is verified (2026-12-03, branch `claude/testnet-retail-deploy`):
 
 - Retail: two settlements on chain 133, both `DIRECT_MATCH`, status 1 (demo wallets at block 36521165, first wallets at block 36520077).
 - Institutional: one deployment and one settlement on chain 133, status 1, runtime code matches the source build.
-- Tests: backend pytest 271 passed; Playwright 34 of 35 passed (one spec needs the project `.runtime` venv); `make test-fork`, `make test-authorized-fork` and `make institution-local` exit 0. Testnet E2E with the demo wallets is done: the trade above, the app card and the balances on 133 were checked. Solidity: 40 passed, 0 skipped (6 suites, `--no-match-contract ForkTest`, forge 1.5.1, 2026-12-03). Frontend build count: TODO on the submission commit.
+- Tests (2026-12-03, commit 1c2e823): backend pytest 310 passed, 1 failed (`test_real_stdio_mcp` timed out at its 8-second limit because importing the MCP package took 10–13 seconds on this machine; the code it checks did not change); Playwright 37 of 38 passed (one spec needs the project `.runtime` venv); Solidity 54 passed, 0 skipped (7 suites, `--no-match-contract ForkTest`, forge 1.5.1); `make test-fork`, `make test-authorized-fork` and `make institution-local` exit 0. Testnet E2E with the demo wallets is done: the trade above, the app card and the balances on 133 were checked. Frontend build count: TODO on the submission commit.
 - Each testnet fix (token pair, plan validity, 133 snapshot lag, the "DEX 빼고" follow-up, wallet proof for the demo account) has a test that failed before the fix and passed after. The wallet balance display on chain 133 was checked in the browser only.
 
 What is not true or not done:
