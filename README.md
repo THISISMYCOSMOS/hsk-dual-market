@@ -1,4 +1,6 @@
-# HSK Dual-Market (OptiMarket)
+# HSK OptimalMarket
+
+*One agent, two markets: retail and institutional. Formerly HSK Dual-Market (OptiMarket); the app header in the screenshots still shows the old name.*
 
 Two traders with opposite orders on WHSK/USDT swap with each other when that beats the DEX quote after costs. Users sign the terms, a local AI copilot only drafts them, and the settlement contract enforces them on HashKey testnet (chain 133). Institutions place private limit orders that settle under a signed mandate. The Copilot cannot sign or send.
 
@@ -266,7 +268,7 @@ It answers pool questions in plain language with block-pinned numbers and turns 
 **How would an institution be onboarded and checked?**
 Not built. The mandate lists the counterparties an institution allows, and the contract enforces that list, but who may be on it (KYC/AML, licensing) is outside this prototype. Counterparties B to E are test keys, settlement connects to existing infrastructure only through a mock adapter, and the TEE is simulated.
 
-**Why "Dual-Market"? Do retail and institutional orders meet?**
+**Why two markets? Do retail and institutional orders meet?**
 No, by design. The two markets share the copilot and the fee and price-bound rules (`backend/app/economics/`); each has its own matching code (`optimizer/search.py` for retail, `institutional/routing.py` for institutional). Orders, sessions, data access and execution rights are kept separate. Retail orders settle through `QuotedRetailSettlement`, institutional mandates through `InstitutionalSettlement`.
 
 ## Limitations
