@@ -26,17 +26,23 @@ from backend.app.institutional.demo import (
 )
 from backend.app.institutional.markets import lot_size
 from backend.app.institutional.private import seal, signed
+from backend.app.institutional.deployment import (
+    artifact,
+    checkpoint,
+    ensure_deployment,
+    fund,
+)
 from backend.app.institutional.settlement import HSKTestnetAdapter
+from web3.exceptions import TransactionNotFound
 from backend.app.institutional.onchain import Packet, Delivery, prepare as simulate_batch
 
 
-def artifact(name, source):
-    out = Path(os.getenv("HSK_DEMO_CONTRACT_OUT", ROOT / "contracts/out"))
-    return json.loads((out / f"{source}.sol/{name}.json").read_text())
-
-
 @contextmanager
-def connection(local):
+def connection(local, ipc=None):
+    if local and ipc:
+        # An already running local anvil, so a crashed run can be resumed against the same chain.
+        yield Web3(IPCProvider(str(ipc)))
+        return
     if not local:
         w3 = Web3(
             Web3.HTTPProvider(
@@ -113,10 +119,9 @@ def demo(w3, folder, local, scenario, side):
         return reconcile(w3, previous, local)
     if not w3.eth.get_balance(account.address):
         raise SystemExit(f"Testnet gas required · {account.address} · balance 0")
-    if (folder / "deployment.json").exists():
-        raise SystemExit(
-            "Existing deployment attempt. Reconcile its transaction before retrying."
-        )
+    deployment = ensure_deployment(
+        w3, folder, account, local=local, max_gas_price=gas_cap()
+    )
     now = int(time.time())
     market = DemoMarket(account.address, scenario, now)
     wallets = {"A": account, **market.keys}
@@ -136,53 +141,25 @@ def demo(w3, folder, local, scenario, side):
     if not market.last_plan:
         raise ValueError("NO_APPROVED_FULL_FILL")
     return execute(
-        w3, folder, local, account, request, market.last_plan, wallets, route["legs"]
+        w3, folder, local, account, request, market.last_plan, wallets, route["legs"], deployment
     )
 
 
-def execute(w3, folder, local, account, request, plan, wallets, route):
-    fixture = artifact("InstitutionalDemo", "InstitutionalDemo")
-    deploy = w3.eth.contract(
-        abi=fixture["abi"], bytecode=fixture["bytecode"]["object"]
-    ).constructor(
-        account.address,
-        [wallets[leg.peer].address for leg in plan.legs],
-        request.side == "Buy",
-    )
-    cap = int(os.getenv("HSK_TESTNET_MAX_GAS_PRICE_WEI", "3000000000"))
-    price = w3.eth.gas_price
-    if price > cap or deploy.estimate_gas({"from": account.address}) > 4_000_000:
-        raise ValueError("DEPLOYMENT_GAS_CAP")
-    tx = deploy.build_transaction(
-        {
-            "from": account.address,
-            "gas": 4_000_000,
-            "gasPrice": price,
-            "chainId": w3.eth.chain_id,
-            "nonce": w3.eth.get_transaction_count(account.address, "pending"),
-        }
-    )
-    raw = account.sign_transaction(tx)
-    record(
-        folder / "deployment.json",
-        {"txHash": w3.to_hex(raw.hash), "chain": w3.eth.chain_id},
-    )
-    w3.eth.send_raw_transaction(raw.raw_transaction)
-    receipt = w3.eth.wait_for_transaction_receipt(raw.hash)
-    if receipt.status != 1:
-        raise ValueError("DEPLOYMENT_FAILED")
-    address = (
-        w3.eth.contract(address=receipt.contractAddress, abi=fixture["abi"])
-        .functions.settlement()
-        .call()
-    )
-    contract = w3.eth.contract(
-        address=address,
-        abi=artifact("InstitutionalSettlement", "InstitutionalSettlement")["abi"],
-    )
-    code_hash = Web3.keccak(w3.eth.get_code(address))
+def gas_cap():
+    return int(os.getenv("HSK_TESTNET_MAX_GAS_PRICE_WEI", "3000000000"))
+
+
+def execute(w3, folder, local, account, request, plan, wallets, route, deployment):
+    cap = gas_cap()
+    contract, address, code_hash = deployment.settlement, deployment.settlement.address, deployment.code_hash
     adapter = HSKTestnetAdapter(w3, contract, code_hash, local_test=local)
     call, digest = adapter.accept(plan, request, wallets)
+    buy = request.side == "Buy"
+    needs = {account.address: (0, request.qty * request.price) if buy else (request.qty, 0)}
+    for leg in plan.legs:
+        needs[wallets[leg.peer].address] = (leg.qty, 0) if buy else (0, leg.cash)
+    fund(w3, deployment, account, needs, max_gas_price=cap)
+    checkpoint(w3, "funded")
 
     simulation = None
     if local:
@@ -213,10 +190,11 @@ def execute(w3, folder, local, account, request, plan, wallets, route):
         quoteCurrency=request.quoteCurrency,
         fullQuantity=float(request.qty * lot_size(request.asset)),
         route=route,
+        deployment=deployment.how,
     )
 
-    def persist(tx_hash):
-        journal["txHash"] = tx_hash
+    def persist(tx_hash, **sent):
+        journal.update(txHash=tx_hash, **sent)
         record(folder / "submission.json", journal)
 
     emit("RISK_VALIDATION_COMPLETED", passed=True, chain=w3.eth.chain_id)
@@ -237,6 +215,22 @@ def execute(w3, folder, local, account, request, plan, wallets, route):
     return result
 
 
+def resend(w3, journal):
+    """A journaled settlement the node does not know: resend its identical bytes, or mark it dropped."""
+    if not journal.get("raw"):
+        return None
+    try:
+        w3.eth.get_transaction(journal["txHash"])
+        return None
+    except TransactionNotFound:
+        pass
+    if w3.eth.get_transaction_count(journal["sender"], "latest") > journal["nonce"]:
+        return {"status": "Failed", "txHash": journal["txHash"], "reason": "NONCE_USED_ELSEWHERE"}
+    w3.eth.send_raw_transaction(bytes.fromhex(journal["raw"].removeprefix("0x")))
+    emit("TRANSACTION_REBROADCAST", tx_hash=journal["txHash"])
+    return None
+
+
 def reconcile(w3, journal, local):
     if w3.eth.chain_id != journal["chain"]:
         raise ValueError("WRONG_SETTLEMENT_CHAIN")
@@ -248,6 +242,12 @@ def reconcile(w3, journal, local):
         w3, contract, bytes.fromhex(journal["codeHash"]), local_test=local
     )
     result = adapter.status(journal["txHash"], bytes.fromhex(journal["digest"]))
+    if result["status"] == "Submitting":
+        dropped = resend(w3, journal)
+        if dropped:
+            return dropped
+        w3.eth.wait_for_transaction_receipt(journal["txHash"], timeout=60)
+        result = adapter.status(journal["txHash"], bytes.fromhex(journal["digest"]))
     if result["status"] != "Confirmed" or "flows" not in journal:
         return result
     token_abi = artifact("DemoDeliveryToken", "InstitutionalDemo")["abi"]
@@ -302,10 +302,9 @@ def create_demo_relay(w3, folder, local, side="Sell"):
         raise SystemExit(
             f"Testnet gas required · {account.address} · balance 0"
         )
-    if (folder / "deployment.json").exists():
-        raise SystemExit(
-            "Existing deployment attempt. Use the CLI to reconcile the transaction."
-        )
+    deployment = ensure_deployment(
+        w3, folder, account, local=local, max_gas_price=gas_cap()
+    )
     network = "Local EVM" if local else "HSK Testnet"
 
     def journal_folder(side):
@@ -325,6 +324,7 @@ def create_demo_relay(w3, folder, local, side="Sell"):
             plan,
             {"A": account, **keys},
             summary["legs"],
+            deployment,
         )
 
     def reconcile_pending(side):
@@ -346,9 +346,16 @@ if __name__ == "__main__":
     )
     p.add_argument("--side", choices=["Buy", "Sell"], default="Sell")
     p.add_argument(
+        "--local-ipc",
+        type=Path,
+        help="Attach to a running local anvil IPC instead of a disposable one (uses --state-dir)",
+    )
+    p.add_argument(
         "--state-dir", type=Path, default=ROOT / ".runtime/institution-testnet"
     )
     args = p.parse_args()
-    with connection(args.local) as w3, tempfile.TemporaryDirectory() as tmp:
-        folder = Path(tmp) if args.local else args.state_dir
+    if args.local_ipc:
+        args.local = True
+    with connection(args.local, args.local_ipc) as w3, tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp) if args.local and not args.local_ipc else args.state_dir
         print(json.dumps(demo(w3, folder, args.local, args.scenario, args.side), indent=2))

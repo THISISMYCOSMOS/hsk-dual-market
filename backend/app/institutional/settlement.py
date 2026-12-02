@@ -1,5 +1,6 @@
 """Final-fill adapter. Market discovery and unselected quotes stay off-chain."""
 
+from .deployment import checkpoint
 from .routing import venue
 from eth_account.messages import encode_defunct
 from web3 import Web3, IPCProvider
@@ -79,10 +80,12 @@ class HSKTestnetAdapter:
         )
         raw = signer.sign_transaction(built)
         expected = Web3.to_hex(raw.hash)
-        persist(
-            expected
-        )  # durable hash before submission; a timeout never triggers a second send
+        # Durable hash and signed bytes before submission; a timeout never triggers a second send,
+        # and recovery may only resend these identical bytes (same nonce).
+        persist(expected, raw=raw.raw_transaction.hex(), nonce=built["nonce"], sender=signer.address)
+        checkpoint(self.w3, "settlement-journaled")
         self.w3.eth.send_raw_transaction(raw.raw_transaction)
+        checkpoint(self.w3, "settlement-broadcast")
         return expected
 
     def status(self, tx_hash, expected_digest):
