@@ -149,3 +149,27 @@ def test_safe_polite_phrasing_uses_validated_rules():
         assert result["proposals"] == expected
         assert result["llmCalls"] == 0
     assert respond(Request(context="retail", text="지정가를 0.03만큼 높여 줘"), use_model=False)["proposals"] == {}
+
+
+def test_follow_up_uses_only_the_previous_topic_and_current_order_facts():
+    def funding(_, target):
+        return {"explanation": "Funding balance checked", "facts": {"Shortfall (USDT)": str(target // 10**6)}}
+
+    ask = lambda text, followup=None: respond(
+        Request(context="retail", current={"amount": "1000"}, text=text, continuation=followup),
+        funding=funding, use_model=False,
+    )
+    prompt = ask("목표까지 얼마나 필요해?")
+    assert prompt["continuation"] == {"topic": "goal", "target": None}
+    goal = ask("1,200 USDT", prompt["continuation"])
+    assert goal["facts"]["Target (USDT)"] == "1200"
+    assert ask("그럼 지금은?", goal["continuation"])["facts"] == goal["facts"]
+    assert ask("2 WHSK", goal["continuation"])["facts"] == {}
+    assert ask("1,2 USDT", goal["continuation"])["facts"] == {}
+
+    draft = ask("수량을 951개로")
+    assert draft["continuation"] == {"topic": "draft", "field": "amount"}
+    changed = ask("그럼 931로", draft["continuation"])
+    assert changed["proposals"] == {"amount": "931"}
+    assert changed["comparison"]["amount"]["relation"] == "conflict"
+    assert ask("그럼 931로")["proposals"] == {}

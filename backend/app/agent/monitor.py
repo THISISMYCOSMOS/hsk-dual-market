@@ -6,10 +6,13 @@ import time
 import httpx
 
 
+TERMINAL = frozenset({"FILLED", "CANCELLED", "CANCELLED_ONCHAIN", "EXPIRED", "UNFILLED", "FAILED"})
+
+
 def next_actions(status, reason=None):
     if status in {"RESERVED", "SUBMITTING", "PENDING_CONFIRMATION", "CANCEL_PENDING"}:
         return ("CHECK_RECEIPT",)
-    if status in {"FILLED", "CANCELLED", "EXPIRED", "UNFILLED"}:
+    if status in TERMINAL:
         return ("VIEW_RESULT",)
     if reason == "APPROVAL_REQUIRED":
         return ("ASK_USER",)

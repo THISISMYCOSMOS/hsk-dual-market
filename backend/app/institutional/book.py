@@ -96,9 +96,9 @@ class Book:
                 self.get(db, identity)  # verify configured key on restart
 
     @contextmanager
-    def transaction(self):
+    def transaction(self, *, write=True):
         with closing(sqlite3.connect(self.path, timeout=5)) as db, db:
-            db.execute("BEGIN IMMEDIATE")
+            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             yield db
 
     def wallet_id(self, owner):

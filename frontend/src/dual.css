@@ -526,16 +526,6 @@ body:has(.workspace) {
   grid-column: auto;
 }
 
-.trade-actions {
-  display: grid;
-  grid-template-columns: 1fr 1.35fr;
-  gap: 8px;
-  margin-top: 14px;
-}
-.workspace .trade-actions > .trade-action {
-  margin: 0;
-}
-
 .ticket-toolbar {
   display: flex;
   flex-wrap: wrap;

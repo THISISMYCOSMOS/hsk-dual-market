@@ -15,10 +15,14 @@ export function RetailPreorder({
   side,
   amount,
   remember,
+  assistantHost,
+  trackedOrderId,
 }: {
   side: "Buy" | "Sell";
   amount: string;
   remember: (id: string) => void;
+  assistantHost?: HTMLElement | null;
+  trackedOrderId?: string;
 }) {
   const wallet = useWallet();
   const [mode, setMode] = useState("");
@@ -50,6 +54,8 @@ export function RetailPreorder({
         chain={signer ? 31337 : wallet.chain}
         demoSigner={signer}
         onRegistered={remember}
+        assistantHost={assistantHost}
+        trackedOrderId={trackedOrderId}
         preorder={{ side: side === "Sell" ? "SELL" : "BUY", amount }}
       />
     </section>

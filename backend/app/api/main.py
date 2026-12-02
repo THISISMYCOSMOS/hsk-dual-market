@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager, suppress
 import json
 import os
 import time
-from fastapi import FastAPI, Header, HTTPException, Query, Request
+from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import func, or_, select
 from ..network import configuration
@@ -19,7 +19,7 @@ from ..agent.plans import proposal, approve
 from ..agent.orchestrator import Review, configured, review
 from ..agent.mcp_client import verify as mcp_verify
 from ..agent.intent import Intent, parse_user_intent
-from ..agent.order_chat import Request as OrderChatRequest, respond as order_chat_respond
+from ..agent.order_chat import OrderRef, Request as OrderChatRequest, monitor_view, respond as order_chat_respond
 from ..agent.worker import Worker
 from ..agent.wallet_status import snapshot as wallet_snapshot, units
 from ..agent.tools import Ask, handlers, route_tools
@@ -426,19 +426,34 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
             )
 
     def order_chat_facts(data):
-        if data.context == "institution" and data.orderToken and demo_enabled:
+        if data.context == "institution":
+            if not data.orderToken or not demo_enabled:
+                return None
             view = shared_book.get(preorders.id(data.orderToken)) or preorders.get(data.orderToken)
-            if view:
-                return dict(status=view["status"], partiallyFilled=bool(view.get("fills")),
-                            reason="NO_COUNTERPARTY", expiresAt=view.get("expiry"))
-        if data.context != "retail" or not data.orderId:
+            if not view:
+                return None
+            return dict(status=view["status"], partiallyFilled=bool(view.get("fills")),
+                        remaining=view.get("remainingQuantity"), reason="NO_COUNTERPARTY",
+                        expiresAt=view.get("expiry"))
+        if not data.orderId:
             return None
-        ask = Ask(text=data.text[:1200], orderId=data.orderId)
-        try:
-            result = route_tools(ask, agent_handlers(ask), None)["tools"][0]["data"]
-        except KeyError:
-            return None
-        order, comparison = result["order"], result["comparison"]["comparison"]
+        with store.engine.connect() as conn:
+            try:
+                order = store.public(store.one(conn, data.orderId))
+            except KeyError:
+                return None
+            quote_row = conn.execute(
+                select(db.quotes.c.id, db.quotes.c.comparison)
+                .where(db.quotes.c.order_id == data.orderId)
+                .order_by(db.quotes.c.id.desc()).limit(1)
+            ).first()
+            evaluation = conn.execute(
+                select(db.events.c.at, db.events.c.payload).where(
+                    db.events.c.kind == "ECONOMIC_VALIDATION",
+                    db.events.c.payload["quoteId"].as_string() == str(quote_row.id),
+                ).order_by(db.events.c.id.desc()).limit(1)
+            ).first() if quote_row else None
+        comparison = quote_row.comparison if quote_row else {}
         candidates = [row for row in comparison.get("candidates", []) if row["kind"] != "DEX_ONLY"]
         reasons = {row.get("reason") for row in candidates}
         reason = next((code for code in ("INSUFFICIENT_BALANCE", "INSUFFICIENT_ALLOWANCE",
@@ -448,19 +463,16 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
             reason = "NO_COUNTERPARTY"
         if order["status"] == "OPEN" and comparison.get("selected") and order["order"].get("allowAutoExecution") is False:
             reason = "APPROVAL_REQUIRED"
-        quote_id = result["comparison"]["quoteId"]
-        last_checked = duration = None
-        if quote_id is not None:
-            with store.engine.connect() as conn:
-                evaluation = conn.execute(select(db.events.c.at, db.events.c.payload).where(
-                    db.events.c.kind == "ECONOMIC_VALIDATION",
-                    db.events.c.payload["quoteId"].as_string() == str(quote_id)).order_by(db.events.c.id.desc()).limit(1)).first()
-            if evaluation:
-                last_checked, payload = evaluation
-                duration = payload.get("matchingMs")
         return dict(status=order["status"], reason=reason, expiresAt=int(order["order"]["expiry"]),
-                    lastChecked=last_checked, matchingMs=duration,
+                    lastChecked=evaluation.at if evaluation else None,
+                    matchingMs=evaluation.payload.get("matchingMs") if evaluation else None,
+                    remaining=f"{units(order['remaining'], 18)} WHSK",
                     partiallyFilled=int(order["remaining"]) < int(order["order"]["fixedAmount"]))
+
+    @app.post("/agent/order-monitor")
+    def order_monitor(data: OrderRef, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        return monitor_view(order_chat_facts(data))
 
     def retail_wallet(data):
         if data.context != "retail" or profile.name not in {"MAINNET", "MAINNET_FORK", "MOCK"}:

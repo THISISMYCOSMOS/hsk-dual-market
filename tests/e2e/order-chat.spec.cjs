@@ -3,9 +3,9 @@ const path = require("node:path");
 const local = createRequire(path.resolve(__dirname, "../../frontend/package.json"));
 const { test, expect } = local("@playwright/test");
 
-async function send(dialog, text) {
-  await dialog.getByRole("textbox", { name: "Message", exact: true }).fill(text);
-  await dialog.getByRole("button", { name: "Send", exact: true }).click();
+async function send(assistant, text) {
+  await assistant.getByRole("textbox", { name: "Ask about your order", exact: true }).fill(text);
+  await assistant.getByRole("button", { name: "Send", exact: true }).click();
 }
 
 test("retail order chat requires conflict resolution before changing the signed quantity", async ({ page }) => {
@@ -13,22 +13,20 @@ test("retail order chat requires conflict resolution before changing the signed 
   const ticket = page.getByRole("region", { name: "Retail pre-order" });
   const amount = ticket.getByLabel("Quantity (WHSK)", { exact: true });
   await expect(amount).toHaveValue("1000");
-  await ticket.getByRole("button", { name: "Open order chat" }).click();
-  const dialog = page.getByRole("dialog", { name: "Order chat" });
-  await send(dialog, "위험 성향을 높여");
-  await expect(dialog.getByText(/Not applied/)).toBeVisible();
+  const assistant = page.getByRole("complementary", { name: "Order assistant" });
+  await send(assistant, "위험 성향을 높여");
+  await expect(assistant.getByText(/Not applied/)).toBeVisible();
   await expect(amount).toHaveValue("1000");
-  await send(dialog, "수수료 비싸면 기다려");
-  await expect(dialog.getByText(/최대 수수료/)).toBeVisible();
-  await send(dialog, "831개로");
-  const confirm = dialog.getByRole("button", { name: "Confirm selected changes" });
+  await send(assistant, "수수료 비싸면 기다려");
+  await expect(assistant.getByText(/최대 수수료/)).toBeVisible();
+  await send(assistant, "831개로");
+  const confirm = assistant.getByRole("button", { name: "Confirm selected changes" });
   await expect(confirm).toBeDisabled();
-  await dialog.getByRole("radio", { name: "Keep current" }).check();
+  await assistant.getByRole("radio", { name: "Keep current" }).check();
   await expect(confirm).toBeDisabled();
-  await dialog.getByRole("radio", { name: "Use proposal" }).check();
+  await assistant.getByRole("radio", { name: "Use proposal" }).check();
   await expect(amount).toHaveValue("1000");
   await confirm.click();
-  await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await expect(amount).toHaveValue("831");
   await ticket.getByRole("button", { name: "Review order", exact: true }).click();
   const [submitted] = await Promise.all([
@@ -37,16 +35,16 @@ test("retail order chat requires conflict resolution before changing the signed 
   ]);
   expect(submitted.ok()).toBe(true);
   expect(submitted.request().postDataJSON().order.fixedAmount).toBe("831000000000000000000");
-  await ticket.getByRole("button", { name: "Open order chat" }).click();
-  await send(dialog, "왜 아직 안 됐어?");
-  await expect(dialog.getByText(/대기 중입니다/)).toBeVisible();
-  await expect(dialog.getByText("Last matching scan", { exact: true })).toBeVisible();
-  await send(dialog, "지갑 잔액 알려줘");
-  await expect(dialog.getByText("WHSK balance", { exact: true })).toBeVisible();
-  await expect(dialog.getByText("MOCK", { exact: true })).toBeVisible();
-  await send(dialog, "목표 100,001 USDT까지 얼마 필요해?");
-  await expect(dialog.getByText("Shortfall (USDT)", { exact: true })).toBeVisible();
-  await expect(dialog.getByText("1", { exact: true })).toBeVisible();
+  await send(assistant, "왜 아직 안 됐어?");
+  await expect(assistant.getByRole("region", { name: "Live order status" }).getByRole("status")).toHaveText("OPEN");
+  await expect(assistant.locator(".assistant-thread").getByText(/대기 중입니다/)).toBeVisible();
+  await expect(assistant.getByRole("region", { name: "Live order status" }).getByText("Last matching scan", { exact: true })).toBeVisible();
+  await send(assistant, "지갑 잔액 알려줘");
+  await expect(assistant.getByText("WHSK balance", { exact: true })).toBeVisible();
+  await expect(assistant.getByText("MOCK", { exact: true })).toBeVisible();
+  await send(assistant, "목표 100,001 USDT까지 얼마 필요해?");
+  await expect(assistant.getByText("Shortfall (USDT)", { exact: true })).toBeVisible();
+  await expect(assistant.getByText("1", { exact: true })).toBeVisible();
 });
 
 test("institutional order chat marks a loosened price and uses it in the submitted order", async ({ page }) => {
@@ -58,14 +56,12 @@ test("institutional order chat marks a loosened price and uses it in the submitt
   const price = ticket.getByLabel(/^Minimum sale price/);
   await price.fill("32000");
   await ticket.getByLabel("ETH quantity", { exact: true }).fill("0.0321");
-  await ticket.getByRole("button", { name: "Open order chat" }).click();
-  const dialog = page.getByRole("dialog", { name: "Order chat" });
-  await send(dialog, "지정가를 31000으로");
-  await expect(dialog.getByText("Looser limit", { exact: true })).toBeVisible();
+  const assistant = page.getByRole("complementary", { name: "Order assistant" });
+  await send(assistant, "지정가를 31000으로");
+  await expect(assistant.getByText("Looser limit", { exact: true })).toBeVisible();
   await expect(price).toHaveValue("32000");
-  await dialog.getByRole("radio", { name: "Use proposal" }).check();
-  await dialog.getByRole("button", { name: "Confirm selected changes" }).click();
-  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await assistant.getByRole("radio", { name: "Use proposal" }).check();
+  await assistant.getByRole("button", { name: "Confirm selected changes" }).click();
   await expect(price).toHaveValue("31000");
   const [submitted] = await Promise.all([
     page.waitForResponse((response) => response.url().endsWith("/institutional/preorders") && response.request().method() === "POST"),
@@ -75,7 +71,50 @@ test("institutional order chat marks a loosened price and uses it in the submitt
   const receipt = await submitted.json();
   expect(receipt.limitPrice).toBe("31000");
   expect(receipt.remainingQuantity).toBe("0.0321");
-  await ticket.getByRole("button", { name: "Open order chat" }).click();
-  await send(dialog, "왜 아직 안 됐어?");
-  await expect(dialog.getByText(/대기 중입니다/)).toBeVisible();
+  await send(assistant, "왜 아직 안 됐어?");
+  await expect(assistant.getByRole("region", { name: "Live order status" }).getByRole("status")).toHaveText("OPEN");
+  await expect(assistant.locator(".assistant-thread").getByText(/대기 중입니다/)).toBeVisible();
+  const chatRequests = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/engine/agent/order-chat")) chatRequests.push(request);
+  });
+  const history = page.getByRole("region", { name: "Your orders" });
+  await history.getByRole("button", { name: "Cancel order" }).click();
+  const live = assistant.getByRole("region", { name: "Live order status" });
+  await expect(live.getByRole("status")).toHaveText("CANCELLED");
+  await expect(live.getByText("Recent order updates")).toBeVisible();
+  expect(chatRequests).toHaveLength(0);
+});
+
+test("chat supports follow-ups, copying, new conversations and stopping a pending reply", async ({ page }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  const assistant = page.getByRole("complementary", { name: "Order assistant" });
+  await assistant.getByRole("button", { name: "Funding goal", exact: true }).click();
+  await expect(assistant.getByText("목표 금액을 USDT로 알려 주세요.")).toBeVisible();
+  await send(assistant, "100,001 USDT");
+  await expect(assistant.getByText("Shortfall (USDT)", { exact: true })).toBeVisible();
+  await send(assistant, "그럼 지금은?");
+  await expect(assistant.getByText("Shortfall (USDT)", { exact: true })).toHaveCount(2);
+  await assistant.getByRole("button", { name: "Copy reply", exact: true }).last().click();
+  await expect(assistant.getByRole("button", { name: "Copied", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Shortfall (USDT): 1");
+  await assistant.getByRole("button", { name: "New chat", exact: true }).click();
+  await expect(assistant.getByText("Shortfall (USDT)", { exact: true })).toHaveCount(0);
+  await expect(assistant.getByRole("button", { name: "Funding goal", exact: true })).toBeVisible();
+
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route("**/engine/agent/order-chat", async (route) => {
+    await held;
+    await route.fulfill({ json: { proposals: {}, comparison: {}, explanation: "Late reply" } }).catch(() => {});
+  });
+  const request = page.waitForRequest("**/engine/agent/order-chat");
+  await send(assistant, "지갑 잔액 다시 알려줘");
+  expect((await request).postDataJSON()).not.toHaveProperty("continuation");
+  await expect(assistant.getByRole("status").filter({ hasText: "Checking…" })).toBeVisible();
+  await assistant.getByRole("button", { name: "Stop response", exact: true }).click();
+  release();
+  await expect(assistant.getByRole("textbox")).toHaveValue("지갑 잔액 다시 알려줘");
+  await expect(assistant.getByText("Late reply", { exact: true })).toHaveCount(0);
 });

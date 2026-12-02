@@ -14,7 +14,7 @@ from nacl.public import PrivateKey, SealedBox
 from pydantic import Field
 from web3 import Web3
 from ..agent.orchestrator import Review, configured, review
-from ..agent.order_chat import Request as OrderChatRequest, respond as order_chat_respond
+from ..agent.order_chat import OrderRef, Request as OrderChatRequest, monitor_view, respond as order_chat_respond
 from ..agent.wallet_status import units
 from .book import Book, Mandate, Submission
 from ..schemas.orders import Hash, Model
@@ -119,28 +119,39 @@ def create_app(book=None, principals=None):
     def review_owned_order(owner, order_id):
         return book.match(owner, order_id)
 
+    def order_facts(owner, order_id, *, evaluate):
+        if not order_id:
+            return None
+        now = int(time.time())
+        with book.transaction(write=False) as db:
+            order = book.owned(db, owner, order_id)
+            remaining = order["remaining"]
+            status = "FILLED" if not remaining else "EXPIRED" if order["order"]["expiry"] <= now else "OPEN"
+            reason = None
+            if status == "OPEN" and evaluate:
+                choices = book.choices(db, order_id, order, book.orders(db), now)
+                if not choices:
+                    reason = "NO_COUNTERPARTY"
+                elif not order["order"].get("autoMatch"):
+                    reason = "APPROVAL_REQUIRED"
+        return dict(status=status, reason=reason, partiallyFilled=bool(order["fills"]),
+                    expiresAt=order["order"]["expiry"], lastChecked=now if evaluate else None,
+                    remaining=f"{remaining} {order['order']['asset']} lots")
+
+    @app.post("/agent/order-monitor")
+    def order_monitor(data: OrderRef, p=Depends(identity)):
+        if data.context != "institution":
+            raise HTTPException(422, "INSTITUTION_CONTEXT_REQUIRED")
+        return monitor_view(order_facts(access(p), data.orderId, evaluate=False))
+
     @app.post("/agent/order-chat")
     def order_chat(data: OrderChatRequest, p=Depends(identity)):
         if data.context != "institution":
             raise HTTPException(422, "INSTITUTION_CONTEXT_REQUIRED")
         owner = access(p)
-        def facts(_request):
-            if not data.orderId:
-                return None
-            now = int(time.time())
-            with book.transaction() as db:
-                order = book.owned(db, owner, data.orderId)
-                remaining = order["remaining"]
-                status = "FILLED" if not remaining else "EXPIRED" if order["order"]["expiry"] <= now else "OPEN"
-                reason = None
-                if status == "OPEN":
-                    choices = book.choices(db, data.orderId, order, book.orders(db), now)
-                    if not choices:
-                        reason = "NO_COUNTERPARTY"
-                    elif not order["order"].get("autoMatch"):
-                        reason = "APPROVAL_REQUIRED"
-            return dict(status=status, reason=reason, partiallyFilled=bool(order["fills"]),
-                        expiresAt=order["order"]["expiry"], lastChecked=now)
+
+        def facts(request):
+            return order_facts(owner, request.orderId, evaluate=True)
 
         def wallet(_request):
             with book.transaction() as db:

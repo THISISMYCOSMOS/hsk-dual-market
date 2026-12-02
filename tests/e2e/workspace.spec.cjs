@@ -99,7 +99,7 @@ test("wallet → reviewed typed data → database → own off-chain cancellation
   await expect(page.getByLabel("Quantity (WHSK)", { exact: true })).toHaveValue("77");
   await page.getByRole("button", { name: "Review order" }).click();
   await page.getByRole("button", { name: "Sign & place order" }).click();
-  await expect(page.getByRole("status")).toContainText("Registered");
+  await expect(page.getByRole("status", { name: "Order registration" })).toContainText("Registered");
   await page.getByRole("link", { name: "Orderbook" }).click();
   await expect(
     page.getByRole("cell", { name: "OPEN", exact: true }).first(),
@@ -304,6 +304,7 @@ test("retail crossing pre-order fills against a signed resting order", async ({
   );
   const price = form.getByLabel(/^Minimum sale price/);
   await price.fill("0");
+  await expect(price).toHaveValue("0");
   await form.getByRole("button", { name: "Review order" }).click();
   await expect(form).toContainText(
     "Invalid quantity, price or expiry.",

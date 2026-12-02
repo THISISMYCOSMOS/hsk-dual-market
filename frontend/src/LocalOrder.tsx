@@ -1,4 +1,5 @@
 import { OrderChat } from "./OrderChat";
+import { createPortal } from "react-dom";
 import { useState, useRef, useEffect } from "react";
 import type { Address, PrivateKeyAccount } from "viem";
 import {
@@ -44,11 +45,15 @@ export function LocalOrderForm({
   preorder,
   demoSigner,
   onRegistered,
+  assistantHost,
+  trackedOrderId,
 }: {
   account: Address | null;
   chain: number | null;
   demoSigner?: PrivateKeyAccount;
   onRegistered?: (id: string) => void;
+  assistantHost?: HTMLElement | null;
+  trackedOrderId?: string;
   preorder?: Pick<Terms, "side" | "amount">;
 }) {
   const [terms, setTerms] = useState<Terms>(() => ({
@@ -203,16 +208,20 @@ export function LocalOrderForm({
       </div>
     </>
   );
-  return (
-    <section className="panel">
-      <OrderChat context="retail" walletAddress={account ?? undefined} orderId={lastOrder?.account === account ? lastOrder?.id : undefined}
+  const assistant = (
+      <OrderChat context="retail" walletAddress={account ?? undefined} orderId={lastOrder?.account === account ? lastOrder?.id : trackedOrderId}
         current={{ side: terms.side, amount: terms.amount, price: terms.price, hours: terms.hours,
           allowPartial: terms.allowPartial, allowDex: terms.allowDex, fee: terms.fee,
           serviceFee: terms.serviceFee, saving: terms.saving, allowAutoExecution: terms.allowAutoExecution }}
+        notice={error ? { status: "Order needs attention", detail: error } : undefined}
         disabled={working} apply={(changes) => {
         setTerms((previous) => ({...previous, ...changes} as Terms));
         setDraft(null); setFork(null); setStatus(""); setError("");
       }} />
+  );
+  return (
+    <section className="panel">
+      {assistantHost === undefined ? assistant : assistantHost ? createPortal(assistant, assistantHost) : null}
       {!preorder && (
         <>
           <div className="section-head">
@@ -411,7 +420,7 @@ export function LocalOrderForm({
           </div>
         )}
       </fieldset>
-      {status && <p role="status">{status}</p>}
+      {status && <p role="status" aria-label="Order registration">{status}</p>}
       {error && (
         <p role="alert" className="error">
           {error}

@@ -51,7 +51,14 @@ def test_isolated_book_end_to_end(tmp_path):
     url = "/orders/" + orders[0]
     assert c.get(url, headers=header(3)).status_code == 404
     assert c.get(url).status_code == 401
-    chat = {"context": "institution", "text": "왜 999개가 미체결이야?", "orderId": orders[0]}
+    order_ref = {"context": "institution", "orderId": orders[0]}
+    assert c.post("/agent/order-monitor", json=order_ref).status_code == 401
+    assert c.post("/agent/order-monitor", json=order_ref, headers=header(3)).status_code == 404
+    watched = c.post("/agent/order-monitor", json=order_ref, headers=header(0))
+    assert watched.headers["cache-control"] == "no-store"
+    assert watched.json()["state"] == "OPEN" and not watched.json()["terminal"]
+    assert watched.json()["facts"]["Remaining quantity"] == "100 WHSK lots"
+    chat = {**order_ref, "text": "왜 999개가 미체결이야?"}
     assert c.post("/agent/order-chat", json=chat).status_code == 401
     assert c.post("/agent/order-chat", json=chat, headers=header(3)).status_code == 404
     result = c.post("/agent/order-chat", json=chat, headers=header(0)).json()

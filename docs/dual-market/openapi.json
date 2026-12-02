@@ -1231,6 +1231,42 @@
         }
       }
     },
+    "/agent/order-monitor": {
+      "post": {
+        "summary": "Order Monitor",
+        "operationId": "order_monitor_agent_order_monitor_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/agent/order-chat": {
       "post": {
         "summary": "Order Chat",
@@ -1438,6 +1474,54 @@
           "marketEvidence"
         ],
         "title": "Comparison"
+      },
+      "Continuation": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "order",
+              "wallet",
+              "goal",
+              "draft"
+            ],
+            "title": "Topic"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{1,18}(?:\\.\\d{1,6})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "amount",
+                  "price",
+                  "hours"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "topic"
+        ],
+        "title": "Continuation"
       },
       "CostBreakdown": {
         "properties": {
@@ -2458,6 +2542,48 @@
         ],
         "title": "CostSummary"
       },
+      "OrderRef": {
+        "properties": {
+          "context": {
+            "type": "string",
+            "enum": [
+              "retail",
+              "institution"
+            ],
+            "title": "Context"
+          },
+          "orderId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^0x[0-9a-fA-F]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orderid"
+          },
+          "orderToken": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{32,64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordertoken"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "context"
+        ],
+        "title": "OrderRef"
+      },
       "Request": {
         "properties": {
           "context": {
@@ -2467,6 +2593,40 @@
               "institution"
             ],
             "title": "Context"
+          },
+          "orderId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^0x[0-9a-fA-F]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orderid"
+          },
+          "orderToken": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{32,64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordertoken"
+          },
+          "continuation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Continuation"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "text": {
             "type": "string",
@@ -2488,18 +2648,6 @@
             "type": "object",
             "maxProperties": 14,
             "title": "Current"
-          },
-          "orderId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^0x[0-9a-fA-F]{64}$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Orderid"
           },
           "walletAddress": {
             "anyOf": [
@@ -2537,18 +2685,6 @@
               }
             ],
             "title": "Goaldeadline"
-          },
-          "orderToken": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^[a-zA-Z0-9_-]{32,64}$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ordertoken"
           }
         },
         "additionalProperties": false,

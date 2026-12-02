@@ -20,6 +20,17 @@ export interface Manifest {
   codeHash: Hex;
   wallets: Address[];
 }
+export class ForkWalletError extends Error {
+  override name = "ForkWalletError";
+}
+
+function forkRpc(manifest: Manifest) {
+  const port = manifest.rpcPort;
+  return typeof port === "number" && Number.isInteger(port) && port > 0 && port <= 65535
+    ? "http://127.0.0.1:" + port
+    : "the RPC in Local wallet setup";
+}
+
 type Payload = {
   domain: TypedDataDomain;
   types: Record<string, { name: string; type: string }[]>;
@@ -55,29 +66,27 @@ const fields = [
 ] as const;
 export async function forkReview(order: LocalOrder) {
   const provider = window.ethereum;
-  if (!provider) throw Error("Connect a wallet.");
+  if (!provider) throw new ForkWalletError("Connect an EVM wallet under Local wallet setup to place your order.");
   const client = createPublicClient({ transport: custom(provider) });
   const accounts = await provider.request({ method: "eth_accounts" });
   const [manifest, server] = await Promise.all([
     api<Manifest>("/integration/fork"),
     api<Payload>("/orders/settlement-typed-data", order),
   ]);
-  if (
-    (await client.getChainId()) !== 31337 ||
-    accounts[0]?.toLowerCase() !== order.maker.toLowerCase() ||
-    manifest.chainId !== 31337 ||
-    manifest.anchor !== anchor ||
-    !isAddress(manifest.contract) ||
-    !isAddress(manifest.operator)
-  )
-    throw Error("Fork account or deployment mismatch.");
+  if (manifest.chainId !== 31337 || manifest.anchor !== anchor || !isAddress(manifest.contract) || !isAddress(manifest.operator)) {
+    throw Error("The execution service did not provide a valid local fork deployment.");
+  }
+  if ((await client.getChainId()) !== 31337)
+    throw new ForkWalletError("Switch your wallet to chain 31337 using " + forkRpc(manifest) + ".");
+  if (accounts[0]?.toLowerCase() !== order.maker.toLowerCase())
+    throw new ForkWalletError("Reconnect the wallet account that owns this order.");
   const code = await client.getCode({ address: manifest.contract });
   if (
     !code ||
     keccak256(code) !== manifest.codeHash ||
     (await client.getBlock({ blockNumber: 30592078n })).hash !== anchor
   )
-    throw Error("Fork block or settlement code mismatch.");
+    throw new ForkWalletError("Your wallet is using a different fork. Set chain 31337 RPC to " + forkRpc(manifest) + ".");
   const sell = order.kind === "EXACT_IN";
   const msg = {
     owner: order.maker,

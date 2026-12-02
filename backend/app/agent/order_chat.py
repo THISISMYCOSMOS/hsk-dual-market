@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr
 from ..schemas.orders import Address, Hash
 from .orchestrator import Chat, configured
 from .order_compare import compare
-from .monitor import order_details, suggestion
+from .monitor import TERMINAL, next_actions, order_details, suggestion
 from .wallet_status import units
 
 NUMBER = r"(?:0|[1-9]\d{0,14})(?:\.\d{1,18})?"
@@ -25,9 +25,23 @@ INSTITUTION_FIELDS = frozenset(("amount", "price", "hours", "side"))
 BOOL_FIELDS = frozenset(("allowPartial", "allowDex", "allowAutoExecution"))
 COST_FIELDS = frozenset(("fee", "serviceFee", "saving"))
 REASON = re.compile(r"왜|이유|\bwhy\b|\breason\b|미체결|언제.{0,8}체결|매칭.{0,8}(?:중|시간|상태)|사전\s*주문.{0,8}(?:상태|탐색|검색|찾|진행)|\b(?:matching|order status)\b", re.I)
-WALLET = re.compile(r"지갑|잔액|\b(?:wallet|allowance|balance)\b", re.I)
+WALLET = re.compile(r"지갑|잔액|승인\s*한도|\b(?:wallet|allowance|balance)\b", re.I)
 GOAL = re.compile(r"목표|부족액|모자라|얼마나\s*더|\b(?:funding|target|shortfall)\b", re.I)
 MONEY = r"\d{1,18}(?:\.\d{1,6})?"
+FOLLOW_UP = re.compile(
+    r"(?:(?:그럼\s*)?(?:지금(?:은)?|다시(?:\s*알려\s*줘)?|더\s*자세히)|(?:what|how)\s+about\s+now)[?.! ]*",
+    re.I,
+)
+AMOUNT_REPLY = re.compile(
+    r"(?:그럼\s*)?((?:\d{1,3}(?:,\d{3}){1,5}|0|[1-9]\d{0,17})(?:\.\d{1,18})?)"
+    r"(?:\s*(USDT|테더|WHSK|개|시간))?(?:으로|로)?[?.! ]*",
+    re.I,
+)
+NUMERIC_FIELDS = {
+    "amount": ("수량 ", "개", {"", "WHSK", "개"}),
+    "price": ("지정가 ", "", {"", "USDT"}),
+    "hours": ("만료 ", "시간", {"", "시간"}),
+}
 AMBIGUOUS_CHANGE = re.compile(r"대략|근처|정도|만큼|\d\s*(?:에서|부터)\s*\d|\b(?:about|around|roughly|between)\b", re.I)
 AMBIGUOUS_FEE = re.compile(r"(수수료|비용).*(비싸|저렴|적당)|\b(expensive|cheap|reasonable)\b", re.I)
 UNSUPPORTED = re.compile(r"위험\s*성향|위험도|빈도|대상\s*자산|\b(?:risk tolerance|frequency|change asset)\b", re.I)
@@ -37,16 +51,27 @@ FOLLOWUP = "조건을 구체적인 수량, 가격, 시간 또는 상한으로 �
 NO_ORDER = "등록된 주문을 선택하거나 제출한 뒤 상태를 질문해 주세요."
 
 
-class Request(BaseModel):
+class OrderRef(BaseModel):
     model_config = ConfigDict(extra="forbid")
     context: Literal["retail", "institution"]
+    orderId: Hash | None = None
+    orderToken: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_-]{32,64}$")
+
+
+class Continuation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    topic: Literal["order", "wallet", "goal", "draft"]
+    target: str | None = Field(default=None, pattern=rf"^{MONEY}$")
+    field: Literal["amount", "price", "hours"] | None = None
+
+
+class Request(OrderRef):
+    continuation: Continuation | None = None
     text: str = Field(min_length=1, max_length=1000)
     current: dict[str, StrictStr | StrictBool] = Field(default_factory=dict, max_length=14)
-    orderId: Hash | None = None
     walletAddress: Address | None = None
     goalTarget: str | None = Field(default=None, pattern=rf"^{MONEY}$")
     goalDeadline: int | None = Field(default=None, gt=0, lt=2**53)
-    orderToken: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_-]{32,64}$")
 
 
 class Change(BaseModel):
@@ -288,12 +313,27 @@ def explain(facts):
         "FILLED": "주문이 체결됐습니다.",
         "EXPIRED": "주문 기한이 지나 잔량이 만료됐습니다.",
         "CANCELLED": "주문이 취소됐습니다.",
+        "CANCELLED_ONCHAIN": "정산 계약에서 주문 취소가 확인됐습니다.",
+        "FAILED": "주문의 정산이 실패했습니다. 체결 결과를 확인해 주세요.",
         "CANCEL_PENDING": "취소가 접수됐으며 결과 확인을 기다리고 있습니다.",
         "CANCEL_FAILED": "취소가 실패했습니다. 주문 상태를 다시 확인해 주세요.",
         "SUBMITTING": "전송 결과 확인을 기다리고 있습니다.",
         "RESERVED": "체결 계획이 예약되었습니다. 정산 상태를 확인해 주세요.",
         "PENDING_CONFIRMATION": "정산 영수증 확인을 기다리고 있습니다.",
     }.get(status, "주문 기록에서 확인할 수 있는 상태 정보가 부족합니다.")
+
+
+def monitor_view(facts):
+    if not facts:
+        return dict(state="ORDER_UNAVAILABLE", revision="unavailable", terminal=True,
+                    explanation="이 실행에서 해당 주문 기록을 찾을 수 없습니다.", facts={})
+    state, reason = facts["status"], facts.get("reason")
+    detail = order_details(facts, next_actions(state, reason)[0])
+    if facts.get("remaining") is not None:
+        detail["Remaining quantity"] = facts["remaining"]
+    return dict(state=state, revision=f"{state}:{reason}:{facts.get('remaining')}",
+                terminal=state in TERMINAL,
+                explanation=explain(facts), facts=detail)
 
 
 def goal_target(request, text):
@@ -316,11 +356,28 @@ def respond(request, chat=None, *, lookup=None, wallet=None, funding=None, monit
     current = {key: value for key, value in request.current.items() if key in fields
                and (isinstance(value, bool) if key in BOOL_FIELDS else isinstance(value, str) and len(value) <= 48)}
     text = request.text.strip()
+    previous = request.continuation
+    topic = previous.topic if previous and FOLLOW_UP.fullmatch(text) else None
+    amount_reply = AMOUNT_REPLY.fullmatch(text) if previous else None
+    if amount_reply and previous:
+        number = amount_reply[1].replace(",", "")
+        unit = (amount_reply[2] or "").upper()
+        if previous.topic == "goal" and unit in {"", "USDT", "테더"}:
+            text = f"목표 {number} USDT"
+        elif previous.topic == "draft" and previous.field:
+            label, suffix, units_allowed = NUMERIC_FIELDS[previous.field]
+            if unit in units_allowed:
+                text = f"{label}{number}{suffix}로"
     proposals, question, unsupported, explanation = {}, None, None, None
+    continuation = None
     calls = tokens = 0
     facts = {}
-    if GOAL.search(text):
+    if GOAL.search(text) or topic == "goal":
         target = goal_target(request, text)
+        if (target is None and previous and previous.topic == "goal" and previous.target
+                and not re.search(r"\d|\b(?:USD|HKD|KRW)\b", text, re.I)):
+            target = int(Decimal(previous.target) * 10**6)
+        continuation = {"topic": "goal", "target": units(target) if target else None}
         if not target:
             question = "목표 금액을 USDT로 알려 주세요."
         elif funding is None:
@@ -334,13 +391,15 @@ def respond(request, chat=None, *, lookup=None, wallet=None, funding=None, monit
             else:
                 explanation = result["explanation"]
                 facts = {"Target (USDT)": units(target), **result["facts"]}
-    elif WALLET.search(text):
+    elif WALLET.search(text) or topic == "wallet":
+        continuation = {"topic": "wallet"}
         facts = wallet(request) if wallet is not None else None
         if facts:
             explanation = "거래에 사용되는 계정의 확인된 잔액입니다."
         else:
             question = "잔액을 확인할 수 있는 지갑 또는 기관 계정을 연결해 주세요."
-    elif REASON.search(text):
+    elif REASON.search(text) or topic == "order":
+        continuation = {"topic": "order"}
         status = lookup(request) if lookup is not None else None
         explanation = explain(status)
         if status:
@@ -365,6 +424,11 @@ def respond(request, chat=None, *, lookup=None, wallet=None, funding=None, monit
             question = FOLLOWUP
         else:
             proposals, question, unsupported = validated(text, fields, current, parsed)
+        if len(proposals) == 1:
+            field = next(iter(proposals))
+            if field in NUMERIC_FIELDS:
+                continuation = {"topic": "draft", "field": field}
     return dict(proposals=proposals, comparison=compare(current, proposals), question=question,
-                unsupported=unsupported, explanation=explanation, facts=facts or {}, llmCalls=calls, tokens=tokens,
+                unsupported=unsupported, explanation=explanation, facts=facts or {}, continuation=continuation,
+                llmCalls=calls, tokens=tokens,
                 latencyMs=round((time.monotonic() - start) * 1000))

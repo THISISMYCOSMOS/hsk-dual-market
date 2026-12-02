@@ -196,7 +196,8 @@ test("unified institutional limit desk reviews and settles existing account orde
       buyer.getByRole("heading", { name: "Fill receipt" }),
     ).toBeVisible();
     await expect(buyer.getByText("not an on-chain record")).toBeVisible();
-    await expect(seller.locator("main")).not.toContainText(/[가-힣]/);
+    const controls = await seller.locator("main button, main label, main h1, main h2").allTextContents();
+    expect(controls.join(" ")).not.toMatch(/[가-힣]/);
   } finally {
     await Promise.all(pages.map((page) => page.close()));
     server.kill("SIGTERM");

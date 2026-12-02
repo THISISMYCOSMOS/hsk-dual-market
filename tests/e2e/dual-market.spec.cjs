@@ -287,7 +287,7 @@ test("requotes keep the previous estimate visible while the next route loads", a
     release();
     for (let i = 1; i <= 5; i++) {
       if (i > 1) await trade.click();
-      await expect(page.getByRole("status")).toHaveText("Route Found");
+      await expect(page.getByRole("status", { name: "Execution status" })).toHaveText("Route Found");
       await expect(saving).toHaveText(expected[i % 5]);
       await expect(page.locator(".route-bar")).toHaveText(
         ["60%40%", "45%55%", "75%25%", "55%45%", "100%"][i % 5],
@@ -320,7 +320,7 @@ test("retail search displays the combined net estimate", async ({
   await page.getByRole("button", { name: "Buy", exact: true }).click();
   await expect(page.locator(".saving")).toHaveText("—");
   await page.getByRole("button", { name: "Get quote" }).click();
-  await expect(page.getByRole("status")).toHaveText("Route Found");
+  await expect(page.getByRole("status", { name: "Execution status" })).toHaveText("Route Found");
   await expect(page.locator(".saving")).toHaveText("+0.34682");
 });
 
@@ -606,7 +606,7 @@ for (const market of ["Retail"]) {
       await expect(saving).toHaveText(first);
       expect(requests).toBe(1);
       await trade.click();
-      await expect(page.getByRole("status")).toHaveText(
+      await expect(page.getByRole("status", { name: "Execution status" })).toHaveText(
         "Original route priced",
       );
       await expect(saving).toHaveText("0");
@@ -738,4 +738,51 @@ test("read-only institutional trading quotes the exchange without a book or orde
   await expect(marketQuote.getByText("26.35 USD", { exact: true })).toBeVisible();
   await expect(marketQuote.getByText("Full quantity available", { exact: true })).toBeVisible();
   expect(requests).toEqual([{ side: "Buy", quantity: "500" }]);
+});
+
+test("the retail Order action guides a wallet-free browser to the local RPC", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, "ethereum", { value: undefined }));
+  await page.route("**/engine/agent/status", (route) => route.fulfill({ json: { mode: "FORK" } }));
+  await page.route("**/engine/integration/fork", (route) => route.fulfill({ json: { chainId: 31337, rpcPort: 8756 } }));
+  const submissions = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/engine/orders")) submissions.push(request);
+  });
+
+  await page.goto("/");
+  const assistant = page.getByRole("complementary", { name: "Order assistant" });
+  await expect(assistant).toBeVisible();
+  await page.getByRole("button", { name: "Order", exact: true }).click();
+  await expect(page.getByRole("status", { name: "Execution status" })).toHaveText("Wallet setup required");
+  await expect(assistant.getByText(/Connect an EVM wallet under Local wallet setup/)).toBeVisible();
+  await page.getByText("Local wallet setup", { exact: true }).click();
+  await expect(page.getByText(/RPC http:\/\/127\.0\.0\.1:8756/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Preview route" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sign & execute" })).toHaveCount(0);
+  expect(submissions).toHaveLength(0);
+});
+
+test("a wallet on a different fork with the same chain ID gets the correct RPC", async ({ page }) => {
+  const owner = "0x1111111111111111111111111111111111111111";
+  await page.addInitScript((account) => Object.defineProperty(window, "ethereum", { value: {
+    request: async ({ method }) => {
+      if (method === "eth_chainId") return "0x7a69";
+      if (method === "eth_requestAccounts" || method === "eth_accounts") return [account];
+      if (method === "eth_getCode") return "0x";
+      throw new Error("Unexpected wallet request " + method);
+    },
+  } }), owner);
+  await page.route("**/engine/agent/status", (route) => route.fulfill({ json: { mode: "FORK" } }));
+  await page.route("**/engine/integration/fork", (route) => route.fulfill({ json: {
+    chainId: 31337, rpcPort: 8757, contract: owner, operator: owner,
+    anchor: "0x8e9ec7357cca666d04911b91bb3f5cf0292a7b4e5150a4e6febe30daa1280bda",
+    codeHash: "0x" + "b".repeat(64),
+  } }));
+  await page.route("**/engine/orders/settlement-typed-data", (route) => route.fulfill({ json: {} }));
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Order", exact: true }).click();
+  await expect(page.getByRole("status", { name: "Execution status" })).toHaveText("Wallet setup required");
+  const assistant = page.getByRole("complementary", { name: "Order assistant" });
+  await expect(assistant.getByText("Your wallet is using a different fork. Set chain 31337 RPC to http://127.0.0.1:8757.")).toBeVisible();
 });

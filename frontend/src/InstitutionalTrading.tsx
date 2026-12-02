@@ -568,8 +568,9 @@ export function InstitutionalTrading({
                         >
                           Review with AI
                         </button>
-                        <OrderChat context="institution" current={{}} orderId={id}
-                          request={(data) => forAccount("/agent/order-chat", data)} />
+                        <OrderChat title="Private order assistant" context="institution" current={{}} orderId={id}
+                          request={(data, signal) => request(session.token, "/agent/order-chat", data, signal)}
+                          monitor={(data, signal) => request(session.token, "/agent/order-monitor", data, signal)} />
                       </div>
                       <dl className="inst-facts">
                         <dt>Original / remaining</dt>
@@ -692,10 +693,10 @@ export function InstitutionalTrading({
                   }}
                 >
                   <h2>Funding target</h2>
-                  <OrderChat context="institution" current={{}}
+                  <OrderChat title="Funding assistant" context="institution" current={{}}
                     goalTarget={/^\d{1,18}(?:\.\d{1,6})?$/.test(target) ? target : undefined}
                     goalDeadline={chatDeadline}
-                    request={(data) => forAccount("/agent/order-chat", data)} />
+                    request={(data, signal) => request(session.token, "/agent/order-chat", data, signal)} />
                   <label>
                     Target cash balance (USDT)
                     <input

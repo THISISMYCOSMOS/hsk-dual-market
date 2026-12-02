@@ -8,6 +8,8 @@ import { HashKeySpot } from "./HashKeySpot";
 import { InstitutionalOrderBook } from "./InstitutionalOrderBook";
 import { InstitutionalPairPicker } from "./InstitutionalPairPicker";
 import { api } from "./engine";
+import { useWallet } from "./wallet";
+import type { Manifest } from "./fork";
 import type { SignedPrivateLimit } from "./privateOrder";
 import "./dual.css";
 
@@ -239,6 +241,14 @@ function Route({ result }: { result: Result | null }) {
 
 export function DualMarket() {
   const [institution, setInstitution] = useState(false);
+  const [assistantHost, setAssistantHost] = useState<HTMLDivElement | null>(null);
+  const marketWallet = useWallet();
+  const [forkRpcPort, setForkRpcPort] = useState<number>();
+  const [lastMarketOrder, setLastMarketOrder] = useState(() => sessionStorage.getItem("hsk-fork-last-order") || "");
+  function trackMarketOrder(id: string) {
+    sessionStorage.setItem("hsk-fork-last-order", id);
+    setLastMarketOrder(id);
+  }
   const [engineMode, setEngineMode] = useState<EngineMode | null>(null);
   const [engineCheck, setEngineCheck] = useState(0);
   const [engineUnavailable, setEngineUnavailable] = useState(false);
@@ -269,6 +279,14 @@ export function DualMarket() {
   const [bookOpen, setBookOpen] = useState(false);
   const pair = markets.find((market) => pairValue(market) === selectedPair);
   const activeSpot = spotPairs.find(({ value }) => value === selectedPair) ?? spotPairs[0];
+  useEffect(() => {
+    if (engineMode !== "FORK") return;
+    const controller = new AbortController();
+    api<Manifest>("/integration/fork", undefined, controller.signal).then((manifest) => {
+      if (manifest.chainId === 31337 && Number.isInteger(manifest.rpcPort)) setForkRpcPort(manifest.rpcPort);
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [engineMode]);
   const retailPreorder = !readOnly && (retailLimitSelected ?? engineMode === "MOCK");
   const [placing, setPlacing] = useState(false);
   const [limitSubmission, setLimitSubmission] = useState(recoverLimitSubmission);
@@ -358,6 +376,7 @@ export function DualMarket() {
             .then((id) => {
               if (!id) return;
               sessionStorage.setItem("hsk-fork-primary", id);
+              trackMarketOrder(id);
               setPending(id);
               setStatus("Submitting");
             })
@@ -458,8 +477,8 @@ export function DualMarket() {
           sessionStorage.removeItem("hsk-fork-primary");
           setPending("");
           setResult(r);
-          setStatus(r.status);
-          setError("");
+          setStatus(r.status === "Failed" ? "Settlement failed" : r.status);
+          setError(r.status === "Failed" ? "The local settlement did not confirm. Check the order result before trying again." : "");
           return;
         }
       } catch {
@@ -574,7 +593,7 @@ export function DualMarket() {
       price: Number(scaledPrice), hours: Number(expiryHours),
     }));
   }
-  async function run(sign = false) {
+  async function run() {
     if (busy.current || pending || receiptToken) return;
     const id = ++generation.current;
     busy.current = true;
@@ -592,16 +611,7 @@ export function DualMarket() {
         );
       }
       let r: Result;
-      if (mode === "fork" && !sign) {
-        r = await api<Result>("/retail/route-preview", {
-          side,
-          amount,
-          limitPrice: retailPrice,
-          minSaving,
-          maxCost,
-          allowDex: dex,
-        });
-      } else if (mode === "fork") {
+      if (mode === "fork") {
         const { submitFork } = await import("./forkOrder");
         await submitFork(
           side,
@@ -612,6 +622,7 @@ export function DualMarket() {
           dex,
           (id) => {
             sessionStorage.setItem("hsk-fork-primary", id);
+            trackMarketOrder(id);
             setPending(id);
             setStatus("Submitting");
           },
@@ -641,7 +652,8 @@ export function DualMarket() {
         setStatus(
           mode === "fork" && sessionStorage.getItem("hsk-fork-primary")
             ? "Submitting"
-            : "Failed",
+            : e instanceof Error && e.name === "ForkWalletError" ? "Wallet setup required"
+            : mode === "fork" ? "Order not submitted" : "Quote unavailable",
         );
         setError(e instanceof Error ? e.message : "Request failed");
       }
@@ -690,10 +702,8 @@ export function DualMarket() {
     />
   );
 
-  const institutionalDesk = pair ? (
-    <section className="panels exchange-panels simple-order-panels">
-      <section className="trade-card" aria-label="Order entry">
-        {!readOnly && <OrderChat context="institution" orderToken={receipts.institution[0]}
+  const institutionalAssistant = (
+    <OrderChat context="institution" orderToken={receipts.institution[0]}
           current={{amount, price, hours: expiryHours, side: side.toUpperCase()}}
           disabled={ticketBusy || !!limitSubmission} apply={(values) => {
           clear(false);
@@ -701,7 +711,19 @@ export function DualMarket() {
           if (typeof values.price === "string") setPrice(values.price);
           if (typeof values.hours === "string") setExpiryHours(values.hours);
           if (values.side === "BUY" || values.side === "SELL") setSide(values.side === "BUY" ? "Buy" : "Sell");
-        }} />}
+        }} />
+  );
+  const marketNotice = error ? { status, detail: error }
+    : marketWallet.error ? { status: "Wallet setup required", detail: marketWallet.error }
+    : undefined;
+  const marketAssistant = <OrderChat key="market" context="retail" current={{ side: side.toUpperCase(), amount }}
+    walletAddress={marketWallet.account ?? undefined} orderId={pending || lastMarketOrder || undefined}
+    notice={marketNotice}
+  />;
+
+  const institutionalDesk = pair ? (
+    <section className="panels exchange-panels simple-order-panels">
+      <section className="trade-card" aria-label="Order entry">
         <header className="market-pair">
           <h1>{pair.asset} / {pair.currency}</h1>
           <span>Local orders</span>
@@ -778,7 +800,8 @@ export function DualMarket() {
           <h1>WHSK / USDT</h1>
           <span>Limit order</span>
         </header>
-        <RetailPreorder side={side} amount={amount} remember={remember} />
+        <RetailPreorder side={side} amount={amount} remember={remember}
+          assistantHost={assistantHost} trackedOrderId={receipts.retail[0]} />
       </section>
       <PreorderHistory institution={false} ids={receipts.retail} />
     </section>
@@ -853,25 +876,20 @@ export function DualMarket() {
                   </details>
                 </>
               )}
-              {mode === "fork" ? (
-                <div className="trade-actions">
-                  <button type="submit" className="outline">Preview route</button>
-                  <button
-                    type="button"
-                    className="trade-action market-action"
-                    data-side={side.toLowerCase()}
-                    onClick={() => void run(true)}
-                  >
-                    {pending ? "Confirming…" : "Sign & execute"}
-                  </button>
-                </div>
-              ) : (
-                <button className="trade-action market-action" data-side={side.toLowerCase()}>
-                  {status === "Searching" ? "Searching…" : mode === "live" ? "Get Live Quote" : "Get quote"}
-                </button>
-              )}
+              <button className="trade-action market-action" data-side={side.toLowerCase()}>
+                {mode === "fork" ? (ticketBusy ? "Confirming…" : "Order")
+                  : status === "Searching" ? "Searching…" : mode === "live" ? "Get Live Quote" : "Get quote"}
+              </button>
             </fieldset>
           </form>
+          {mode === "fork" && <details className="order-disclosure fork-wallet-setup">
+            <summary>Local wallet setup</summary>
+            <p>Chain 31337{forkRpcPort ? " · RPC http://127.0.0.1:" + forkRpcPort : ""}</p>
+            <button className="outline" type="button" onClick={() => void marketWallet.toggle()}>
+              {marketWallet.account ? "Disconnect wallet" : "Connect wallet"}
+            </button>
+            {marketWallet.error && <p role="alert">{marketWallet.error}</p>}
+          </details>}
         </section>
         <section className="result-card" aria-label="Trade result" aria-live="polite">
           <h2>
@@ -938,7 +956,7 @@ export function DualMarket() {
     );
   }
   return (
-    <main className="workspace" lang="en">
+    <main className={readOnly ? "workspace" : "workspace has-order-assistant"} lang="en">
       <header className="mast">
         <div className="wordmark">
           <span className="mark" aria-hidden="true">
@@ -1003,6 +1021,8 @@ export function DualMarket() {
           )}
         </div>
       )}
+      <div className="trading-workspace">
+        <div className="trading-workspace-content">
       <div className="inst-view" hidden={!institution}>
         <InstitutionalTrading showAccount={institutionAccount && accountOpen}>
           {institution && (readOnly ? (
@@ -1027,6 +1047,11 @@ export function DualMarket() {
         </>
       )}
       {error && <p className="error-msg" role="alert">{error.slice(0, 180)}</p>}
+        </div>
+        <div className="order-assistant-slot" ref={setAssistantHost}>
+          {!readOnly && (institution ? institutionalAssistant : !retailPreorder && marketAssistant)}
+        </div>
+      </div>
     </main>
   );
 }
