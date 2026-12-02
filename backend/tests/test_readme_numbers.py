@@ -355,13 +355,24 @@ def test_frontend_institution_evidence_matches():
 def test_all_explorer_links_point_at_recorded_txs():
     hashes = set(re.findall(r"testnet-explorer\.hskchain\.net/tx/(0x[0-9a-fA-F]{64})", README))
     book = load("institution-book-133.json")["settlement"]["txHash"]
-    trades = {t["settlementTx"] for t in TRADES}
+    trades = {t["settlementTx"] for t in TRADES} | {r["settlement"]["tx"] for r in REFUSALS}
     recorded = {DEMO["settlementTx"], FIRST["settlementTx"], INSTITUTION["settlement"]["transactionHash"], book} | trades
     assert hashes <= recorded and {DEMO["settlementTx"], book} | trades <= hashes
 
 
 TRADES = [json.loads(f.read_text(encoding="utf-8"))
           for f in sorted((ROOT / "reports/dual-market/retail-trades-133").glob("trade-*.json"))]
+REFUSALS = [json.loads(f.read_text(encoding="utf-8"))
+            for f in sorted((ROOT / "reports/dual-market/retail-refusals-133").glob("refusal-*.json"))]
+
+
+def test_refusals_table_matches_the_refusal_files():
+    has(f"{len(REFUSALS)} settlements were sent on chain 133 on purpose with one term broken each.")
+    for i, r in enumerate(REFUSALS, 1):
+        s, rev = r["settlement"], r["revert"]
+        assert s["status"] == 0 and rev["error"] == r["expectedError"] and r["balances"]["before"] == r["balances"]["after"]
+        has(f"| {i} | ")
+        has(f"[{s['tx'][:6]}...{s['tx'][-4:]}](https://testnet-explorer.hskchain.net/tx/{s['tx']}) | {s['block']} | 0 | `{rev['error']}` | none |")
 
 
 def test_more_retail_trades_table_matches_the_trade_files():

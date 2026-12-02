@@ -26,6 +26,7 @@ On chain 133, tx 0x4513...b999 (block 36521165, status 1): the seller received 9
 |---|---|---|
 | A retail direct match settled on chain 133 with the demo wallets | tx 0x4513...b999, block 36521165, gas 750,980 | [explorer](https://testnet-explorer.hskchain.net/tx/0x4513400863a53b7d8d5a72d2479dfa47c33a6ab9c6f0cc26bd9836d36d21b999), `reports/dual-market/retail-testnet-trade-demo.json` |
 | 20 more retail direct matches settled on chain 133, 22 retail settlements in all | blocks 36528217 to 36529305, all status 1; in each one both sides beat their own DEX quote after fees | [table](#more-retail-trades-on-133), `reports/dual-market/retail-trades-133/` |
+| The settlement contract refuses broken terms on chain 133 | 4 deliberately broken settlements, all status 0 with the expected contract error and no balance change | [table](#refused-on-133-the-contract-says-no), `reports/dual-market/retail-refusals-133/` |
 | An institutional order placed in the app settled on chain 133 | tx 0xfece...38d4, block 36526290: the institution wallet got 78,000 test HKD for 10,000 test USD | [explorer](https://testnet-explorer.hskchain.net/tx/0xfecec824c813df00065ceca58ea2bde002dc21ffe5a144caf95de55ed05e38d4), `reports/dual-market/institution-book-133.json` |
 | Both settlement contracts are source-verified on the 133 explorer | `QuotedRetailSettlement` and `InstitutionalSettlement` show `is_verified: true` (Blockscout, solc 0.8.26) | [retail contract](https://testnet-explorer.hskchain.net/address/0xC475AeFe40ce3555135B14F1ff8f2a72D281a695?tab=contract), [institutional contract](https://testnet-explorer.hskchain.net/address/0x52bE78f52492d6Ce4f0A0E39d32f0BA2396e211D?tab=contract), `reports/dual-market/explorer-verification-133.json` |
 | Both settlement contracts' deployed code matches the source build | retail 11,249 bytes, institutional 4,126 bytes, read-only RPC, no transaction | `reports/dual-market/retail-bytecode-check.json`, `reports/dual-market/institution-testnet-evidence.json` |
@@ -181,6 +182,21 @@ The same retail flow was run 20 more times on chain 133 with `scripts/demo/retai
 Files: `reports/dual-market/retail-trades-133/trade-01.json` to `trade-20.json`. `backend/tests/test_retail_trades_133.py` checks each file's balances at N-1 and N against its fills, and `summary.json` against the files.
 <!-- /retail-trades-133 -->
 
+<!-- retail-refusals-133 -->
+### Refused on 133: the contract says no
+
+4 settlements were sent on chain 133 on purpose with one term broken each. Every one was mined with status 0, the contract returned the error in the table (decoded by replaying the call at the block before), and neither trader's WHSK or tUSDT balance moved between the block before and the block of the transaction.
+
+| # | What was tried | Settlement tx | Block | Status | Contract error | Balances moved |
+|---|---|---|---|---|---|---|
+| 1 | a swap moved the pool after both quotes were pinned | [0x7c4b...c5dd](https://testnet-explorer.hskchain.net/tx/0x7c4bd25e2cc45f4080218e386d0c430ef63cf449db36c99c998ada45e280c5dd) | 36529509 | 0 | `QuoteChanged` | none |
+| 2 | the operator raised a signed order field without a new signature | [0x02a8...0911](https://testnet-explorer.hskchain.net/tx/0x02a856eaef05f730d383f136bc18ee37b5600209d2e942eaa2dd0998c22e0911) | 36529563 | 0 | `InvalidSignature` | none |
+| 3 | the seller cancelled its order on chain first | [0x7053...c8d2](https://testnet-explorer.hskchain.net/tx/0x70532bdfb326d91b2b16616b429a31bacacf89d42ca39da3626cae143f04c8d2) | 36529617 | 0 | `InactiveOrder` | none |
+| 4 | the operator charged a fee above a side's signed maximum | [0x316e...065d](https://testnet-explorer.hskchain.net/tx/0x316ea627e6475d60502c967f89a6e10be994b66fe2b1ef09365251a811a6065d) | 36529666 | 0 | `FeeLimit` | none |
+
+Files: `reports/dual-market/retail-refusals-133/`. Test: `backend/tests/test_retail_refusals_133.py`.
+<!-- /retail-refusals-133 -->
+
 The transaction table (settlements, setup, the 13 deployment transactions in `transactions[]` of `reports/dual-market/retail-testnet-deployment.json`), the institutional bytecode comparison and the explorer source-verification status are in [on-chain evidence](docs/details/onchain-evidence.md).
 
 ### Institutional order from the screen to chain 133
@@ -312,7 +328,6 @@ No, by design. The two markets share the copilot and the fee and price-bound rul
 - **The operator fee estimate is too low and not fixed.** The service fee (36 + 35 micro-tUSDT) splits an estimate based on a 1 gwei base fee. The demo transaction paid about 2 gwei (operator debit 1,503,512,932,881,415 wei for 750,980 gas), about 120 micro-tUSDT at the test price of 0.08 tUSDT per WHSK, above the 71 collected. The first trade shows the same gap (about 118 against 70).
 - **Quote-to-settlement lag.** From the development PC the quote-to-preflight time was about 9 s (6 blocks of 2 s), so the 133 path allows a 10-block tolerance. It is opt-in in the backend (default 0) and `retail_testnet.py` turns it on by default. Chain 177 is unchanged. `settleQuoted` still reverts on `QuoteChanged` if a benchmark moved.
 - **Only the settlement contracts are source-verified.** `QuotedRetailSettlement` and both `InstitutionalSettlement` deployments are verified on the 133 explorer (2026-12-03, `reports/dual-market/explorer-verification-133.json`). The test pool and the test tokens are not. The deployed code of both settlement contracts was also compared byte for byte with the source build by read-only RPC, and matches (details in [on-chain evidence](docs/details/onchain-evidence.md)).
-- **No refusal transaction was sent on 133.** Refusals are shown by tests only.
 - **The model rarely picks the tools.** With the local `qwen3:1.7b` the model chose a tool in 1 of 6 turns (source: `reports/dual-market/testnet-retail-validation-20261203.md`); the rule planner chose the rest. Drafts were correct (SELL 1,000 at 0.08) and no order was registered while drafting. No CPU-only timing is recorded.
 - **The institutional side is a prototype.** The order book is a simulated ledger. Counterparties B to E use server-generated test keys. The "Simulated TEE" gives no hardware isolation and no remote attestation. Orders on the institutional page are not settled on chain from the browser.
 - **No mainnet deployment and no real institution integration.** See `docs/dual-market/MAINNET_READINESS.md` (overall verdict: PARTIAL). Not audited. Do not use with real funds.

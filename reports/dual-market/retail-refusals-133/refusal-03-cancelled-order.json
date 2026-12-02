@@ -1,0 +1,88 @@
+{
+  "case": "cancelled-order",
+  "expectedError": "InactiveOrder",
+  "evidence": "TESTNET_133",
+  "chainId": 133,
+  "contract": "0xC475AeFe40ce3555135B14F1ff8f2a72D281a695",
+  "operator": "0x82E842F3e91C8d8A29A31fCdd452Dd52733f1Ea4",
+  "seller": "0x09EF4cA0ce17924e7d274f1A4F5a5d374C90256D",
+  "buyer": "0xe40097B59436E77C1b1D9F955aBa8dEb0C7E3985",
+  "swap": null,
+  "preSteps": [
+    {
+      "tx": "0x3940ecefa3569fcce6cf74a5127b168b7e16a7bad9af128c433e32340d38078a",
+      "status": 1,
+      "block": 36529615
+    }
+  ],
+  "settlement": {
+    "tx": "0x70532bdfb326d91b2b16616b429a31bacacf89d42ca39da3626cae143f04c8d2",
+    "block": 36529617,
+    "status": 0,
+    "gasUsed": 298160,
+    "gasLimit": 1500000,
+    "note": "explicit gas limit, estimateGas and preflight skipped",
+    "operatorDebitWei": "596916836725108"
+  },
+  "revert": {
+    "selector": "0xd4dbb565",
+    "error": "InactiveOrder",
+    "replayBlock": 36529616,
+    "replayData": "0xd4dbb565"
+  },
+  "quotes": {
+    "pinned": [
+      "905",
+      "1021"
+    ],
+    "atInclusion": [
+      "905",
+      "1021"
+    ],
+    "legs": [
+      {
+        "tokenIn": "0xCA8aAceEC5Db1e91B9Ed3a344bA026c4a2B3ebF6",
+        "tokenOut": "0x23f4B4Fe3f83c4d9Bb835bEaAD949d35d8a87640",
+        "exactIn": true,
+        "sizeWei": "12000000000000000"
+      },
+      {
+        "tokenIn": "0x23f4B4Fe3f83c4d9Bb835bEaAD949d35d8a87640",
+        "tokenOut": "0xCA8aAceEC5Db1e91B9Ed3a344bA026c4a2B3ebF6",
+        "exactIn": false,
+        "sizeWei": "12000000000000000"
+      }
+    ]
+  },
+  "balances": {
+    "blockBefore": 36529616,
+    "blockAfter": 36529617,
+    "before": {
+      "seller": {
+        "whsk": "12000000000000000",
+        "tusdt": "1000242"
+      },
+      "buyer": {
+        "whsk": "12000000000000000",
+        "tusdt": "998311"
+      }
+    },
+    "after": {
+      "seller": {
+        "whsk": "12000000000000000",
+        "tusdt": "1000242"
+      },
+      "buyer": {
+        "whsk": "12000000000000000",
+        "tusdt": "998311"
+      }
+    }
+  },
+  "setupTxs": [
+    {
+      "tx": "0x3940ecefa3569fcce6cf74a5127b168b7e16a7bad9af128c433e32340d38078a",
+      "status": 1,
+      "block": 36529615
+    }
+  ]
+}

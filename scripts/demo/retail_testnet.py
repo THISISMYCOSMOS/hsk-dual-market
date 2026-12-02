@@ -74,7 +74,7 @@ def keystore(name):
     return Account.from_key(Account.decrypt(data, (folder / f"{name}.password").read_text().strip()))
 
 
-def run(w3, live, seller_name="trader", buyer_name="trader-2"):
+def run(w3, live, seller_name="trader", buyer_name="trader-2", intercept=None):
     cfg = networks()["133"]
     contract = w3.eth.contract(
         address=Web3.to_checksum_address(cfg["retailSettlement"]),
@@ -121,7 +121,9 @@ def run(w3, live, seller_name="trader", buyer_name="trader-2"):
 
         def send(account, call, value=0):
             address = getattr(account, "address", account)
-            receipt = w3.eth.wait_for_transaction_receipt(call.transact({"from": address, "value": value}))
+            digest = call.transact({"from": address, "value": value})
+            receipt = w3.eth.wait_for_transaction_receipt(digest)
+            sent.append(dict(tx=w3.to_hex(digest), status=receipt.status, block=receipt.blockNumber))
             if receipt.status != 1:
                 raise RuntimeError("FORK_TX_FAILED")
 
@@ -160,6 +162,11 @@ def run(w3, live, seller_name="trader", buyer_name="trader-2"):
         auth.participants[i] = p.model_copy(update={"policySignature": sign(policy),
                                                      "settlementSignature": sign(settlement)})
     plan, tx, estimate, comparison = prepare(w3, contract, auth)
+    if intercept:  # a caller that sends its own settlement (retail_refusal_133.py); default flow is unchanged
+        return intercept(dict(w3=w3, live=live, contract=contract, auth=auth, plan=plan, tx=tx, estimate=estimate,
+                              comparison=comparison, seller=seller, buyer=buyer, operator=operator,
+                              signer=signer if live else operator, whsk=whsk, usdt=usdt, tokens=tokens, send=send,
+                              sent=sent))
     operator_before = w3.eth.get_balance(operator)
     if live:
         raw = signer.sign_transaction(dict(tx, chainId=133, nonce=w3.eth.get_transaction_count(operator)))

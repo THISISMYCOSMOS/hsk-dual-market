@@ -1,0 +1,111 @@
+{
+  "case": "quote-changed",
+  "expectedError": "QuoteChanged",
+  "evidence": "TESTNET_133",
+  "chainId": 133,
+  "contract": "0xC475AeFe40ce3555135B14F1ff8f2a72D281a695",
+  "operator": "0x82E842F3e91C8d8A29A31fCdd452Dd52733f1Ea4",
+  "seller": "0x09EF4cA0ce17924e7d274f1A4F5a5d374C90256D",
+  "buyer": "0xe40097B59436E77C1b1D9F955aBa8dEb0C7E3985",
+  "swap": {
+    "tx": "0x548a25b6c65031d3bd3d91d7d96712ab788f597c7f3d3c13e403128e37e9dcdd",
+    "status": 1,
+    "block": 36529506,
+    "router": "0xa6914E66690c6794244B5f66a09eAEbf66254237",
+    "tokenIn": "0xCA8aAceEC5Db1e91B9Ed3a344bA026c4a2B3ebF6",
+    "tokenOut": "0x23f4B4Fe3f83c4d9Bb835bEaAD949d35d8a87640",
+    "amountInWei": "59651689057983",
+    "sellerWHSKBeforeSwap": "12059651689057983"
+  },
+  "preSteps": [],
+  "settlement": {
+    "tx": "0x7c4bd25e2cc45f4080218e386d0c430ef63cf449db36c99c998ada45e280c5dd",
+    "block": 36529509,
+    "status": 0,
+    "gasUsed": 136103,
+    "gasLimit": 1500000,
+    "note": "explicit gas limit, estimateGas and preflight skipped",
+    "operatorDebitWei": "272478981218236"
+  },
+  "revert": {
+    "selector": "0x6f2abe37",
+    "error": "QuoteChanged",
+    "replayBlock": 36529508,
+    "replayData": "0x6f2abe37"
+  },
+  "quotes": {
+    "pinned": [
+      "906",
+      "1021"
+    ],
+    "atInclusion": [
+      "905",
+      "1021"
+    ],
+    "legs": [
+      {
+        "tokenIn": "0xCA8aAceEC5Db1e91B9Ed3a344bA026c4a2B3ebF6",
+        "tokenOut": "0x23f4B4Fe3f83c4d9Bb835bEaAD949d35d8a87640",
+        "exactIn": true,
+        "sizeWei": "12000000000000000"
+      },
+      {
+        "tokenIn": "0x23f4B4Fe3f83c4d9Bb835bEaAD949d35d8a87640",
+        "tokenOut": "0xCA8aAceEC5Db1e91B9Ed3a344bA026c4a2B3ebF6",
+        "exactIn": false,
+        "sizeWei": "12000000000000000"
+      }
+    ]
+  },
+  "balances": {
+    "blockBefore": 36529508,
+    "blockAfter": 36529509,
+    "before": {
+      "seller": {
+        "whsk": "12000000000000000",
+        "tusdt": "1000242"
+      },
+      "buyer": {
+        "whsk": "12000000000000000",
+        "tusdt": "998311"
+      }
+    },
+    "after": {
+      "seller": {
+        "whsk": "12000000000000000",
+        "tusdt": "1000242"
+      },
+      "buyer": {
+        "whsk": "12000000000000000",
+        "tusdt": "998311"
+      }
+    }
+  },
+  "setupTxs": [
+    {
+      "tx": "0xab1fe3eee9726fd4e5ca1d09140db234e17739a0b7b40f20d7b9991c25e270c6",
+      "status": 1,
+      "block": 36529449
+    },
+    {
+      "tx": "0x38dcae8bafb43a5c27c8535f5093512e1f9e36d098aeb3043207eaf2ff1dafd7",
+      "status": 1,
+      "block": 36529452
+    },
+    {
+      "tx": "0xdf8e2d1746ab30f2608df9a60e668e80b2c24ddbc5c52c125b424568e6ece1c1",
+      "status": 1,
+      "block": 36529501
+    },
+    {
+      "tx": "0x27e416fc59e3a39ffa808a612f6684b94f9f11e3cf069872ca7bd40e8ae061c3",
+      "status": 1,
+      "block": 36529503
+    },
+    {
+      "tx": "0x548a25b6c65031d3bd3d91d7d96712ab788f597c7f3d3c13e403128e37e9dcdd",
+      "status": 1,
+      "block": 36529506
+    }
+  ]
+}
