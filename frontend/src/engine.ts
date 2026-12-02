@@ -79,7 +79,7 @@ export interface Terms {
   serviceFee?: string;
   allowAutoExecution?: boolean;
 }
-export function composeOrder(t: Terms, maker: Address) {
+export function composeOrderTerms(t: Terms) {
   const fixed = units(t.amount, 18),
     rate = units(t.price, 18);
   const denominator = 10n ** 30n; // WHSK raw * USDT/WHSK with 18 decimals -> micro-USDT.
@@ -102,7 +102,6 @@ export function composeOrder(t: Terms, maker: Address) {
     v.toString(16).padStart(2, "0"),
   ).join("");
   return {
-    maker,
     tokenIn: selling ? network.whsk : network.usdt,
     tokenOut: selling ? network.usdt : network.whsk,
     kind: selling ? "EXACT_IN" : "EXACT_OUT",
@@ -123,6 +122,9 @@ export function composeOrder(t: Terms, maker: Address) {
     maxCost: units(t.fee, 6).toString(),
     minSaving: units(t.saving, 6).toString(),
   };
+}
+export function composeOrder(t: Terms, maker: Address) {
+  return { maker, ...composeOrderTerms(t) };
 }
 export type LocalOrder = ReturnType<typeof composeOrder>;
 export async function signLocal(

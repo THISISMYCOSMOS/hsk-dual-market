@@ -76,7 +76,12 @@ def main():
             os.environ["HSK_DEMO_CONTRACT_OUT"] = str(out)
             relay = create_demo_relay(venue_w3, temp/"venue", local=True)
             print(f"Institutional venue · Local EVM · Execution authorization: {relay.code}", flush=True)
-            app=create_app("sqlite:///"+str(temp/"orders.db"),"FORK",market=market,fork_execution=service,institutional_relay=relay)
+            institutional_db = os.getenv("HSK_FORK_INSTITUTIONAL_DB")
+            app=create_app(
+                "sqlite:///" + str(temp/"orders.db"), "FORK", market=market,
+                fork_execution=service, institutional_relay=relay,
+                institutional_url="sqlite:///" + institutional_db if institutional_db else None,
+            )
             @app.get("/integration/fork")
             def manifest():
                 return dict(chainId=31337,rpcPort=rpc_port,anchor=HASH,contract=contract.address,operator=operator.address,

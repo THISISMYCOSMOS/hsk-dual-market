@@ -1,8 +1,7 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { getAddress, isHex, keccak256, stringToHex } from "viem";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./institution.css";
 
-type Session = { owner: string; role: string; scope: string; token: string };
+type Session = { owner: string; role: string; token: string };
 type Leg = {
   asset: string;
   lots: number;
@@ -27,7 +26,12 @@ type Ticket = {
   expiry: number;
   account: string;
 };
-type Order = { order: Ticket; remaining: number; fills: Leg[] };
+type Order = {
+  order: Ticket;
+  remaining: number;
+  fills: Leg[];
+  status?: "PENDING" | "FILLED" | "EXPIRED";
+};
 type Preview = {
   status: string;
   own?: Leg;
@@ -56,9 +60,8 @@ const time = (s: number) =>
     timeZone: "UTC",
     timeZoneName: "short",
   });
-const money = (v: number | bigint) => {
-  if (typeof v === "number" && !Number.isSafeInteger(v))
-    return "Outside display precision";
+const money = (v: number) => {
+  if (!Number.isSafeInteger(v)) return "Outside display precision";
   const amount = BigInt(v);
   const magnitude = amount < 0n ? -amount : amount;
   const whole = (magnitude / 1000000n).toLocaleString("en-US");
@@ -82,12 +85,6 @@ const micros = (value: string) => {
     throw Error("Amount exceeds supported precision.");
   return raw;
 };
-const randomHash = () =>
-  "0x" +
-  Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
-    b.toString(16).padStart(2, "0"),
-  ).join("");
-const field = (form: FormData, k: string) => String(form.get(k) ?? "").trim();
 function localTimestamp(value: string, fieldName: string) {
   const normalized = value.trim().replace(" ", "T");
   const parts = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(normalized);
@@ -110,10 +107,33 @@ const orderPath = (id: string) => {
   if (!/^0x[\da-f]{64}$/i.test(id)) throw Error("Enter the 32-byte order ID.");
   return "/orders/" + id;
 };
+
+async function readSessionFile(file: File) {
+  try {
+    if (file.size > 8192) throw Error();
+    const data: unknown = JSON.parse(await file.text());
+    if (
+      !data ||
+      typeof data !== "object" ||
+      !("accessToken" in data) ||
+      typeof data.accessToken !== "string" ||
+      !data.accessToken.trim()
+    )
+      throw Error();
+    const orderId = "orderId" in data ? data.orderId : undefined;
+    if (orderId !== undefined && typeof orderId !== "string") throw Error();
+    if (orderId) orderPath(orderId);
+    return { accessToken: data.accessToken, orderId };
+  } catch {
+    throw Error("Invalid session file.");
+  }
+}
+
 async function request<T>(
   token: string,
   path: string,
   body?: unknown,
+  signal?: AbortSignal,
 ): Promise<T> {
   const r = await fetch("/institution-api" + path, {
     method: body === undefined ? "GET" : "POST",
@@ -125,6 +145,7 @@ async function request<T>(
       "Content-Type": "application/json",
     },
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal,
   });
   if (!r.ok || !r.headers.get("content-type")?.includes("application/json")) {
     const errors: Record<number, string> = {
@@ -155,7 +176,7 @@ function CashSummary({ leg }: { leg: Leg }) {
         <dd>{money(leg.cost)}</dd>
         <dt>Service fee</dt>
         <dd>{money(leg.fee)}</dd>
-        <dt>Improvement vs signed limit</dt>
+        <dt>Improvement vs order limit</dt>
         <dd className={leg.improvement > 0 ? "positive" : undefined}>
           {money(leg.improvement)}
         </dd>
@@ -166,229 +187,12 @@ function CashSummary({ leg }: { leg: Leg }) {
   );
 }
 
-type Draft = {
-  asset: string;
-  side: string;
-  quantity: string;
-  price: string;
-  cost: string;
-  fee: string;
-  improvement: string;
-};
-
-function OrderTicket({
-  session,
-  busy,
-  register,
-}: {
-  session: Session | null;
-  busy: boolean;
-  register: (event: FormEvent<HTMLFormElement>) => void;
-}) {
-  const [draft, setDraft] = useState<Draft>({
-    asset: "WHSK",
-    side: "SELL",
-    quantity: "",
-    price: "",
-    cost: "0",
-    fee: "0",
-    improvement: "0.000001",
-  });
-
-  const enteredAmount = (value: string) => {
-    try {
-      return micros(value);
-    } catch {
-      return null;
-    }
-  };
-  const moneyField = (value: string) => {
-    const raw = enteredAmount(value);
-    return raw === null ? "—" : money(raw);
-  };
-  const quantity = Number(draft.quantity);
-  const limit = enteredAmount(draft.price);
-  const hasQuantity = Number.isSafeInteger(quantity) && quantity > 0;
-  const notional =
-    hasQuantity && limit !== null
-      ? money(BigInt(quantity) * BigInt(limit))
-      : "—";
-  const update = (key: keyof Draft, value: string) =>
-    setDraft((current) => ({ ...current, [key]: value }));
-  const buy = draft.side === "BUY";
-  return (
-    <form className="inst-limit-order" onSubmit={register}>
-      <fieldset className="inst-body inst-columns" disabled={busy}>
-        <section
-          className="trade-card inst-card"
-          aria-labelledby="institution-order"
-        >
-          <div className="inst-ticket-header">
-            <div>
-              <h2 id="institution-order">{draft.asset}/USDT</h2>
-              <span>Limit order</span>
-            </div>
-            <label>
-              Trading asset
-              <select
-                name="asset"
-                aria-label="Trading asset"
-                value={draft.asset}
-                onChange={(e) => update("asset", e.target.value)}
-              >
-                {["WHSK", "WETH", "WBTC"].map((asset) => (
-                  <option key={asset}>{asset}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="inst-order-side" role="group" aria-label="Order side">
-            <button
-              type="button"
-              aria-pressed={buy}
-              onClick={() => update("side", "BUY")}
-            >
-              Buy
-            </button>
-            <button
-              type="button"
-              aria-pressed={!buy}
-              onClick={() => update("side", "SELL")}
-            >
-              Sell
-            </button>
-            <input type="hidden" name="side" value={draft.side} />
-          </div>
-          <div className="inst-ticket-amounts">
-            <label>
-              Quantity (lots)
-              <input
-                type="number"
-                min="1"
-                max="1000000000000"
-                step="1"
-                name="lots"
-                required
-                value={draft.quantity}
-                onChange={(e) => update("quantity", e.target.value)}
-              />
-            </label>
-            <label>
-              Limit per lot (USDT)
-              <input
-                name="price"
-                inputMode="decimal"
-                required
-                value={draft.price}
-                onChange={(e) => update("price", e.target.value)}
-              />
-            </label>
-          </div>
-          <div className="inst-grid">
-            <label>
-              Expiry (local time)
-              <input
-                type="text"
-                placeholder="YYYY-MM-DD HH:MM"
-                autoComplete="off"
-                name="expiry"
-                required
-              />
-            </label>
-            <label>
-              Minimum retained lots
-              <input
-                name="reserve"
-                type="number"
-                min="0"
-                step="1"
-                defaultValue="0"
-                required
-              />
-            </label>
-          </div>
-          <label>
-            Settlement account
-            <input
-              name="account"
-              placeholder={session?.owner || "Use connected account"}
-            />
-          </label>
-          <label>
-            Approved peers (comma-separated)
-            <input name="peers" required />
-          </label>
-          <label className="inst-check">
-            <input type="checkbox" name="partial" />
-            Allow partial fills
-          </label>
-        </section>
-        <section className="result-card inst-card">
-          <h2>Order review</h2>
-          <div className="inst-metric">
-            <span>
-              {draft.side === "SELL"
-                ? "Gross proceeds at limit"
-                : "Gross spend at limit"}
-            </span>
-            <strong>{notional}</strong>
-          </div>
-          <dl className="inst-facts">
-            <dt>Quantity</dt>
-            <dd>
-              {hasQuantity ? lots(quantity) + " " + draft.asset + " lots" : "—"}
-            </dd>
-            <dt>Limit price</dt>
-            <dd>{moneyField(draft.price)}</dd>
-          </dl>
-          <div className="inst-grid inst-fees">
-            {(
-              [
-                ["cost", "maxCost", "Maximum total cost (USDT)"],
-                ["fee", "maxFee", "Maximum service fee (USDT)"],
-                [
-                  "improvement",
-                  "minimumImprovement",
-                  "Minimum improvement (USDT)",
-                ],
-              ] as const
-            ).map(([key, name, label]) => (
-              <label key={name}>
-                {label}
-                <input
-                  name={name}
-                  inputMode="decimal"
-                  value={draft[key]}
-                  onChange={(e) => update(key, e.target.value)}
-                  required
-                />
-              </label>
-            ))}
-          </div>
-          <button
-            className={buy ? "trade-action inst-buy" : "trade-action inst-sell"}
-            disabled={session?.role !== "trader"}
-          >
-            Sign and register order
-          </button>
-          {!session && (
-            <small>Connect an institution account to place the order.</small>
-          )}
-          {session && session.role !== "trader" && (
-            <small>This account has read-only access.</small>
-          )}
-        </section>
-      </fieldset>
-    </form>
-  );
-}
-
 export function InstitutionalTrading({
-  signedLimit,
   children,
+  showAccount = true,
 }: {
-  signedLimit: boolean;
   children: ReactNode;
+  showAccount?: boolean;
 }) {
   const [session, setSession] = useState<Session | null>(null);
   const [entry, setEntry] = useState("");
@@ -407,24 +211,56 @@ export function InstitutionalTrading({
   const [target, setTarget] = useState(""),
     [deadline, setDeadline] = useState("");
   const [history, setHistory] = useState<OrderSummary[]>([]);
+  const [historyUnavailable, setHistoryUnavailable] = useState(false);
+  const activeOperation = useRef(false);
   useEffect(() => {
-    if (!session) return;
-    let active = true;
-    request<OrderSummary[]>(session.token, "/orders")
+    if (!showAccount || !session) return;
+    const requestAbort = new AbortController();
+    request<OrderSummary[]>(
+      session.token,
+      "/orders",
+      undefined,
+      requestAbort.signal,
+    )
       .then((rows) => {
-        if (active) setHistory(rows);
+        if (requestAbort.signal.aborted) return;
+        setHistory(rows);
+        setHistoryUnavailable(false);
       })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [session, order]);
+      .catch(() => {
+        if (!requestAbort.signal.aborted) setHistoryUnavailable(true);
+      });
+    return () => requestAbort.abort();
+  }, [session, order, showAccount]);
   const trader = session?.role === "trader";
+  const awaitingMatch = order?.status === "PENDING";
   useEffect(() => {
-    if (!preview?.expires) return;
+    if (!showAccount || !session || !awaitingMatch) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    const refresh = async () => {
+      try {
+        const updated = await request<Order>(session.token, orderPath(id), undefined, controller.signal);
+        if (controller.signal.aborted) return;
+        setOrder((current) => current && current.status === updated.status && current.remaining === updated.remaining ? current : updated);
+        if (updated.status !== "PENDING") setPreview(null);
+      } catch {
+        // Keep the last confirmed order state while retrying.
+      } finally {
+        if (!controller.signal.aborted) timer = setTimeout(refresh, 1000);
+      }
+    };
+    timer = setTimeout(refresh, 1000);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [awaitingMatch, id, session, showAccount]);
+  useEffect(() => {
+    if (!showAccount || !preview?.expires) return;
     const handle = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(handle);
-  }, [preview]);
+  }, [preview, showAccount]);
   const ttl = Math.max(0, Math.ceil((preview?.expires ?? 0) - now / 1000));
   const precise =
     preview?.own &&
@@ -435,7 +271,8 @@ export function InstitutionalTrading({
       preview.own.improvement,
     ].every(Number.isSafeInteger);
   async function run(action: () => Promise<void>) {
-    if (busy) return;
+    if (activeOperation.current) return;
+    activeOperation.current = true;
     setBusy(true);
     setError("");
     setNote("");
@@ -444,26 +281,22 @@ export function InstitutionalTrading({
     } catch (e) {
       setError(message(e));
     } finally {
+      activeOperation.current = false;
       setBusy(false);
     }
   }
   async function connect(rawCredential: string, orderId = "") {
     const token = rawCredential.trim();
-    if (!token) {
-      setError("Enter your institution access token.");
-      return;
+    if (!token) throw Error("Enter your institution access token.");
+    const account = await request<Omit<Session, "token">>(token, "/session");
+    setSession({ ...account, token });
+    setEntry("");
+    setShowConnect(false);
+    setShowToken(false);
+    if (orderId) {
+      setId(orderId);
+      setOrder(await request<Order>(token, orderPath(orderId)));
     }
-    await run(async () => {
-      const account = await request<Omit<Session, "token">>(token, "/session");
-      setSession({ ...account, token });
-      setEntry("");
-      setShowConnect(false);
-      setShowToken(false);
-      if (orderId) {
-        setId(orderId);
-        setOrder(await request<Order>(token, orderPath(orderId)));
-      }
-    });
   }
 
   function disconnect() {
@@ -472,6 +305,7 @@ export function InstitutionalTrading({
     setOrder(null);
     setPreview(null);
     setHistory([]);
+    setHistoryUnavailable(false);
     setTarget("");
     setDeadline("");
     setGoal(null);
@@ -486,75 +320,6 @@ export function InstitutionalTrading({
     return request<T>(session.token, path, body);
   }
 
-  async function register(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!session || !trader) return;
-    const data = new FormData(e.currentTarget);
-    await run(async () => {
-      if (!window.ethereum)
-        throw Error("Connect the authorized EVM wallet to sign the mandate.");
-      const [wallet] = await window.ethereum.request({
-        method: "eth_requestAccounts",
-      });
-      if (!wallet || getAddress(wallet) !== getAddress(session.owner))
-        throw Error("Select the registered institution wallet.");
-      const integer = (name: string) => {
-        const value = Number(field(data, name));
-        if (!Number.isSafeInteger(value))
-          throw Error("Enter a whole number of lots.");
-        return value;
-      };
-      const mandate = {
-        scope: session.scope,
-        owner: session.owner,
-        account: getAddress(field(data, "account") || session.owner),
-        asset: field(data, "asset"),
-        side: field(data, "side"),
-        lots: integer("lots"),
-        limitMicroUSDTPerLot: micros(field(data, "price")),
-        maxCost: micros(field(data, "maxCost")),
-        maxFee: micros(field(data, "maxFee")),
-        minimumImprovement: micros(field(data, "minimumImprovement")),
-        minimumRemainingLots: integer("reserve"),
-        approvedPeers: field(data, "peers")
-          .split(",")
-          .map((s) => getAddress(s.trim()))
-          .sort(),
-        partial: data.has("partial"),
-        expiry: localTimestamp(field(data, "expiry"), "expiry"),
-        nonce: randomHash(),
-        salt: randomHash(),
-        settlement: "MOCK",
-        benchmark: "SIGNED_LIMIT",
-      };
-      const { digest } = await forAccount<{ digest: string }>(
-        "/commitment",
-        mandate,
-      );
-      const canonical = JSON.stringify(mandate, Object.keys(mandate).sort());
-      if (
-        !isHex(digest) ||
-        keccak256(stringToHex("HSK Private Mandate v1\0" + canonical)) !==
-          digest
-      )
-        throw Error("Commitment does not match the displayed order.");
-      const signature = await window.ethereum.request({
-        method: "personal_sign",
-        params: [digest, wallet],
-      });
-      const { orderId } = await forAccount<{ orderId: string }>("/orders", {
-        order: mandate,
-        signature,
-      });
-      setId(orderId);
-      setOrder(null);
-      setPreview(null);
-      setAi(null);
-      setTab("Orders");
-      setNote("Signed order registered.");
-      setOrder(await forAccount<Order>(orderPath(orderId)));
-    });
-  }
   async function funding(review: boolean) {
     const body = {
       targetMicroUSDT: micros(target),
@@ -567,117 +332,102 @@ export function InstitutionalTrading({
   }
   return (
     <section className="inst-desk" aria-label="Institutional trading">
-      <div className="inst-account">
-        <div className="inst-account-state">
-          <strong>Institution account</strong>
+      {showAccount && (
+        <div className="inst-account">
+          <div className="inst-account-state">
+            <strong>Institution account</strong>
+            {session ? (
+              <>
+                <code className="inst-id">{session.owner}</code>
+                <span>
+                  {trader ? "Trading enabled" : "Read only"} · Local ledger
+                </span>
+              </>
+            ) : (
+              <span>Disconnected</span>
+            )}
+          </div>
           {session ? (
-            <>
-              <code className="inst-id">{session.owner}</code>
-              <span>
-                {trader ? "Trading enabled" : "Read only"} · Local ledger
-              </span>
-            </>
+            <button type="button" disabled={busy} onClick={disconnect}>
+              Disconnect
+            </button>
           ) : (
-            <span>Disconnected</span>
+            <div className="inst-account-actions">
+              <button
+                type="button"
+                aria-expanded={showConnect}
+                disabled={busy}
+                onClick={() => {
+                  setShowConnect((visible) => !visible);
+                  setShowToken(false);
+                }}
+              >
+                Connect account
+              </button>
+              <label className="inst-file">
+                Import session
+                <input
+                  aria-label="Import session"
+                  type="file"
+                  accept=".json,application/json"
+                  disabled={busy}
+                  onChange={(e) => {
+                    const file = e.currentTarget.files?.[0];
+                    e.currentTarget.value = "";
+                    if (!file) return;
+                    void run(async () => {
+                      const { accessToken, orderId } =
+                        await readSessionFile(file);
+                      await connect(accessToken, orderId);
+                    });
+                  }}
+                />
+              </label>
+            </div>
           )}
-        </div>
-        {session ? (
-          <button type="button" disabled={busy} onClick={disconnect}>
-            Disconnect
-          </button>
-        ) : (
-          <div className="inst-account-actions">
-            <button
-              type="button"
-              aria-expanded={showConnect}
-              disabled={busy}
-              onClick={() => {
-                setShowConnect((visible) => !visible);
-                setShowToken(false);
+          {!session && showConnect && (
+            <form
+              className="inst-connect"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void run(() => connect(entry));
               }}
             >
-              Connect account
-            </button>
-            <label className="inst-file">
-              Import session
-              <input
-                aria-label="Import session"
-                type="file"
-                accept=".json,application/json"
+              <label>
+                Access token
+                <input
+                  type={showToken ? "text" : "password"}
+                  autoComplete="off"
+                  spellCheck={false}
+                  disabled={busy}
+                  required
+                  value={entry}
+                  onChange={(e) => setEntry(e.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                aria-pressed={showToken}
                 disabled={busy}
-                onChange={async (e) => {
-                  const file = e.currentTarget.files?.[0];
-                  e.currentTarget.value = "";
-                  if (!file) return;
-                  try {
-                    if (file.size > 8192) throw Error();
-                    const data: unknown = JSON.parse(await file.text());
-                    if (
-                      !data ||
-                      typeof data !== "object" ||
-                      !("accessToken" in data) ||
-                      typeof data.accessToken !== "string" ||
-                      !data.accessToken.trim()
-                    )
-                      throw Error();
-                    const orderId =
-                      "orderId" in data ? data.orderId : undefined;
-                    if (orderId !== undefined && typeof orderId !== "string")
-                      throw Error();
-                    if (orderId) orderPath(orderId);
-                    await connect(data.accessToken, orderId);
-                  } catch {
-                    setError("Invalid session file.");
-                  }
-                }}
-              />
-            </label>
-          </div>
-        )}
-        {!session && showConnect && (
-          <form
-            className="inst-connect"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void connect(entry);
-            }}
-          >
-            <label>
-              Access token
-              <input
-                type={showToken ? "text" : "password"}
-                autoComplete="off"
-                spellCheck={false}
-                required
-                value={entry}
-                onChange={(e) => setEntry(e.target.value)}
-              />
-            </label>
-            <button
-              type="button"
-              aria-pressed={showToken}
-              onClick={() => setShowToken((visible) => !visible)}
-            >
-              {showToken ? "Hide token" : "Show token"}
-            </button>
-            <button disabled={busy}>
-              {busy ? "Connecting…" : "Connect session"}
-            </button>
-          </form>
-        )}
-        {!session && error && (
-          <p className="inst-account-alert" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
-      {signedLimit ? (
-        <OrderTicket session={session} busy={busy} register={register} />
-      ) : (
-        children
+                onClick={() => setShowToken((visible) => !visible)}
+              >
+                {showToken ? "Hide token" : "Show token"}
+              </button>
+              <button disabled={busy}>
+                {busy ? "Connecting…" : "Connect session"}
+              </button>
+            </form>
+          )}
+          {!session && error && (
+            <p className="inst-account-alert" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
       )}
+      {children}
 
-      {session && (
+      {showAccount && session && (
         <section
           className="inst-management"
           aria-label="Institution account management"
@@ -703,7 +453,10 @@ export function InstitutionalTrading({
             {tab === "Orders" && (
               <div className="inst-columns">
                 <section className="trade-card inst-card">
-                  <h2>Signed orders</h2>
+                  <h2>Account orders</h2>
+                  {historyUnavailable && (
+                    <p role="status">Recent orders unavailable.</p>
+                  )}
                   {history.length > 0 && (
                     <label>
                       Recent orders
@@ -741,6 +494,8 @@ export function InstitutionalTrading({
                       e.preventDefault();
                       void run(async () => {
                         setPreview(null);
+                        setOrder(null);
+                        setAi(null);
                         setOrder(await forAccount<Order>(orderPath(id)));
                       });
                     }}
@@ -763,6 +518,11 @@ export function InstitutionalTrading({
                   </form>
                   {order && (
                     <>
+                      {order.status && (
+                        <p role="status">
+                          {{ PENDING: "Pending", FILLED: "Filled", EXPIRED: "Expired" }[order.status]}
+                        </p>
+                      )}
                       <div className="inst-metric">
                         <span>
                           {order.order.side === "BUY" ? "Buy" : "Sell"}{" "}
@@ -861,11 +621,19 @@ export function InstitutionalTrading({
                       {trader && (
                         <button
                           className="trade-action"
-                          disabled={!ttl || !precise}
+                          disabled={!ttl || !precise || !preview.planHash}
                           onClick={() =>
                             void run(async () => {
                               const permission = preview;
                               setPreview(null);
+                              if (
+                                !permission.expires ||
+                                permission.expires * 1000 <= Date.now()
+                              ) {
+                                throw Error(
+                                  "Quote expired. Request a new preview.",
+                                );
+                              }
                               const r = await forAccount<Preview>(
                                 orderPath(id) + "/settle",
                                 {
@@ -878,6 +646,7 @@ export function InstitutionalTrading({
                                   ? "Settlement confirmed."
                                   : "No eligible plan.",
                               );
+                              setOrder(null);
                               setOrder(await forAccount<Order>(orderPath(id)));
                             })
                           }

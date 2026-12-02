@@ -4,8 +4,7 @@
   padding: 14px 0 10px;
 }
 
-.inst-columns,
-.inst-grid {
+.inst-columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
@@ -70,51 +69,13 @@
   box-sizing: border-box;
 }
 
-.workspace .inst-card .inst-ticket-amounts input {
-  height: 45px;
-  font-size: 1.5em;
-  font-weight: 550;
-}
-
-.workspace .inst-card .inst-check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 0;
-}
-
-.workspace .inst-card input[type="checkbox"] {
-  width: auto;
-  height: auto;
-  accent-color: #ededef;
-}
-
-.inst-ticket-amounts,
 .inst-metric {
+  display: grid;
+  gap: 4px;
   background: #303031;
   border-radius: 14px;
   padding: 12px 15px;
   margin: 2px 0 12px;
-}
-
-.inst-ticket-amounts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.workspace .inst-ticket-amounts label,
-.workspace .inst-fees label {
-  margin-bottom: 0;
-}
-
-.inst-fees {
-  gap: 10px;
-}
-
-.inst-metric {
-  display: grid;
-  gap: 4px;
 }
 
 .inst-metric > span {
@@ -324,65 +285,6 @@
 .inst-account-alert {
   flex-basis: 100%;
   margin: 0;
-}
-
-.inst-ticket-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 10px;
-}
-
-.workspace .inst-ticket-header :is(h2, label) {
-  margin-bottom: 0;
-}
-
-.inst-ticket-header span {
-  color: #b3b8ba;
-  font-size: 0.85em;
-}
-
-.inst-order-side {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  margin-bottom: 11px;
-  padding: 3px;
-  border: 1px solid #444647;
-  border-radius: 9px;
-  background: #191a1b;
-}
-
-.workspace .inst-card .inst-order-side button {
-  margin: 0;
-  align-self: stretch;
-  border-color: transparent;
-  color: #c8ccce;
-}
-.workspace .inst-card .inst-order-side button:first-child[aria-pressed="true"] {
-  background: #274c3f;
-  color: #abefc9;
-}
-.workspace
-  .inst-card
-  .inst-order-side
-  button:nth-child(2)[aria-pressed="true"] {
-  background: #573439;
-  color: #ffc1c1;
-}
-.workspace .inst-card .trade-action.inst-buy {
-  background: #84d6a9;
-  color: #14291f;
-}
-.workspace .inst-card .trade-action.inst-sell {
-  background: #f1a5aa;
-  color: #341f22;
-}
-.inst-limit-order .result-card small {
-  margin-top: 8px;
-  color: #c1c5c6;
 }
 
 .inst-management {

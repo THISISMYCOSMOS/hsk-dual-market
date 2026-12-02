@@ -1,6 +1,7 @@
 """Read-only retail estimates against the active order book."""
 
-from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR, localcontext
+from decimal import Decimal
+from fractions import Fraction
 import threading
 import time
 from typing import Annotated, Literal
@@ -11,7 +12,16 @@ from pydantic import Field
 from ..optimizer.search import Entry, Search, _compare
 from ..quote_engine.window import QuoteUnavailable, collect
 from ..schemas.orders import Model, USDT, WHSK, Order
-from .retail import Quantity, original_dex_result, retail_route_costs
+from .retail import (
+    US,
+    WAD,
+    Quantity,
+    UnitPrice,
+    original_dex_result,
+    retail_limit,
+    retail_quote_net,
+    retail_route_costs,
+)
 
 
 Cash = Annotated[str, Field(pattern=r"^\d{1,10}(\.\d{1,6})?$")]
@@ -20,7 +30,7 @@ Cash = Annotated[str, Field(pattern=r"^\d{1,10}(\.\d{1,6})?$")]
 class RoutePreview(Model):
     side: Literal["Buy", "Sell"]
     amount: Quantity
-    limitPrice: Cash
+    limitPrice: UnitPrice
     maxCost: Cash
     minSaving: Cash
     allowDex: bool
@@ -28,13 +38,10 @@ class RoutePreview(Model):
 
 def _preview_order(terms: RoutePreview, now: int) -> Order:
     selling = terms.side == "Sell"
-    quantity = Decimal(terms.amount)
-    with localcontext() as context:
-        context.prec = 80
-        fixed = int(quantity * 10**18)
-        cash = quantity * Decimal(terms.limitPrice) * 10**6
-        limit = int(cash.to_integral_value(rounding=ROUND_CEILING if selling else ROUND_FLOOR))
-    if Decimal(terms.limitPrice) <= 0 or limit <= 0:
+    quantity = Fraction(terms.amount)
+    fixed = int(quantity * WAD)
+    limit = retail_limit(quantity, terms.limitPrice, selling)
+    if limit <= 0:
         raise HTTPException(422, "INVALID_LIMIT_PRICE")
     return Order(
         maker="0x" + "0" * 39 + "1",  # Quote-only placeholder. It is never registered or signed.
@@ -50,8 +57,8 @@ def _preview_order(terms: RoutePreview, now: int) -> Order:
         allowDex=terms.allowDex,
         allowFallback=False,
         priority="SAVINGS",
-        maxCost=str(int(Decimal(terms.maxCost) * 10**6)),
-        minSaving=str(int(Decimal(terms.minSaving) * 10**6)),
+        maxCost=str(int(Decimal(terms.maxCost) * US)),
+        minSaving=str(int(Decimal(terms.minSaving) * US)),
     )
 
 
@@ -78,19 +85,20 @@ def _preview_result(terms: RoutePreview, comparison, mode: str):
         dex = int(selected["dexFixed"])
         trader, *peers = selected["savings"]
         trader_costs = retail_route_costs({"savings": [trader]})
-        primary = Decimal(trader["conservativeSaving"]) / 10**6
-        opposing = Decimal(sum(int(peer["conservativeSaving"]) for peer in peers)) / 10**6
-        gross = Decimal(trader["gross"]) / 10**6
+        primary = Decimal(trader["conservativeSaving"]) / US
+        opposing = Decimal(sum(int(peer["conservativeSaving"]) for peer in peers)) / US
         selling = terms.side == "Sell"
-        cost = Decimal(str(trader_costs["total"]))
-        result["details"]["referenceNet"] = gross - cost if selling else gross + cost
+        if trader_costs is not None:
+            result["details"]["referenceNet"] = retail_quote_net(
+                selling, trader["gross"], trader_costs
+            )
         result.update(
             status="Route Found",
             total=primary + opposing,
             seller=primary if selling else opposing,
             buyer=opposing if selling else primary,
             legs=[
-                dict(label=label, qty=Decimal(qty) / 10**18)
+                dict(label=label, qty=Decimal(qty) / WAD)
                 for label, qty in (("Direct", filled - dex), ("DEX", dex)) if qty
             ],
             routeCosts=retail_route_costs(selected),

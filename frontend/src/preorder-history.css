@@ -1,0 +1,17 @@
+.workspace .institutional-order-history li {
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}
+
+.workspace .standing-book .receipt-actions {
+  align-items: flex-start;
+  margin-top: 6px;
+}
+
+.workspace .standing-book .receipt-actions > * {
+  margin-top: 0;
+}
+
+.workspace .standing-book .receipt-actions .receipt-cancel {
+  flex-shrink: 0;
+}

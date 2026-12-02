@@ -104,7 +104,7 @@ PYTHONPATH=. .runtime/venv/bin/python scripts/demo/compare_retail_policy.py --fo
 | `make backtest` 및 `make interfaces` | 656개 보관 로그, 채택된 610건, 견적·정산 기준 재검산. 기존 엔진 인터페이스 11개와 계약 벡터 2개 검증 |
 | `make test-fork` | 고정 블록 Quoter 3건, 정산 7개 사례, 조건부 fallback과 유동성 변화 시험 2건 |
 | `make test-authorized-fork` | 체인 ID 177의 격리 Anvil에서 2개 정책·정산 서명 쌍, 비용 상한 및 견적 고정 계약을 거쳐 실제 포크 영수증 대조 |
-| `make test-institution-ui` | 암호화한 USD 매도·매수 주문을 같은 로컬 EVM에서 각각 전량 체결. 개별 참여자의 USD·HKD 토큰 잔액 변화를 영수증 블록 전후로 대조 |
+| `make test-institution-ui` | 두 브라우저 세션에서 암호화한 HSK/USD 주문의 대기, 부분 체결, 잔량 취소 확인 |
 | `make institution-testnet` | 공개 RPC 체인 ID 133 확인. 테스트 HSK 잔액 0으로 제출 전 중단 |
 | 실제 TEE·HTP·기관 성과 | 검증 환경, 접근권, 실제 주문 표본 없음 |
 

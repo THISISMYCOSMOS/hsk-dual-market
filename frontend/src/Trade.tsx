@@ -25,7 +25,7 @@ export function Trade() {
     [saving, setSaving] = useState("0.01");
   const [partial, setPartial] = useState(true),
     [residual, setResidual] = useState(false);
-  const [result, setResult] = useState<Quote | null>(null),
+  const [result, setResult] = useState<(Quote & { withinLimit: boolean }) | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [review, setReview] = useState(false);
@@ -43,18 +43,30 @@ export function Trade() {
     invalidate();
     const id = generation.current;
     try {
+      const rate = units(price, 18);
       if (
-        !units(price, 18) ||
+        !rate ||
         !/^[1-9]\d*$/.test(expiry) ||
         Number(expiry) > 8760
       )
         throw Error("Enter a positive price and an expiry between 1 and 8,760 hours.");
       units(fee, 6);
       units(saving, 6);
-      units(amount, fixedToken === "WHSK" ? 18 : 6);
+      if (!units(amount, fixedToken === "WHSK" ? 18 : 6)) {
+        throw Error("Quantity must be positive.");
+      }
       setBusy(true);
       const value = await quote(side, kind, amount);
-      if (id === generation.current) setResult(value);
+      if (id !== generation.current) return;
+      const selling = side === "SELL";
+      const whsk = BigInt(selling ? value.amountIn : value.amountOut);
+      const usdt = BigInt(selling ? value.amountOut : value.amountIn);
+      const limitValue = whsk * rate;
+      const quoteValue = usdt * 10n ** 30n;
+      setResult({
+        ...value,
+        withinLimit: selling ? quoteValue >= limitValue : quoteValue <= limitValue,
+      });
     } catch (e) {
       if (id === generation.current) setError(message(e));
     } finally {
@@ -86,8 +98,10 @@ export function Trade() {
                 className={s === side ? "on" : ""}
                 aria-pressed={s === side}
                 onClick={() => {
+                  if (s === side) return;
                   invalidate();
                   setSide(s);
+                  setPrice("");
                 }}
               >
                 {s === "SELL" ? "Sell" : "Buy"} WHSK
@@ -122,7 +136,8 @@ export function Trade() {
               />
             </label>
             <label>
-              {side === "SELL" ? "Minimum sale price" : "Maximum purchase price"} (USDT/WHSK)
+              {side === "SELL" ? "Minimum sale price" : "Maximum purchase price"}
+              {" · USDT/WHSK"}
               <input
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
@@ -246,7 +261,14 @@ export function Trade() {
         <p>
           The quote includes pool fees and price impact. Token approvals require gas. Off-chain signatures are gas-free.
         </p>
-        <button disabled={!result} onClick={() => setReview(true)}>
+        {result && !result.withinLimit && (
+          <p role="status">
+            {side === "SELL"
+              ? "DEX quote is below the minimum sale price."
+              : "DEX quote is above the maximum purchase price."}
+          </p>
+        )}
+        <button disabled={!result?.withinLimit} onClick={() => setReview(true)}>
           Review final terms
         </button>
         {review && result && (

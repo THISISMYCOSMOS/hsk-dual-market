@@ -451,3 +451,120 @@ def test_restore_stored_v2_preorder(scenario, filled):
                    envelope=envelope.hex(), sample=0, scenario=scenario)
     result = Preorders(None).evaluate(request, now, 0)
     assert bool(result["legs"]) == filled
+
+
+def test_legacy_open_order_can_trade_in_shared_book(tmp_path, caplog):
+    from sqlalchemy import select
+
+    from backend.app.api.main import create_app
+    from backend.app.institutional.preorders import Preorders
+    from backend.app.models.tables import private_preorders
+    from backend.app.orderbook.store import Store
+
+    url = "sqlite:///" + str(tmp_path / "institutional.db")
+    legacy = Preorders(Store(url))
+    now = int(time.time())
+    expiry = now + 3600
+    owner = Account.create()
+
+    def envelope(scope, public_key, side, qty, price):
+        order = intent(
+            scope, "A", side, qty, price, expiry,
+            asset="WETH", quoteCurrency="HKD", timing="LIMIT",
+            peers=["B", "C", "D", "E"], routes=["Institution", "Market Maker"],
+        )
+        return seal(signed(order, owner), public_key)
+
+    old_views = {}
+    for token, price in (("old-open", 2500000), ("old-filled", 2200000)):
+        market = DemoMarket(owner.address, "showcase", now, defer_book=True)
+        keys = market.book.descriptor()
+        old_views[token] = legacy.submit(
+            token, market, envelope(keys["scope"], keys["publicKey"], "Sell", 10000, price), now,
+        )
+    assert old_views["old-open"]["status"] == "OPEN"
+    assert old_views["old-filled"]["status"] == "FILLED"
+    unreadable = legacy.id("old-unreadable")
+    with legacy.store.write() as conn:
+        conn.execute(private_preorders.insert().values(
+            id=unreadable, status="OPEN", created=now, next_check=now, expiry=expiry,
+            request="g1.broken", view=legacy.pack(old_views["old-open"]),
+        ))
+    legacy.store.engine.dispose()
+
+    def authenticated(token):
+        return {"Authorization": "Bearer " + token}
+
+    with TestClient(create_app(url, "MOCK", run_worker=False)) as client:
+        path = "/institutional/preorders"
+        depth = "/institutional/orderbook?asset=WETH&quoteCurrency=HKD"
+        assert client.get(path).status_code == 404
+        assert client.get(path, headers=authenticated("old-unreadable")).status_code == 404
+        assert "Could not restore 1 legacy institutional orders" in caplog.text
+        assert client.get(path, headers=authenticated("old-filled")).json() == old_views["old-filled"]
+        assert client.get(depth).json()["asks"] == [{"price": "25000", "quantity": "1"}]
+        session = client.post(
+            "/institutional/sessions", json={"signer": owner.address, "purpose": "preorder"},
+        ).json()
+        body = {"ciphertext": envelope(
+            session["scope"], session["publicKey"], "Buy", 8000, 2500000,
+        ).hex()}
+        buy = client.post(path, headers=authenticated(session["token"]), json=body).json()
+        sell = client.get(path, headers=authenticated("old-open")).json()
+        assert buy["status"] == "FILLED"
+        assert sell["filledQuantity"] == "0.8"
+        assert sell["remainingQuantity"] == "0.2"
+        assert buy["fills"] == sell["fills"]
+        assert client.post(path, headers=authenticated(session["token"]), json=body).json() == buy
+        assert client.get(depth).json()["asks"] == [{"price": "25000", "quantity": "0.2"}]
+
+    with TestClient(create_app(url, "MOCK", run_worker=False)) as restarted:
+        assert restarted.get(path, headers=authenticated("old-open")).json() == sell
+    with legacy.store.engine.connect() as conn:
+        assert conn.scalar(select(private_preorders.c.request).where(private_preorders.c.id == unreadable)) == "g1.broken"
+
+
+def test_signed_official_limit_api_validates_and_matches_exact_btc_cash(app):
+    seller, buyer = Account.create(), Account.create()
+    expiry = int(time.time()) + 3600
+
+    with TestClient(app) as client:
+        path = "/institutional/preorders"
+        depth = "/institutional/orderbook?asset=BTC&quoteCurrency=USD"
+
+        def terms(owner, side, qty, price, purpose="preorder"):
+            session = client.post(
+                "/institutional/sessions", json={"signer": owner.address, "purpose": purpose},
+            ).json()
+            order = intent(
+                session["scope"], "A", side, qty, price, expiry,
+                asset="BTC", quoteCurrency="USD", timing="LIMIT",
+                peers=list(PEERS), routes=["Institution", "Market Maker"],
+            )
+            headers = {"Authorization": "Bearer " + session["token"]}
+            body = {"ciphertext": seal(signed(order, owner), session["publicKey"]).hex()}
+            return headers, body
+
+        invalid_headers, invalid = terms(seller, "Sell", 10, 6_000_001)
+        response = client.post(path, headers=invalid_headers, json=invalid)
+        assert response.status_code == 422
+        assert response.json()["detail"] == "ORDER_NOTIONAL_OUT_OF_RANGE"
+        assert client.get(depth).json()["asks"] == []
+
+        wrong_headers, wrong = terms(seller, "Sell", 20, 6_000_001, purpose="trading")
+        assert client.post("/institutional/route", headers=wrong_headers, json=wrong).status_code == 409
+        assert client.get(depth).json()["asks"] == []
+
+        sell_headers, sell = terms(seller, "Sell", 20, 6_000_001)
+        assert client.post(path, headers=sell_headers, json=sell).json()["status"] == "OPEN"
+        assert client.get(depth).json()["asks"] == [{"price": "60000.01", "quantity": "0.0002"}]
+
+        buy_headers, buy = terms(buyer, "Buy", 20, 6_000_002)
+        buy_receipt = client.post(path, headers=buy_headers, json=buy).json()
+        sell_receipt = client.get(path, headers=sell_headers).json()
+        assert buy_receipt["status"] == sell_receipt["status"] == "FILLED"
+        assert buy_receipt["fills"] == sell_receipt["fills"]
+        assert len(buy_receipt["fills"]) == 1
+        assert buy_receipt["fills"][0]["notional"] == "12.000002"
+        assert client.get(depth).json()["asks"] == []
+        assert client.get(depth).json()["bids"] == []

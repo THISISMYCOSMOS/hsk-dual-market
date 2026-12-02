@@ -1,5 +1,5 @@
-import type { Address } from "viem";
-import { api, composeOrder, signLocal } from "./engine";
+import { getAddress } from "viem";
+import { api, composeOrderTerms, signLocal } from "./engine";
 import { approveFork, forkReview, signFork } from "./fork";
 
 export async function submitFork(
@@ -11,27 +11,26 @@ export async function submitFork(
   dex: boolean,
   onRegister: (id: string) => void,
 ) {
-  if (!window.ethereum) throw Error("Connect a wallet to the local HSK fork.");
-  const [owner] = await window.ethereum.request({
-    method: "eth_requestAccounts",
+  const terms = composeOrderTerms({
+    side: side === "Sell" ? "SELL" : "BUY",
+    amount,
+    price,
+    hours: "1",
+    timing: "IMMEDIATE",
+    allowPartial: false,
+    allowDex: dex,
+    allowFallback: false,
+    priority: "SAVINGS",
+    fee: maxCost,
+    saving: minSaving,
   });
+  const provider = window.ethereum;
+  if (!provider) throw Error("Connect a wallet to the local HSK fork.");
+  const chain = await provider.request({ method: "eth_chainId" });
+  if (BigInt(chain) !== 31337n) throw Error("Connect a wallet on local chain 31337.");
+  const [owner] = await provider.request({ method: "eth_requestAccounts" });
   if (!owner) throw Error("Wallet connection required");
-  const draft = composeOrder(
-    {
-      side: side === "Sell" ? "SELL" : "BUY",
-      amount,
-      price,
-      hours: "1",
-      timing: "IMMEDIATE",
-      allowPartial: false,
-      allowDex: dex,
-      allowFallback: false,
-      priority: "SAVINGS",
-      fee: maxCost,
-      saving: minSaving,
-    },
-    owner as Address,
-  );
+  const draft = { maker: getAddress(owner), ...terms };
   const review = await forkReview(draft);
   if (review.balance < review.required)
     throw Error("Insufficient fork balance");

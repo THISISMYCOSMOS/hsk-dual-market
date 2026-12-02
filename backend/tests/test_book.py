@@ -144,6 +144,37 @@ def test_unsigned_route_preview_uses_current_book_without_recording_order(app, a
     assert api.post("/retail/route-preview", json=request | {"limitPrice": "0"}).status_code == 422
 
 
+def test_retail_result_resolves_a_passive_fork_fill(app, actors):
+    store = app.state.worker.store
+    now = int(time.time())
+    orders = [terms(actors[0], True), terms(actors[1], False, timing="IMMEDIATE")]
+    seller, buyer = [store.register(sign(actor, order), now) for actor, order in zip(actors, orders)]
+    whsk = str(1000 * 10**18)
+    cash = "80500000"
+    selected = {
+        "fixedFilled": whsk, "dexFixed": "0",
+        "savings": [{"orderId": seller, "conservativeSaving": "600000"},
+                    {"orderId": buyer, "conservativeSaving": "400000"}],
+    }
+    receipt = {
+        "transactionHash": "0x" + "a" * 64, "gasUnits": "12", "effectiveGasPriceWei": "4",
+        "participants": [{"orderId": seller, "spent": whsk, "received": cash},
+                         {"orderId": buyer, "spent": cash, "received": whsk}],
+    }
+    with store.write() as conn:
+        quote_id = conn.execute(db.quotes.insert().values(order_id=seller, comparison={"selected": selected})).inserted_primary_key[0]
+        plan_id = conn.execute(db.plans.insert().values(quote_id=quote_id, plan={})).inserted_primary_key[0]
+        execution_id = conn.execute(db.executions.insert().values(plan_id=plan_id, status="FORK_CONFIRMED", receipt=receipt)).inserted_primary_key[0]
+        for order_id in (seller, buyer):
+            conn.execute(db.fills.insert().values(execution_id=execution_id, order_id=order_id, fixed=whsk))
+            store.status(conn, order_id, "FILLED", remaining="0")
+    result = TestClient(app).get(f"/retail/orders/{buyer}/result").json()
+    assert result["status"] == "Confirmed"
+    assert result["side"] == "Buy" and result["buyer"] == 0.4
+    assert result["legs"] == [{"label": "Direct", "qty": 1000}]
+    assert result["details"]["net"] == 80.5 and result["details"]["txHash"] == receipt["transactionHash"]
+
+
 def test_conditional_receipts_and_readable_log(app, actors, tmp_path, monkeypatch):
     log = tmp_path / "auto-trade.jsonl"
     monkeypatch.setenv("HSK_ORDER_LOG", str(log))

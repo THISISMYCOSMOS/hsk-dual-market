@@ -9,8 +9,11 @@ from eth_utils import keccak
 from nacl.public import PrivateKey, PublicKey, SealedBox
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .markets import ASSETS, OFFICIAL_LIMIT_PAIRS
+
 Peer = Literal["A", "B", "C", "D", "E"]
 Route = Literal["Institution", "Market Maker"]
+STANDARD_INTENT_MAX_LOTS = 10_000_000
 
 
 class Intent(BaseModel):
@@ -19,12 +22,12 @@ class Intent(BaseModel):
     timing: Literal["LIMIT"] | None = None
     scope: str
     id: str = Field(pattern=r"^[a-f0-9]{32}$")
-    asset: Literal["USD", "WHSK", "WETH", "WBTC"]
+    asset: Literal["USD", "WHSK", "WETH", "WBTC", "BTC", "ETH", "HSK"]
     quoteCurrency: Literal["USD", "HKD"]
     side: Literal["Buy", "Sell"]
     maker: Peer
-    qty: int = Field(gt=0, le=10**7)
-    price: int = Field(gt=0, le=10**10)  # micro-fiat per asset lot
+    qty: int = Field(gt=0, lt=2**53)
+    price: int = Field(gt=0, lt=2**53)  # integer quote units per asset lot at the pair's price scale
     expiry: int = Field(gt=0, lt=2**53)
     peers: list[Peer] = Field(min_length=1, max_length=4)
     routes: list[Route] = Field(min_length=1, max_length=2)
@@ -39,6 +42,17 @@ class Intent(BaseModel):
             or self.maker in self.peers
         ):
             raise ValueError("INVALID_PERMISSION")
+        rules = OFFICIAL_LIMIT_PAIRS.get((self.asset, self.quoteCurrency))
+        if rules:
+            if self.timing != "LIMIT" or self.delivery != "Mock":
+                raise ValueError("OFFICIAL_LIMIT_ORDER_REQUIRED")
+        else:
+            if self.asset not in ASSETS:
+                raise ValueError("UNSUPPORTED_PAIR")
+            if self.price > 10**10:
+                raise ValueError("PRICE_OUT_OF_RANGE")
+        if self.qty > max(STANDARD_INTENT_MAX_LOTS, rules.max_lots if rules else 0):
+            raise ValueError("QUANTITY_OUT_OF_RANGE")
         return self
 
 

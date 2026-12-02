@@ -3,10 +3,13 @@ import hashlib
 import json
 import os
 import sqlite3
+import time
 from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from nacl.exceptions import CryptoError
+from nacl.public import PrivateKey, SealedBox
 from pydantic import Field
 from web3 import Web3
 from ..agent.orchestrator import Review, configured, review
@@ -24,6 +27,10 @@ class Goal(Model):
     deadline: int = Field(gt=0, lt=2**53)
 
 
+class SealedSubmission(Model):
+    ciphertext: str = Field(pattern=r"^[a-f0-9]+$", min_length=96, max_length=16384)
+
+
 def create_app(book=None, principals=None):
     if book is None:
         config = json.loads(Path(os.environ["HSK_INSTITUTION_CONFIG"]).read_text())
@@ -32,6 +39,7 @@ def create_app(book=None, principals=None):
                     config["scope"], config["balances"], leg_cost=config["legCost"],
                     operator_cost=config["operatorCost"], profit=config["minimumProfit"])
     app = FastAPI(title="HSK Private Institutions", docs_url=None, redoc_url=None)
+    key = PrivateKey.generate()
     def identity(authorization: str = Header("")):
         scheme, _, token = authorization.partition(" ")
         principal = principals.get(hashlib.sha256(token.encode()).hexdigest())
@@ -62,7 +70,8 @@ def create_app(book=None, principals=None):
         return {"status": "ok", "settlement": "MOCK"}
     @app.get("/session")
     def session(p=Depends(identity)):
-        return {"owner": access(p), "scope": book.scope, "role": p["role"]}
+        return {"owner": access(p), "scope": book.scope, "role": p["role"],
+                "publicKey": bytes(key.public_key).hex()}
     @app.post("/commitment")
     def commitment(order: Mandate, p=Depends(identity)):
         if access(p, True) != order.owner or order.scope != book.scope:
@@ -71,6 +80,15 @@ def create_app(book=None, principals=None):
     @app.post("/orders")
     def register(data: Submission, p=Depends(identity)):
         return book.register(access(p, True), data)
+    @app.post("/orders/encrypted")
+    def register_encrypted(data: SealedSubmission, p=Depends(identity)):
+        owner = access(p, True)
+        try:
+            envelope = SealedBox(key).decrypt(bytes.fromhex(data.ciphertext))
+            submission = Submission.model_validate_json(envelope)
+        except (CryptoError, ValueError):
+            raise HTTPException(422, "INVALID_PRIVATE_REQUEST") from None
+        return book.register(owner, submission, sealed=True)
     @app.get("/orders")
     def own_orders(p=Depends(identity)):
         owner = access(p)
@@ -82,7 +100,13 @@ def create_app(book=None, principals=None):
     @app.get("/orders/{order_id}")
     def owned(order_id: Hash, p=Depends(identity)):
         with book.transaction() as db:
-            return book.owned(db, access(p), order_id)
+            order = book.owned(db, access(p), order_id)
+            if order["order"].get("autoMatch"):
+                status = "FILLED" if not order["remaining"] else (
+                    "EXPIRED" if order["order"]["expiry"] <= time.time() else "PENDING"
+                )
+                return order | {"status": status}
+            return order
     @app.post("/orders/{order_id}/preview")
     def preview(order_id: Hash, p=Depends(identity)):
         return book.match(access(p), order_id)

@@ -4,7 +4,7 @@ import secrets
 import time
 from threading import Lock
 from typing import Literal
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Response
 from pydantic import Field
 from ..schemas.orders import Address, Model
 from .markets import market_catalog
@@ -25,7 +25,7 @@ class Envelope(Model):
     ciphertext: str = Field(pattern=r"^[a-f0-9]+$", min_length=96, max_length=8192)
 
 
-def private_api(preorders, relay=None):
+def private_api(preorders, shared_book, relay=None):
     router = APIRouter(prefix="/institutional")
     sessions = {}
     lock = Lock()
@@ -61,33 +61,71 @@ def private_api(preorders, relay=None):
         return dict(**market.book.descriptor(), token=token, expires=market.expires)
 
     @router.get("/preorders")
-    def standing_order(authorization: str = Header("")):
-        if not authorization.startswith("Bearer ") or not (
-            view := preorders.get(authorization[7:])
-        ):
+    def standing_order(response: Response, authorization: str = Header("")):
+        if not authorization.startswith("Bearer "):
             raise HTTPException(404, "ORDER_NOT_FOUND")
+        token = authorization[7:]
+        view = shared_book.get(preorders.id(token)) or preorders.get(token)
+        if not view:
+            raise HTTPException(404, "ORDER_NOT_FOUND")
+        response.headers["Cache-Control"] = "no-store"
         return view
+
+    @router.get("/orderbook")
+    def orderbook(response: Response, asset: str, quoteCurrency: str):
+        try:
+            depth = shared_book.depth(asset, quoteCurrency)
+        except ValueError:
+            raise HTTPException(404, "MARKET_NOT_FOUND") from None
+        response.headers["Cache-Control"] = "no-store"
+        return depth
 
     @router.post("/preorders")
     def register_preorder(body: Envelope, authorization: str = Header("")):
         if not authorization.startswith("Bearer "):
             raise HTTPException(401, "SESSION_REQUIRED")
         token = authorization[7:]
-        if existing := preorders.get(token):
-            with optional_trace("Institutional conditional order", preorders.id(token)):
+        key = preorders.id(token)
+        if existing := shared_book.get(key) or preorders.get(token):
+            with optional_trace("Institutional conditional order", key):
                 emit("EXISTING_ORDER_RETURNED", status=existing["status"])
             return existing
         with lock:
             session = sessions.get(token)
         if not session or session[1] != "preorder" or session[0].expires <= time.time():
+            if existing := shared_book.get(key):
+                return existing
             raise HTTPException(401, "PREORDER_SESSION_REQUIRED")
-        with optional_trace("Institutional conditional order", preorders.id(token)):
+        with optional_trace("Institutional conditional order", key):
             emit("ORDER_RECEIVED", ciphertext_bytes=len(body.ciphertext)//2)
             try:
-                return preorders.submit(token, session[0], bytes.fromhex(body.ciphertext))
+                intent = session[0].book.open(bytes.fromhex(body.ciphertext), int(time.time()))
             except ValueError:
                 emit("ORDER_REJECTED")
                 raise HTTPException(409, "PRIVATE_PREORDER_REJECTED") from None
+            try:
+                result = shared_book.place(key, intent)
+            except ValueError as error:
+                emit("ORDER_REJECTED")
+                if str(error) in {"ORDER_QUANTITY_OUT_OF_RANGE", "ORDER_PRICE_OFF_TICK", "ORDER_NOTIONAL_OUT_OF_RANGE"}:
+                    raise HTTPException(422, str(error)) from None
+                raise HTTPException(409, "PRIVATE_PREORDER_REJECTED") from None
+            with lock:
+                sessions.pop(token, None)
+            emit("ORDER_ACCEPTED", status=result["status"], filled=result["filledQuantity"])
+            return result
+
+    @router.post("/preorders/cancel")
+    def cancel_preorder(authorization: str = Header("")):
+        if not authorization.startswith("Bearer "):
+            raise HTTPException(401, "SESSION_REQUIRED")
+        try:
+            view = shared_book.cancel(preorders.id(authorization[7:]))
+        except ValueError:
+            raise HTTPException(409, "ORDER_NOT_OPEN") from None
+        if view is None:
+            raise HTTPException(404, "ORDER_NOT_FOUND")
+        return view
 
     @router.post("/route")
     def route(

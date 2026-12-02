@@ -1,4 +1,4 @@
-"""Server-monitored limit orders for isolated synthetic institutional books."""
+"""Read and migrate receipts from the former synthetic limit-order venue."""
 
 import asyncio
 import base64
@@ -12,6 +12,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from .book import encode, decode
+from nacl.exceptions import CryptoError
 from nacl.public import PrivateKey
 from nacl.secret import SecretBox
 from sqlalchemy import select
@@ -20,10 +21,15 @@ from ..models.tables import private_preorders as orders
 from ..trace import optional_trace, emit
 from .demo import DemoMarket
 from .markets import lot_size
+from .private import PrivateOrderBook
 
 # Firm demo quotes move independently of the user's limit, at five-second intervals.
 TICK = 5
 SHIFTS_BPS = (0, -5, 4, -12, 10, 0)
+
+
+class LegacyRecordError(ValueError):
+    pass
 
 
 def storage_key(store):
@@ -63,20 +69,88 @@ class Preorders:
         return "g1." + base64.b64encode(encode(bytes(self.cipher()), "private-demo-v1", data)).decode()
 
     def unpack(self, data):
-        if data.startswith("g1."):
-            return decode(bytes(self.cipher()), "private-demo-v1", base64.b64decode(data[3:]))
-        return json.loads(self.cipher().decrypt(base64.b64decode(data)))
+        cipher = self.cipher()
+        if not isinstance(data, str):
+            raise LegacyRecordError("INVALID_LEGACY_RECORD")
+        try:
+            if data.startswith("g1."):
+                payload = decode(bytes(cipher), "private-demo-v1", base64.b64decode(data[3:]))
+            else:
+                payload = json.loads(cipher.decrypt(base64.b64decode(data)))
+        except (CryptoError, ValueError) as exc:
+            raise LegacyRecordError("INVALID_LEGACY_RECORD") from exc
+        if not isinstance(payload, dict):
+            raise LegacyRecordError("INVALID_LEGACY_RECORD")
+        return payload
 
     @staticmethod
     def id(token):
         return hashlib.sha256(token.encode()).hexdigest()
 
     def get(self, token):
+        # Active legacy orders are available only through the verified shared book.
         with self.store.engine.connect() as conn:
             view = conn.scalar(
-                select(orders.c.view).where(orders.c.id == self.id(token))
+                select(orders.c.view).where(
+                    orders.c.id == self.id(token), orders.c.status.in_(("FILLED", "EXPIRED")),
+                )
             )
-        return self.unpack(view) if view else None
+        try:
+            return self.unpack(view) if view else None
+        except LegacyRecordError:
+            logging.getLogger(__name__).warning("Could not read a legacy institutional receipt")
+            return None
+
+    def migrate_to(self, shared_book, now=None):
+        unreadable = 0
+        with self.store.write() as conn:
+            now = int(time.time()) if now is None else now
+            rows = conn.execute(
+                select(orders)
+                .where(orders.c.status == "OPEN")
+                .order_by(orders.c.created, orders.c.id)
+            ).mappings().all()
+            if not rows:
+                return
+            self.cipher()
+            active = []
+            for row in rows:
+                expired = row["expiry"] <= now
+                try:
+                    if expired:
+                        view = self.unpack(row["view"])
+                    else:
+                        request = self.unpack(row["request"])
+                        book = PrivateOrderBook({"A": request["signer"]})
+                        book.key = PrivateKey(bytes.fromhex(request["key"]))
+                        book.scope = request["scope"]
+                        book.restore_v2 = "version" not in request
+                        intent = book.open(bytes.fromhex(request["envelope"]), now)
+                        if intent.timing != "LIMIT" or intent.delivery != "Mock":
+                            raise LegacyRecordError("INVALID_LEGACY_ORDER")
+                except (KeyError, TypeError, ValueError):
+                    unreadable += 1
+                    continue
+                if expired:
+                    view["status"] = "EXPIRED"
+                    conn.execute(
+                        orders.update().where(orders.c.id == row["id"]).values(
+                            status="EXPIRED", request=None, view=self.pack(view),
+                        )
+                    )
+                else:
+                    active.append((row["id"], intent, row["created"]))
+            if active:
+                shared_book.import_legacy(active, now, conn=conn)
+                conn.execute(
+                    orders.update().where(orders.c.id.in_([key for key, _, _ in active])).values(
+                        status="MIGRATED", request=None,
+                    )
+                )
+        if unreadable:
+            logging.getLogger(__name__).warning(
+                "Could not restore %d legacy institutional orders", unreadable,
+            )
 
     def evaluate(self, request, now, tick):
         # Build an isolated book for this quote. Retrying after a database rollback

@@ -1,0 +1,63 @@
+1
+00:00:00,000 --> 00:00:05,000
+HSK Dual-Market optimizes retail and institutional execution within signed limits.
+
+2
+00:00:05,000 --> 00:00:07,700
+A 1,000 WHSK bid is already signed.
+
+3
+00:00:07,700 --> 00:00:11,000
+The engine compares the DEX-only benchmark with a full direct match.
+
+4
+00:00:11,000 --> 00:00:15,000
+Both traders save. The full order settles on the local fork.
+
+5
+00:00:15,000 --> 00:00:17,700
+A 1,000 WHSK ask crosses a 600 WHSK bid.
+
+6
+00:00:17,700 --> 00:00:21,000
+The engine compares the hybrid route with the full DEX quote.
+
+7
+00:00:21,000 --> 00:00:25,000
+600 WHSK settle directly and 400 WHSK go through HSKSwap.
+
+8
+00:00:25,000 --> 00:00:29,500
+The seller sets a floor and the buyer sets a ceiling.
+
+9
+00:00:29,500 --> 00:00:35,000
+The engine searches prices and fees to meet each trader’s savings floor.
+
+10
+00:00:35,000 --> 00:00:40,000
+Both traders clear their signed savings requirements before settlement.
+
+11
+00:00:40,000 --> 00:00:44,500
+A sealed order crosses pre-registered, authorized liquidity.
+
+12
+00:00:44,500 --> 00:00:50,000
+Two authorized counterparties beat the single-route quote and fill the order.
+
+13
+00:00:50,000 --> 00:01:00,000
+The order needs 100 lots. Only 40 qualify, so it stays pending.
+
+14
+00:01:00,000 --> 00:01:04,800
+A new authorized market-maker order adds 60 WETH lots.
+
+15
+00:01:04,800 --> 00:01:15,000
+The existing order fills automatically under its signed settlement authorization.
+
+16
+00:01:15,000 --> 00:01:25,000
+Three retail trades settled on a local HashKey fork. Institutional fills used a mock ledger.

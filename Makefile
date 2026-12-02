@@ -21,7 +21,8 @@ export-report:
 	$(PYTHON) scripts/export_report.py
 
 .PHONY: dev-fork market-report
-dev-fork: demo-all
+dev-fork:
+	umask 077 && HSK_FORK_INSTITUTIONAL_DB="$${HSK_FORK_INSTITUTIONAL_DB:-$(CURDIR)/.runtime/institutional-orders.db}" .runtime/venv/bin/python -m scripts.demo.full_stack
 market-report:
 	$(PYTHON) scripts/integration/market_report.py
 

@@ -11,6 +11,7 @@ from typing import Literal
 from Crypto.Cipher import AES
 from eth_account import Account
 from eth_account.messages import encode_defunct
+from eth_keys.exceptions import BadSignature
 from eth_utils import keccak
 from pydantic import Field, model_validator
 from ..economics.bounds import CostBreakdown, Terms
@@ -37,6 +38,7 @@ class Mandate(Model):
     salt: Hash
     settlement: Literal["MOCK"]
     benchmark: Literal["SIGNED_LIMIT"]
+    autoMatch: bool | None = None
 
     @model_validator(mode="after")
     def permissions(self):
@@ -46,7 +48,7 @@ class Mandate(Model):
 
     @property
     def digest(self):
-        data = self.model_dump()
+        data = self.model_dump(exclude_none=True)
         data["approvedPeers"] = sorted(data["approvedPeers"])
         return keccak(b"HSK Private Mandate v1\0" + json.dumps(data, sort_keys=True, separators=(",", ":")).encode())
 
@@ -67,6 +69,12 @@ def decode(key, identity, packed):
     cipher = AES.new(key, AES.MODE_GCM, nonce=packed[:12])
     cipher.update(identity.encode())
     return json.loads(cipher.decrypt_and_verify(packed[28:], packed[12:28]))
+
+
+def plan_rank(plan):
+    others = sum(leg["improvement"] for leg in plan[1:])
+    primary = plan[0]["improvement"]
+    return -(primary + others), abs(primary - others), len(plan)
 
 
 class Book:
@@ -106,17 +114,44 @@ class Book:
         db.execute("INSERT INTO records VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
                    (identity, kind, encode(self.key, identity, data)))
 
-    def register(self, owner, submission):
+    def register(self, owner, submission, *, sealed=False):
         o = submission.order
-        if (o.owner != owner or o.scope != self.scope or o.expiry <= time.time()
-            or Account.recover_message(encode_defunct(primitive=o.digest), signature=submission.signature) != owner):
+        if (o.owner != owner or o.account != owner or o.scope != self.scope
+            or o.expiry <= time.time() or (o.autoMatch and not sealed)):
+            raise ValueError("ORDER_REJECTED")
+        try:
+            signer = Account.recover_message(encode_defunct(primitive=o.digest), signature=submission.signature)
+        except (BadSignature, ValueError):
+            raise ValueError("ORDER_REJECTED") from None
+        if signer != owner:
             raise ValueError("ORDER_REJECTED")
         identity = "0x" + o.digest.hex()
         nonce = hashlib.sha256((owner + o.nonce).encode()).hexdigest()
         with self.transaction() as db:
             self.get(db, self.wallet_id(owner))
             db.execute("INSERT INTO nonces VALUES(?)", (nonce,))
-            self.put(db, identity, "order", dict(order=o.model_dump(), remaining=o.lots, fills=[]))
+            self.put(db, identity, "order", dict(order=o.model_dump(exclude_none=True), remaining=o.lots, fills=[]))
+            if o.autoMatch:
+                rows = {
+                    key: row for key, row in self.orders(db).items()
+                    if row["order"].get("autoMatch") and row["order"]["asset"] == o.asset
+                }
+                contenders = []
+                for key, row in rows.items():
+                    plans = self.choices(db, key, row, rows, int(time.time()))
+                    # An incoming mandate can unlock a pending order, but never
+                    # triggers a trade between unrelated older orders.
+                    qualifying = next(
+                        (plan for plan in plans if any(leg["id"] == identity for leg in plan)), None,
+                    )
+                    if qualifying:
+                        contenders.append(qualifying)
+                now = time.time()
+                active = (plan for plan in contenders if all(rows[leg["id"]]["order"]["expiry"] > now for leg in plan))
+                best = min(active, key=plan_rank, default=None)
+                if best:
+                    # At most one atomic plan is selected per registration.
+                    self.settle_plan(db, rows, best)
         return {"orderId": identity}
 
     def owned(self, db, owner, identity):
@@ -127,7 +162,7 @@ class Book:
 
     def choices(self, db, identity, primary, rows, now):
         t = Mandate(**primary["order"])
-        if t.expiry <= now or not primary["remaining"]:
+        if t.account != t.owner or t.expiry <= now or not primary["remaining"]:
             return []
         wallets = {}
         def inventory(o):
@@ -146,7 +181,8 @@ class Book:
         eligible = []
         for key, row in rows.items():
             o = Mandate(**row["order"])
-            if (o.owner in t.approvedPeers and t.owner in o.approvedPeers and o.asset == t.asset
+            if (o.account == o.owner and o.owner in t.approvedPeers
+                and t.owner in o.approvedPeers and o.asset == t.asset
                 and o.side != t.side and o.expiry > now and available(o, row) > 0):
                 eligible.append((key, o, available(o, row), row["remaining"]))
         eligible.sort(key=lambda e: (-1 if t.side == "SELL" else 1) * e[1].limitMicroUSDTPerLot)
@@ -184,12 +220,25 @@ class Book:
                                        improvement=bound.net_saving(cash), account=o.account))
                 if len(result) == n+1:
                     choices.append(result)
-        return sorted(choices, key=lambda r: (-sum(x["improvement"] for x in r),
-                      abs(r[0]["improvement"] - sum(x["improvement"] for x in r[1:])), len(r)))
+        return sorted(choices, key=plan_rank)
 
     def orders(self, db):
         return {key: decode(self.key, key, blob) for key, blob in
                 db.execute("SELECT id,data FROM records WHERE kind='order' ORDER BY rowid")}
+
+    def settle_plan(self, db, rows, chosen):
+        trade = secrets.token_hex(16)
+        for leg in chosen:
+            wid = self.wallet_id(leg["owner"])
+            wallet = self.get(db, wid)
+            wallet["USDT"] = wallet.get("USDT", 0) + leg["cashDelta"]
+            wallet[leg["asset"]] = wallet.get(leg["asset"], 0) + leg["lotDelta"]
+            row = rows[leg["id"]]
+            row["remaining"] -= leg["lots"]
+            row["fills"].append(dict(tradeId=trade, evidence="MOCK", **leg))
+            self.put(db, wid, "wallet", wallet)
+            self.put(db, leg["id"], "order", row)
+        return trade
 
     def match(self, owner, identity, approval=None):
         with self.transaction() as db:
@@ -217,17 +266,7 @@ class Book:
                 or any(rows[leg["id"]]["order"]["expiry"] <= time.time() for leg in chosen)):
                 raise ValueError("PLAN_UNAVAILABLE")
             db.execute("DELETE FROM proposals WHERE hash=?", (digest,))
-            trade = secrets.token_hex(16)
-            for leg in chosen:
-                wid = self.wallet_id(leg["owner"])
-                wallet = self.get(db, wid)
-                wallet["USDT"] = wallet.get("USDT", 0) + leg["cashDelta"]
-                wallet[leg["asset"]] = wallet.get(leg["asset"], 0) + leg["lotDelta"]
-                row = rows[leg["id"]]
-                row["remaining"] -= leg["lots"]
-                row["fills"].append(dict(tradeId=trade, evidence="MOCK", **leg))
-                self.put(db, wid, "wallet", wallet)
-                self.put(db, leg["id"], "order", row)
+            trade = self.settle_plan(db, rows, chosen)
             return {"status": "MOCK_SETTLED", "tradeId": trade, "own": chosen[0]}
 
     def goal(self, owner, target, deadline):

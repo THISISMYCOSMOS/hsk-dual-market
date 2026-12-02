@@ -7,12 +7,14 @@ import os
 import time
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from ..network import configuration
 from .route_preview import route_preview_api
 from .retail import original_dex_result, retail_route_costs, router as retail_router, demo_router as retail_demo_router
 from ..institutional.api import private_api
+from ..institutional.hsk_market import spot_api
 from ..institutional.preorders import Preorders
+from ..institutional.shared_book import SharedBook
 from ..agent.plans import proposal, approve
 from ..agent.orchestrator import Review, configured, review
 from ..agent.mcp_client import verify as mcp_verify
@@ -40,7 +42,7 @@ from ..schemas.results import (
 )
 
 
-def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution=None, planner=None, institutional_relay=None):
+def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution=None, planner=None, institutional_relay=None, institutional_url=None):
     prepare_order_log()
     profile = configuration(mode, adapter=bool(fork_execution), custom_market=market is not None)
     mode = profile.engine
@@ -53,12 +55,16 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
     market = market or (synthetic_snapshot if profile.name == "MOCK" else lambda: read_market(usage.provider()))
     worker = Worker(store, market, mode, fork_execution=fork_execution)
 
-    preorders = Preorders(store)
+    demo_enabled = profile.name in {"MOCK", "MAINNET_FORK"} and profile.action == "SIMULATION"
+    institutional_store = Store(institutional_url) if demo_enabled and institutional_url else store
+    preorders = Preorders(institutional_store)
+    shared_book = SharedBook(institutional_store)
 
     @asynccontextmanager
     async def lifespan(app):
+        if demo_enabled:
+            await asyncio.to_thread(preorders.migrate_to, shared_book)
         task = asyncio.create_task(worker.run()) if run_worker else None
-        private_task = asyncio.create_task(preorders.run()) if demo_enabled else None
         monitor_task = None
         if use_monitor:
             from ..monitoring.chain import ChainMonitor
@@ -74,17 +80,15 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
             task.cancel()
             with suppress(asyncio.CancelledError):
                 await task
-        if private_task:
-            private_task.cancel()
-            with suppress(asyncio.CancelledError):
-                await private_task
+        if institutional_store is not store:
+            institutional_store.engine.dispose()
         store.engine.dispose()
 
     app = FastAPI(title="HSK Dual-Market", version="0.2.0", lifespan=lifespan)
     app.include_router(route_preview_api(store, worker))
-    demo_enabled = profile.name in {"MOCK", "MAINNET_FORK"} and profile.action == "SIMULATION"
+    app.include_router(spot_api())
     if demo_enabled:
-        app.include_router(private_api(preorders, institutional_relay))
+        app.include_router(private_api(preorders, shared_book, institutional_relay))
     if demo_enabled or profile.name == "MOCK":
         app.include_router(retail_demo_router)
     if profile.name in {"MAINNET","MAINNET_FORK","MOCK"}:
@@ -250,10 +254,15 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
     def retail_result(order_id: str):
         with store.engine.connect() as conn:
             order = store.one(conn, order_id)
-            run = conn.execute(select(db.executions.c.status, db.executions.c.receipt, db.quotes.c.comparison)
-                               .select_from(db.executions.join(db.plans, db.executions.c.plan_id == db.plans.c.id)
-                                            .join(db.quotes, db.plans.c.quote_id == db.quotes.c.id))
-                               .where(db.quotes.c.order_id == order_id).order_by(db.executions.c.id.desc()).limit(1)).mappings().first()
+            own_fills = select(db.fills.c.execution_id).where(db.fills.c.order_id == order_id)
+            run = conn.execute(
+                select(db.executions.c.status, db.executions.c.receipt, db.quotes.c.comparison,
+                       db.quotes.c.order_id.label("primary_id"))
+                .select_from(db.executions.join(db.plans, db.executions.c.plan_id == db.plans.c.id)
+                             .join(db.quotes, db.plans.c.quote_id == db.quotes.c.id))
+                .where(or_(db.quotes.c.order_id == order_id, db.executions.c.id.in_(own_fills)))
+                .order_by(db.executions.c.id.desc()).limit(1)
+            ).mappings().first()
             last_quote = None
             if not run and order["status"] == "UNFILLED":
                 last_quote = conn.scalar(select(db.quotes.c.comparison).where(db.quotes.c.order_id == order_id).order_by(db.quotes.c.id.desc()).limit(1))
@@ -266,6 +275,8 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
                 result["status"]="No Better Route"
                 if last_quote:
                     return original_dex_result(result, last_quote)
+            if order["status"] == "FILLED":
+                result["status"] = "Receipt unavailable"
             return result
         if run["status"]=="PENDING_CONFIRMATION":
             return result
@@ -274,23 +285,45 @@ def create_app(url=None, mode=None, market=None, run_worker=True, fork_execution
         l2_fee = str(int(gas_units) * int(gas_price)) if gas_units is not None and gas_price is not None else None
         if run["status"]!="FORK_CONFIRMED" or not receipt.get("transactionHash"):
             return result | dict(status="Failed",details={"execution":run["status"],"gasUsed":gas_units,"l2FeeWei":l2_fee})
-        selected=run["comparison"]["selected"]
-        primary=receipt["participants"][0]
-        filled=int(primary["spent" if side=="Sell" else "received"])
-        direct=sum(int(p["received" if side=="Sell" else "spent"]) for p in receipt["participants"][1:])
-        legs=[dict(label=name,qty=n/10**18) for name,n in (("Direct",direct),("DEX",filled-direct)) if n]
-        gains=[int(s["conservativeSaving"])/10**6 for s in selected["savings"]]
-        owner=gains[0] if direct else 0
-        others=sum(gains[1:]) if direct else None
+        selected = run["comparison"]["selected"]
+        participants = {p["orderId"]: p for p in receipt["participants"]}
+        party = participants.get(order_id)
+        primary_id = run["primary_id"]
+        if party is None or primary_id not in participants:
+            return result | {"status": "Receipt unavailable"}
+        filled = int(party["spent" if side == "Sell" else "received"])
+        cash = int(party["received" if side == "Sell" else "spent"])
+        is_primary = order_id == primary_id
+        primary_sells = (side == "Sell") == is_primary
+        primary_fixed = int(participants[primary_id]["spent" if primary_sells else "received"])
+        total_direct = sum(
+            int(p["received" if primary_sells else "spent"])
+            for key, p in participants.items() if key != primary_id
+        )
+        direct = total_direct if is_primary else filled
+        legs = [dict(label=name, qty=n / 10**18) for name, n in (("Direct", direct), ("DEX", filled - direct)) if n]
         # Older receipts can differ from their saved estimate.
-        matches_estimate = selected.get("fixedFilled") == str(filled) and selected.get("dexFixed") == str(filled - direct)
-        route_costs = retail_route_costs(selected) if matches_estimate else None
-        return result | dict(status="Confirmed",legs=legs,routeCosts=route_costs,
-                             traderCosts=retail_route_costs({"savings":selected["savings"][:1]}) if matches_estimate else None,seller=owner if side=="Sell" else others,
-                             buyer=others if side=="Sell" else owner,total=sum(gains) if direct else 0,
-                             details=dict(txHash=receipt["transactionHash"],gasUsed=receipt["gasUnits"],l2FeeWei=l2_fee,
-                                          execution="Reconciled local fork",savingsBasis="Estimated cost bounds",
-                                          realizedSavings=None))
+        matches_estimate = (selected.get("fixedFilled") == str(primary_fixed)
+                            and selected.get("dexFixed") == str(primary_fixed - total_direct))
+        rows = selected["savings"] if matches_estimate else []
+        owner_rows = [row for row in rows if row["orderId"] == order_id]
+        owner = int(owner_rows[0]["conservativeSaving"]) / 10**6 if owner_rows else None
+        others = (
+            sum(int(row["conservativeSaving"]) for row in rows if row["orderId"] != order_id) / 10**6
+            if is_primary and total_direct and rows else None
+        )
+        total = sum(int(row["conservativeSaving"]) for row in rows) / 10**6 if rows else None
+        return result | dict(
+            status="Confirmed", legs=legs,
+            routeCosts=retail_route_costs(selected) if rows else None,
+            traderCosts=retail_route_costs({"savings": owner_rows}) if owner_rows else None,
+            seller=owner if side == "Sell" else others,
+            buyer=others if side == "Sell" else owner,
+            total=total,
+            details=dict(txHash=receipt["transactionHash"], gasUsed=gas_units, l2FeeWei=l2_fee,
+                         execution="Reconciled local fork", savingsBasis="Estimated cost bounds",
+                         realizedSavings=None, net=cash / 10**6),
+        )
 
     @app.get("/orders/{order_id}/cancel-typed-data")
     def cancel_data(order_id: str):

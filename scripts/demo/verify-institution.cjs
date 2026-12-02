@@ -1,4 +1,4 @@
-// Exercise institutional buy and sell settlement through the shared workspace.
+// Cross institutional orders through the shared workspace using an isolated book.
 const { createRequire } = require("node:module");
 const { resolve } = require("node:path");
 const { existsSync } = require("node:fs");
@@ -32,18 +32,12 @@ async function reservePorts(names) {
 async function waitForWorkspace(server, stopped) {
   const lines = createInterface({ input: server.stdout });
   let timer;
-  let code;
   try {
     return await Promise.race([
       new Promise((resolve, reject) => {
         timer = setTimeout(() => reject(Error("Workspace startup timed out")), 150000);
         lines.on("line", (line) => {
-          const authorization = line.match(/Execution authorization: ([\w-]+)/);
-          if (authorization) code = authorization[1];
-          if (line.includes("Retail and Institutional ready")) {
-            if (code) resolve(code);
-            else reject(Error("Institutional execution authorization missing"));
-          }
+          if (line.includes("Retail and Institutional ready")) resolve();
         });
       }),
       stopped.then((status) => {
@@ -67,7 +61,7 @@ async function verify() {
   const server = spawn(
     resolve(root, ".runtime/venv/bin/python"),
     ["-m", "scripts.demo.full_stack"],
-    { cwd: root, env: { ...process.env, ...ports }, stdio: ["ignore", "pipe", "inherit"] },
+    { cwd: root, env: { ...process.env, ...ports, HSK_FORK_INSTITUTIONAL_DB: "" }, stdio: ["ignore", "pipe", "inherit"] },
   );
   const stopped = new Promise((resolve) => {
     server.once("exit", (code, signal) => resolve(code ?? signal));
@@ -75,81 +69,51 @@ async function verify() {
   });
   let browser;
   try {
-    const code = await waitForWorkspace(server, stopped);
+    await waitForWorkspace(server, stopped);
     const chrome =
       "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
     browser = await chromium.launch({
       executablePath:
         process.env.CHROME_BIN || (existsSync(chrome) ? chrome : undefined),
     });
-    const page = await browser.newPage({
+    const options = {
       baseURL: "http://127.0.0.1:" + ports.HSK_FORK_UI_PORT,
       viewport: { width: 1440, height: 810 },
-    });
-    await page.goto("/");
-    const retail = await page.request.get("/engine/health");
+    };
+    const seller = await browser.newPage(options);
+    const buyer = await browser.newPage(options);
+    const retail = await seller.request.get("/engine/health");
     expect(retail.ok()).toBeTruthy();
     expect((await retail.json()).network).toBe("MAINNET_FORK");
-    const privateApi = await page.request.get("/institution-api/health");
+    const privateApi = await seller.request.get("/institution-api/health");
     expect(privateApi.ok()).toBeTruthy();
-    await page
-      .getByRole("button", { name: "Institutional", exact: true })
-      .click();
-    await page.getByRole("button", { name: "Market", exact: true }).click();
-    await page.getByLabel("Final settlement").selectOption("Local EVM");
-    await page.getByLabel("Execution authorization").fill(code);
-    const tokens = process.argv.includes("--tokens");
-    for (const side of ["Sell", "Buy"]) {
-      const asset = tokens ? (side === "Sell" ? "WETH" : "WBTC") : "USD";
-      const currency = tokens && side === "Sell" ? "USD" : "HKD";
-      await page.getByLabel("Trading asset").selectOption(asset);
-      await page.getByLabel("Settlement currency").selectOption(currency);
-      await page
-        .getByRole("group", { name: "Order side" })
-        .getByRole("button", { name: side, exact: true })
-        .click();
-      const receipt = page.waitForResponse(
-        async (r) =>
-          r.url().endsWith("/institutional/settlement") &&
-          r.ok() &&
-          (await r.json()).status === "Confirmed",
-        { timeout: 45000 },
-      );
-      await page.getByRole("button", { name: "Submit trade" }).click();
-      const result = await (await receipt).json();
-      await expect(page.getByRole("status", { name: "Execution status" })).toContainText("Confirmed");
-      await expect(
-        page.getByRole("group", { name: "Route costs" }),
-      ).toContainText("Receipt L2 gas");
-      if (
-        result.details.chainId !== 31337 ||
-        result.details.balancesReconciled !== true ||
-        result.asset !== asset ||
-        result.details.asset !== asset ||
-        result.amount !==
-          (asset === "WETH" ? 1 : asset === "WBTC" ? 0.1 : 10000) ||
-        result.unit !== currency ||
-        result.details.quoteCurrency !== currency ||
-        result.side !== side ||
-        (!tokens &&
-          (side === "Sell" ? result.seller !== 25.8 : result.buyer !== 34)) ||
-        result.details.settlementInstrument !== "Test tokens only"
-      )
-        throw Error("Invalid local settlement");
-      const flows = Object.values(result.details.walletDeltas);
-      const delta = side === "Sell" ? -10000 : 10000;
-      if (
-        !flows.some(
-          ([usd, hkd]) => usd === delta && Math.sign(hkd) === -Math.sign(usd),
-        ) ||
-        flows.reduce((sum, v) => sum + v[0], 0) !== 0 ||
-        flows.reduce((sum, v) => sum + v[1], 0) !== 0
-      )
-        throw Error("Unbalanced FX settlement");
+    for (const page of [seller, buyer]) {
+      await page.goto("/");
+      await page.getByRole("button", { name: "Institutional", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "HSK / USD", exact: true })).toBeVisible();
+      await expect(page.getByRole("group", { name: "Order type", exact: true })).toHaveCount(0);
     }
-    console.log(
-      "Shared workspace, private API and local EVM buy/sell receipts verified",
-    );
+    async function place(page, side, quantity) {
+      await page.getByRole("group", { name: "Order side" }).getByRole("button", { name: side }).click();
+      await page.getByLabel("HSK quantity", { exact: true }).fill(quantity);
+      await page.getByLabel(side === "Sell" ? /Minimum sale price/ : /Maximum purchase price/).fill("0.20");
+      const [response] = await Promise.all([
+        page.waitForResponse(r => r.url().endsWith("/institutional/preorders") && r.request().method() === "POST"),
+        page.getByRole("button", { name: "Place order", exact: true }).click(),
+      ]);
+      expect(response.ok()).toBeTruthy();
+      return response.json();
+    }
+    expect((await place(seller, "Sell", "100")).status).toBe("OPEN");
+    const sellReceipt = seller.getByRole("region", { name: "Your orders" });
+    await expect(sellReceipt.getByText("Pending", { exact: true })).toBeVisible();
+    const fill = await place(buyer, "Buy", "50");
+    expect(fill).toMatchObject({ status: "FILLED", filledQuantity: "50", remainingQuantity: "0" });
+    await expect(sellReceipt.getByText("Partially filled", { exact: true })).toBeVisible();
+    await expect(sellReceipt).toContainText("50 HSK remaining");
+    await sellReceipt.getByRole("button", { name: "Cancel order" }).click();
+    await expect(sellReceipt.getByText("Cancelled", { exact: true })).toBeVisible();
+    console.log("Unified institutional HSK/USD pending, fill, remainder and cancellation verified");
   } finally {
     try {
       if (browser) await browser.close();

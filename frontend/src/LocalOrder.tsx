@@ -56,11 +56,12 @@ export function LocalOrderForm({
     })),
     [text, setText] = useState(""),
     [intent, setIntent] = useState<Intent | null>(null);
-  const [draft, setDraft] = useState<Order | null>(null),
+  const [reviewed, setDraft] = useState<Order | null>(null),
     [status, setStatus] = useState(""),
     [error, setError] = useState("");
   const [fork, setFork] = useState<ForkReview | null>(null),
     [mode, setMode] = useState("UNVERIFIED");
+  const draft = chain === 31337 && reviewed?.maker === account ? reviewed : null;
   useEffect(() => {
     let active = true;
     api<{ mode: string }>("/agent/status")
@@ -75,8 +76,13 @@ export function LocalOrderForm({
   const [working, setWorking] = useState(false),
     lock = useRef(false);
   function update<K extends keyof Terms>(key: K, value: Terms[K]) {
-    setTerms((prev) => ({ ...prev, [key]: value }));
+    setTerms((prev) => ({
+      ...prev,
+      price: key === "side" && prev.side !== value ? "" : prev.price,
+      [key]: value,
+    }));
     setDraft(null);
+    setFork(null);
     setStatus("");
     setError("");
   }
@@ -94,14 +100,11 @@ export function LocalOrderForm({
       setWorking(false);
     }
   }
-  const isPreorder = !!preorder;
   useEffect(() => {
-    if (isPreorder) {
-      setDraft(null);
-      setFork(null);
-      setStatus("");
-    }
-  }, [account, chain, isPreorder]);
+    setDraft(null);
+    setFork(null);
+    setStatus("");
+  }, [account, chain]);
   async function preview() {
     if (!account || chain !== 31337)
       throw Error(
@@ -272,13 +275,15 @@ export function LocalOrderForm({
                       ...terms,
                       side,
                       amount: intent.whskAmount || terms.amount,
-                      price: intent.price || terms.price,
+                      price: intent.price || (side === terms.side ? terms.price : ""),
                       hours: intent.hours || terms.hours,
                       allowPartial: intent.allowPartial ?? terms.allowPartial,
                     });
                     setDraft(null);
+                    setFork(null);
                     setIntent(null);
                     setStatus("");
+                    setError("");
                   }}
                 >
                   Apply terms
@@ -289,13 +294,14 @@ export function LocalOrderForm({
         )}
         <div className="fields" style={{ marginTop: 15 }}>
           <label>
-            {"Side"}
+            Side
             <select
+              aria-label="Side"
               value={terms.side}
               onChange={(e) => update("side", e.target.value as Terms["side"])}
             >
-              <option value="SELL">{"Sell"}</option>
-              <option value="BUY">{"Buy"}</option>
+              <option value="SELL">Sell</option>
+              <option value="BUY">Buy</option>
             </select>
           </label>
           {!preorder && (
@@ -315,7 +321,9 @@ export function LocalOrderForm({
           {number("amount", "Quantity (WHSK)")}
           {number(
             "price",
-            "Limit price (USDT/WHSK)",
+            terms.side === "SELL"
+              ? "Minimum sale price · USDT/WHSK"
+              : "Maximum purchase price · USDT/WHSK",
           )}
           {number("hours", "Expiry (hours)")}
         </div>

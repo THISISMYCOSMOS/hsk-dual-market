@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatUnits } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { LocalOrderForm } from "./LocalOrder";
@@ -6,6 +6,8 @@ import { api, type LocalOrder } from "./engine";
 import { preorderError, preorderExpiry } from "./preorderText";
 import { useWallet } from "./wallet";
 import type { Result } from "./DualMarket";
+import "./institutional-order-book.css";
+import "./preorder-history.css";
 
 let demoSigner: ReturnType<typeof privateKeyToAccount> | undefined;
 
@@ -39,9 +41,7 @@ export function RetailPreorder({
           : "Connect wallet"}
       </button>
       {mode === "MOCK" && (
-        <small>
-          {signer ? "Local account" : "Local order book"}
-        </small>
+        <small>{signer ? "Local account" : "Local order book"}</small>
       )}
       {mode === "FORK" && <small>Local fork · chain 31337</small>}
       {wallet.error && <p role="alert">{preorderError(wallet.error)}</p>}
@@ -56,12 +56,30 @@ export function RetailPreorder({
   );
 }
 
-export type PrivateReservation = {
+type SharedFills = {
+  remainingQuantity: string;
+  filledQuantity: string;
+  fills: {
+    price: string;
+    quantity: string;
+    notional: string;
+    timestamp: number;
+  }[];
+};
+
+type ReservationSummary = {
   status: string;
   expiry: number;
   limitPrice: string;
-  result: Result;
 };
+
+export type PrivateReservation = ReservationSummary &
+  (
+    | (SharedFills & {
+        result: Pick<Result, "side" | "asset" | "unit" | "amount">;
+      })
+    | { remainingQuantity?: never; result: Result }
+  );
 type Row = {
   status: string;
   side: string;
@@ -73,33 +91,55 @@ type Row = {
   remaining?: string;
   netSaving?: string;
   result?: Result;
+  shared?: SharedFills;
 };
-type Receipt = { status: string; order: LocalOrder; remaining: string; netSavingMicroUSDT?: string | null };
+type Receipt = {
+  status: string;
+  order: LocalOrder;
+  remaining: string;
+  netSavingMicroUSDT?: string | null;
+};
+
+const privateReceiptPath = "/engine/institutional/preorders";
+
+async function privateReceipt(
+  id: string,
+  signal: AbortSignal,
+  cancel = false,
+): Promise<Row> {
+  const response = await fetch(privateReceiptPath + (cancel ? "/cancel" : ""), {
+    method: cancel ? "POST" : "GET",
+    cache: "no-store",
+    credentials: "omit",
+    redirect: "error",
+    headers: { Authorization: "Bearer " + id },
+    signal,
+  });
+  if (!response.ok) throw Error("Private receipt unavailable");
+  const receipt = (await response.json()) as PrivateReservation;
+  const { status, expiry, limitPrice, result } = receipt;
+  const row = {
+    status,
+    expiry,
+    side: result.side,
+    asset: result.asset,
+    unit: result.unit,
+    quantity: String(result.amount),
+    limit: limitPrice,
+  };
+  if (receipt.remainingQuantity === undefined) {
+    return { ...row, result: receipt.result };
+  }
+  const { remainingQuantity, filledQuantity, fills } = receipt;
+  return { ...row, shared: { remainingQuantity, filledQuantity, fills } };
+}
 
 async function read(
   id: string,
   institution: boolean,
   signal: AbortSignal,
 ): Promise<Row> {
-  if (institution) {
-    const response = await fetch("/engine/institutional/preorders", {
-      headers: { Authorization: "Bearer " + id },
-      signal,
-    });
-    if (!response.ok) throw Error("Private receipt unavailable");
-    const { status, expiry, result, limitPrice } =
-      (await response.json()) as PrivateReservation;
-    return {
-      status,
-      expiry,
-      side: result.side,
-      asset: result.asset,
-      unit: result.unit,
-      quantity: String(result.amount),
-      limit: limitPrice,
-      result,
-    };
-  }
+  if (institution) return privateReceipt(id, signal);
   const { status, order, remaining, netSavingMicroUSDT } = await api<Receipt>(
     "/orders/" + id,
     undefined,
@@ -116,7 +156,9 @@ async function read(
       Number(formatUnits(BigInt(order.limitAmount), 6)) / Number(quantity)
     ).toLocaleString("en-US", { maximumSignificantDigits: 9 }),
     expiry: Number(order.expiry),
-    netSaving: netSavingMicroUSDT ? formatUnits(BigInt(netSavingMicroUSDT), 6) : undefined,
+    netSaving: netSavingMicroUSDT
+      ? formatUnits(BigInt(netSavingMicroUSDT), 6)
+      : undefined,
     remaining: formatUnits(BigInt(remaining), 18),
   };
 }
@@ -130,26 +172,97 @@ const labels: Record<string, string> = {
   CANCELLED: "Cancelled",
   UNFILLED: "Unfilled",
 };
+
+function OrderDetails({ row }: { row: Row }) {
+  const legacyFill = row.status === "FILLED" ? row.result : undefined;
+  return (
+    <details className="receipt-fills">
+      <summary>Order details</summary>
+      <small>
+        Limit price · {row.limit} {row.unit} / {row.asset}
+      </small>
+      <small>Expiry · {preorderExpiry(row.expiry)}</small>
+      {legacyFill?.total != null && (
+        <small>
+          Net savings · {legacyFill.total} {row.unit}
+        </small>
+      )}
+      {legacyFill?.legs.map((leg, index) => (
+        <small key={index}>
+          {leg.label} · {leg.qty} {row.asset}
+        </small>
+      ))}
+      {row.shared?.fills.map((fill, index) => (
+        <small key={`${fill.timestamp}-${index}`}>
+          {fill.quantity} {row.asset} at {fill.price} {row.unit} · Total{" "}
+          {fill.notional} {row.unit}
+        </small>
+      ))}
+    </details>
+  );
+}
+
+function RetailOrderDetails({ row, partial }: { row: Row; partial: boolean }) {
+  return (
+    <>
+      <small>
+        {row.side === "Sell" ? "Minimum" : "Maximum"} {row.limit} {row.unit} /{" "}
+        {row.asset}
+      </small>
+      {row.status === "OPEN" && (
+        <small>Watching for a matching order with positive net savings.</small>
+      )}
+      {row.netSaving && <small>Net savings · {row.netSaving} USDT</small>}
+      {partial && (
+        <small>
+          {row.remaining} {row.asset} pending
+        </small>
+      )}
+      <small>Expiry · {preorderExpiry(row.expiry)}</small>
+    </>
+  );
+}
+
 export function PreorderHistory({
   ids,
   institution,
+  onInstitutionalOrderChange,
 }: {
   ids: string[];
   institution: boolean;
+  onInstitutionalOrderChange?: () => void;
 }) {
   const [rows, setRows] = useState<Record<string, Row>>({});
   const [unavailable, setUnavailable] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [cancelState, setCancelState] = useState<
+    Record<string, "pending" | "failed" | "idle">
+  >({});
+  const cancelRequests = useRef(new Map<string, AbortController>());
+  const pollGeneration = useRef(0);
+
+  useEffect(() => {
+    const requests = cancelRequests.current;
+    return () => {
+      for (const request of requests.values()) request.abort();
+      requests.clear();
+    };
+  }, [institution]);
+
   useEffect(() => {
     if (!ids.length) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     const completed = new Set<string>();
     async function refresh() {
+      const generation = pollGeneration.current;
       const active = ids.filter((id) => !completed.has(id));
       const results = await Promise.allSettled(
         active.map((id) => read(id, institution, controller.signal)),
       );
-      if (controller.signal.aborted) return;
+      // A read started before cancellation can still contain the open order.
+      if (controller.signal.aborted || generation !== pollGeneration.current)
+        return;
       const updates: Record<string, Row> = {};
       results.forEach((entry, i) => {
         if (entry.status !== "fulfilled") return;
@@ -168,16 +281,45 @@ export function PreorderHistory({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [ids, institution]);
+  }, [ids, institution, revision]);
+
+  async function cancelOrder(id: string) {
+    if (cancelRequests.current.has(id)) return;
+    const request = new AbortController();
+    cancelRequests.current.set(id, request);
+    setCancelState((current) => ({ ...current, [id]: "pending" }));
+    try {
+      const receipt = await privateReceipt(id, request.signal, true);
+      if (request.signal.aborted) return;
+      setRows((current) => ({ ...current, [id]: receipt }));
+      setCancelState((current) => ({ ...current, [id]: "idle" }));
+      onInstitutionalOrderChange?.();
+    } catch {
+      if (!request.signal.aborted) {
+        setCancelState((current) => ({ ...current, [id]: "failed" }));
+      }
+    } finally {
+      if (!request.signal.aborted) {
+        cancelRequests.current.delete(id);
+        pollGeneration.current += 1;
+        setRevision((current) => current + 1);
+      }
+    }
+  }
+
+  const heading = institution ? "Your orders" : "Your conditional orders";
   return (
     <section
-      className="result-card standing-book"
-      aria-label="Your conditional orders"
+      className={
+        "result-card standing-book" +
+        (institution ? " institutional-order-history" : "")
+      }
+      aria-label={heading}
     >
-      <h2>Your conditional orders</h2>
+      <h2>{heading}</h2>
       {!ids.length && (
         <p className="empty-book">
-          No conditional orders yet.
+          {institution ? "No orders yet." : "No conditional orders yet."}
         </p>
       )}
       {unavailable && (
@@ -187,10 +329,24 @@ export function PreorderHistory({
         {ids.map((id) => {
           const row = rows[id];
           if (!row) return <li key={id}>Retrieving order…</li>;
-          const partial =
-            row.status === "OPEN" &&
-            row.remaining != null &&
-            row.remaining !== row.quantity;
+          const filled = row.shared?.filledQuantity;
+          const remaining = row.shared?.remainingQuantity;
+          const partial = institution
+            ? filled != null &&
+              filled !== "0" &&
+              remaining != null &&
+              remaining !== "0"
+            : row.status === "OPEN" &&
+              row.remaining != null &&
+              row.remaining !== row.quantity;
+          const canCancel = row.status === "OPEN" && row.shared;
+          const closed = row.status === "CANCELLED" || row.status === "EXPIRED";
+          const status =
+            row.status === "OPEN" && partial
+              ? row.shared ? "Partially matched" : "Partially filled"
+              : row.status === "FILLED" && row.shared
+                ? "Matched"
+                : (labels[row.status] ?? row.status);
           return (
             <li key={id}>
               <div>
@@ -198,37 +354,45 @@ export function PreorderHistory({
                   {row.side} {row.quantity} {row.asset}
                 </strong>
                 <b className={row.status === "FILLED" ? "positive" : ""}>
-                  {partial
-                    ? "Partially filled"
-                    : (labels[row.status] ?? row.status)}
+                  {status}
                 </b>
               </div>
-              <small>
-                {row.side === "Sell" ? "Minimum" : "Maximum"} {row.limit}{" "}
-                {row.unit} / {row.asset}
-              </small>
-              {row.status === "FILLED" && row.result && (
+              {institution ? (
                 <>
                   <small>
-                    Net savings · {row.result.total ?? "N/A"} {row.unit}
+                    {row.asset} / {row.unit}
+                    {partial && (
+                      <>
+                        {" "}
+                        · {filled} {row.asset} matched · {remaining} {row.asset}{" "}
+                        {closed ? "unmatched" : "remaining"}
+                      </>
+                    )}
                   </small>
-                  <small>
-                    {row.result.legs
-                      .map(
-                        (leg) => leg.label + " · " + leg.qty + " " + row.asset,
-                      )
-                      .join(" / ")}
-                  </small>
+                  <div className="receipt-actions">
+                    <OrderDetails row={row} />
+                    {canCancel && (
+                      <button
+                        type="button"
+                        className="outline receipt-cancel"
+                        disabled={cancelState[id] === "pending"}
+                        onClick={() => void cancelOrder(id)}
+                      >
+                        {cancelState[id] === "pending"
+                          ? "Cancelling…"
+                          : "Cancel order"}
+                      </button>
+                    )}
+                  </div>
+                  {canCancel && cancelState[id] === "failed" && (
+                    <small role="alert">
+                      Could not cancel order. Try again.
+                    </small>
+                  )}
                 </>
+              ) : (
+                <RetailOrderDetails row={row} partial={partial} />
               )}
-              {!institution && row.status === "OPEN" && <small>Watching for a matching order with positive net savings.</small>}
-              {row.netSaving && <small>Net savings · {row.netSaving} USDT</small>}
-              {partial && (
-                <small>
-                  {row.remaining} {row.asset} pending
-                </small>
-              )}
-              <small>Expiry · {preorderExpiry(row.expiry)}</small>
             </li>
           );
         })}

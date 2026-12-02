@@ -1,0 +1,384 @@
+{
+  "schemaVersion": 1,
+  "reportDateKST": "2026-12-02",
+  "baseline": {
+    "head": "bff28c25da96f63f28609d3c80822f3081780f1b",
+    "mode": "working tree including uncommitted changes",
+    "captureSnapshot": "Same HEAD and prior uncommitted worktree; full tree hash not recorded.",
+    "contractsAndExecution": "85b4ed712c9a499e1fe46b156e1ae46f2798fd41",
+    "privateBookLegacy": "205e63af0e220927f2b24bf9611f8cec7bd2f700",
+    "agentMCP": "da020713e191f702930adffadd6460e490d17395",
+    "gateway": "fd54197383ac143ee8f138898c72bac107fce336",
+    "evidenceSha256": "2a622a236ce2a7a57a9260135863d7eb7687ad3cea54679ca685bd29ae15c4f4",
+    "videoSha256": "2b9ee97c882402683a471ccc9461a8505eca210e8d0f6a6618270935c6a0adf8"
+  },
+  "disposition": {
+    "demo": "PASS",
+    "overall": "PARTIAL",
+    "readOnlyReleaseGateway": "PASS",
+    "publicMainnetDeployment": "BLOCKED",
+    "publicMainnetTransactionsThisAudit": 0,
+    "recaptureRequired": false
+  },
+  "newTests": {
+    "backendSelectedPassed": 29,
+    "browserSelectedPassed": 7,
+    "frontendProductionBuild": "PASS",
+    "releaseSmoke": "PASS",
+    "privateReplayScenariosPassed": 3,
+    "smallIntegerCasesCompared": 5000,
+    "retailBidSubsetsCompared": 7
+  },
+  "evidence": {
+    "captureSource": "reports/hackathon-demo/scenario-evidence.json",
+    "retail": {
+      "chainId": 31337,
+      "upstreamBlock": 30592078,
+      "cases": [
+        {
+          "id": "case1",
+          "route": "DIRECT_MATCH",
+          "priceUSDTPerWHSK": 0.080815888,
+          "feeUSDT": "0.001200",
+          "modelOperatorExpenseUSDT": "0.000700",
+          "modelOperatorProfitUSDT": "0.000500",
+          "estimatedTotalNetSavingsUSDT": "0.515125",
+          "estimatedSideSavingsUSDT": {
+            "seller": "0.257562",
+            "buyer": "0.257563"
+          },
+          "receipt": {
+            "transactionHash": "0xbd4a92dbb95c024229f7ad71ed66a3d52726363b4c6ca7a87cf6a579dd5e932b",
+            "blockNumber": 30592082,
+            "status": 1,
+            "gasUsed": 535618,
+            "gasPaidWei": "323122451045108908"
+          },
+          "exhaustiveFixedRoutePriceCandidates": 495126,
+          "quoteWindowMs": 10.604,
+          "quoteCollectionToReceiptSeconds": 1.728
+        },
+        {
+          "id": "case2",
+          "route": "HYBRID_MATCH",
+          "priceUSDTPerWHSK": 0.08080927166666667,
+          "feeUSDT": "0.001200",
+          "modelOperatorExpenseUSDT": "0.000700",
+          "modelOperatorProfitUSDT": "0.000500",
+          "estimatedTotalNetSavingsUSDT": "0.308404",
+          "estimatedSideSavingsUSDT": {
+            "seller": "0.154202",
+            "buyer": "0.154202"
+          },
+          "receipt": {
+            "transactionHash": "0x508cc5e2339d61006dd753aa12011daca99bb12d29e0075151a0926c7e51c86a",
+            "blockNumber": 30592083,
+            "status": 1,
+            "gasUsed": 669654,
+            "gasPaidWei": "403982393855623524"
+          },
+          "exhaustiveFixedRoutePriceCandidates": 288405,
+          "quoteWindowMs": 27.25,
+          "quoteCollectionToReceiptSeconds": 1.271
+        },
+        {
+          "id": "case3",
+          "route": "DIRECT_MATCH",
+          "priceUSDTPerWHSK": 0.080720996,
+          "feeUSDT": "0.001200",
+          "modelOperatorExpenseUSDT": "0.000700",
+          "modelOperatorProfitUSDT": "0.000500",
+          "estimatedTotalNetSavingsUSDT": "0.515045",
+          "estimatedSideSavingsUSDT": {
+            "seller": "0.175045",
+            "buyer": "0.34"
+          },
+          "receipt": {
+            "transactionHash": "0x40b94c9e868588f82c46d82924f9b0cabb956210d575d217db831b79b4e76f34",
+            "blockNumber": 30592084,
+            "status": 1,
+            "gasUsed": 484398,
+            "gasPaidWei": "292222944414393588"
+          },
+          "exhaustiveFixedRoutePriceCandidates": 20802,
+          "quoteWindowMs": 8.456,
+          "quoteCollectionToReceiptSeconds": 1.094
+        }
+      ]
+    },
+    "institutionReplay": {
+      "sha256": "7d37f9b10413159e01469ae1256b99aba3ad7e7ed8bdc3d57419880ba8feae6c",
+      "data": {
+        "health": {
+          "execution": "MOCK",
+          "privateLedger": "MOCK"
+        },
+        "signedRequests": {
+          "bodyFields": [
+            "ciphertext"
+          ],
+          "count": 9
+        },
+        "unauthorizedRead": "404",
+        "unauthenticatedRead": "401",
+        "externalRequests": 0,
+        "manualSettlements": 0,
+        "case4": {
+          "status": "FILLED",
+          "asset": "WHSK",
+          "route": [
+            {
+              "participant": "Authorized institution",
+              "lots": 60000
+            },
+            {
+              "participant": "Authorized market maker",
+              "lots": 40000
+            }
+          ],
+          "fillLots": 100000,
+          "sellerNetMicroUSDT": 8599997000,
+          "grossMicroUSDT": 8599999667,
+          "costsMicroUSDT": 2667,
+          "serviceFeeMicroUSDT": 667,
+          "improvementMicroUSDT": 599997000,
+          "weightedSettlementPriceUSDT": "0.08599999667",
+          "alternativeNetMicroUSDT": 8149998000,
+          "gainVsSingleMicroUSDT": 449999000
+        },
+        "case5": {
+          "status": "PENDING",
+          "remainingLots": 100,
+          "eligibleLots": 40,
+          "reason": "Allocated orders require an all-or-none authorized fill; 40 of 100 lots available",
+          "orderFingerprint": "a1c15ee666"
+        },
+        "case6": {
+          "status": "FILLED",
+          "asset": "WETH",
+          "remainingLots": 0,
+          "addedLots": 60,
+          "fillLots": 100,
+          "sellerNetMicroUSDT": 8527000,
+          "grossMicroUSDT": 8529667,
+          "costsMicroUSDT": 2667,
+          "serviceFeeMicroUSDT": 667,
+          "improvementMicroUSDT": 527000,
+          "weightedSettlementPriceUSDT": "0.08529667",
+          "orderFingerprint": "a1c15ee666",
+          "reconciled": true,
+          "timestamps": {
+            "authorizedArrival": 1.5346032500000002,
+            "filledVisible": 2.3400972920000003
+          }
+        }
+      }
+    },
+    "liveModel": {
+      "environment": "genuine local Qwen3-1.7B API, synthetic orders, pre-audit success evidence",
+      "retail": {
+        "decision": "REVIEW_PLAN",
+        "plannerError": null,
+        "llmCalls": 3,
+        "tools": [
+          {
+            "name": "optimize_order",
+            "status": "CHECKED"
+          },
+          {
+            "name": "validate_plan",
+            "status": "CHECKED"
+          }
+        ],
+        "executionAuthorized": false,
+        "tokens": 1214,
+        "latencyMs": 3208
+      },
+      "institutional": {
+        "decision": "REVIEW_PLAN",
+        "plannerError": null,
+        "llmCalls": 3,
+        "tools": [
+          {
+            "name": "optimize_private_order",
+            "status": "CHECKED"
+          },
+          {
+            "name": "validate_plan",
+            "status": "CHECKED"
+          }
+        ],
+        "executionAuthorized": false,
+        "tokens": 1220,
+        "latencyMs": 1429
+      }
+    },
+    "deploymentFork": {
+      "upstreamBlock": 30900491,
+      "gasUsed": 2479629,
+      "reference": "reports/deployment_validation.json"
+    }
+  },
+  "results": [
+    {
+      "feature": "HSKSwap 견적, 세 개인 경로, 잔액",
+      "implementation": "quote_engine, optimizer/search.py, execution/fork.py",
+      "method": "촬영 영수증·트레이스 재사용, 독립 잔액 및 정수 재계산",
+      "expected": "1000 직접, 600+400 혼합, 가격 범위 내 체결",
+      "actual": "체인 31337 영수증 3건 성공, 초과 체결 0, 사용자별 순절감 추정치 양수",
+      "validationState": "VERIFIED_UNCHANGED",
+      "verdict": "PASS"
+    },
+    {
+      "feature": "직접 가격·동적 수수료·수량",
+      "implementation": "economics/bounds.py, economics/fees.py",
+      "method": "세 후보 가격 전수 대조, 5,000개 소형 정수 사례, 비용 변경",
+      "expected": "한도 내 가격, 수수료와 가격이 정책에 반응",
+      "actual": "사례 3의 체결가 0.080720996, 중간값 0.08125. 설정 비용 변화에서 수수료 1,200→2,500 µUSDT. 후보 탐색 한계 존재",
+      "validationState": "PARTIAL",
+      "verdict": "PASS"
+    },
+    {
+      "feature": "비용·수수료·가격·상태 안전성",
+      "implementation": "optimizer, agent/plans.py, execution/journal.py",
+      "method": "합성 불리한 입력·스냅샷 변경 신규 점검, 기존 서명·잔액·경합 테스트",
+      "expected": "경제성이 없거나 오래된 계획 차단",
+      "actual": "수수료 상한·미확인 비용·한도 위반·경제성 실패 차단. 변경 계획 409, 저널에는 0건 기록·전송",
+      "validationState": "PARTIAL",
+      "verdict": "PASS"
+    },
+    {
+      "feature": "DEX 단독 폴백 및 운영 손익",
+      "implementation": "optimizer/search.py, execution/authorized.py",
+      "method": "경로 설정 및 영수증 대조",
+      "expected": "승인 범위의 경제적 실행과 비용 회수",
+      "actual": "단독 DEX는 기준 견적. 개선 경로 없으면 대기·미체결. 파일럿은 예산·승인비 상한을 반영. 현재 데모 수수료는 설정한 비용 기준을 사용",
+      "validationState": "PARTIAL",
+      "verdict": "PARTIAL"
+    },
+    {
+      "feature": "기관 등록 주문, 조합, 상태 전이",
+      "implementation": "institutional/book.py, institutional/service.py",
+      "method": "격리 브라우저·서버 재실행 및 원장 대조",
+      "expected": "조건 충족 후에만 전량 모의 정산",
+      "actual": "60,000+40,000 WHSK 조합 최적. 40/100에서 대기, 승인 60 추가 후 같은 주문 체결. 수동 요청 0",
+      "validationState": "VERIFIED_MODIFIED",
+      "verdict": "MOCK_ONLY"
+    },
+    {
+      "feature": "비공개 주문과 상대방 공개",
+      "implementation": "institutional/book.py, institutional/service.py",
+      "method": "서명·암호문·계정 오류 및 교차 조회 테스트",
+      "expected": "안전한 거부, 상대는 자기 체결만 확인",
+      "actual": "변조 422, 잘못된 서명·타 계정 409, 다른 계정 404, 인증 없음 401. 파일 암호화 및 상대의 개별 체결 확인",
+      "validationState": "VERIFIED_MODIFIED",
+      "verdict": "PASS"
+    },
+    {
+      "feature": "기관 금융 목표와 정산 어댑터",
+      "implementation": "Book.goal, institutional/settlement.py, onchain.py",
+      "method": "205e63a 목표 보고서와 로컬 EVM 근거",
+      "expected": "잔액·기한 제약하에 계획과 부족액",
+      "actual": "10,000 µUSDT 가능, 20,000 목표에는 9,005 부족. 모의 원장과 EVM 인도 경로는 별도",
+      "validationState": "PARTIAL",
+      "verdict": "PARTIAL"
+    },
+    {
+      "feature": "공유 주문과 취소",
+      "implementation": "institutional/shared_book.py, Preorders.tsx",
+      "method": "공유 장부·공식 단위·경합·취소·Playwright",
+      "expected": "체결 단계 오인 방지",
+      "actual": "공개 익명 호가의 매칭 결과를 **Matched**로 표시. 전용 원장은 정산된 주문에 **Filled** 표시. 전용 Account의 주문 취소 API는 없음",
+      "validationState": "VERIFIED_MODIFIED",
+      "verdict": "PARTIAL"
+    },
+    {
+      "feature": "공통 LLM 및 실제 도구 호출",
+      "implementation": "agent/orchestrator.py, 두 서비스 /agent/review",
+      "method": "실모델 촬영 증거, 수정 후 응답 형식 회귀",
+      "expected": "시장별 최적화·계획 검증 도구 선택",
+      "actual": "Qwen3 총 6회, 2,434 토큰. 양쪽 모두 최적화와 validate_plan, REVIEW_PLAN",
+      "validationState": "VERIFIED_MODIFIED",
+      "verdict": "PASS"
+    },
+    {
+      "feature": "AI 목표·재평가·권한",
+      "implementation": "agent/plans.py, agent/worker.py, Book.register",
+      "method": "후속 분기·실패 주입, 기관·개인 실행 기록",
+      "expected": "상태에 맞게 도구를 선택하고 승인 범위에서 실행",
+      "actual": "실모델 도구 선택 확인, 실패 분기는 대역 응답으로 검증. 자동 정산은 서명과 독립 검증을 적용하는 엔진. 일반 자유 목적의 LLM 해석 미검증",
+      "validationState": "PARTIAL",
+      "verdict": "PARTIAL"
+    },
+    {
+      "feature": "LLM/RPC 실패 및 프롬프트 우회",
+      "implementation": "agent/orchestrator.py, API·스키마",
+      "method": "형식 오류, 타임아웃, 도구 혼합, RPC 실패, 임의 intent",
+      "expected": "승인·정산 없이 종료",
+      "actual": "NEEDS_DATA 또는 422, 거부 배치의 도구 부작용 0, RPC 실패 주문 OPEN·실행 0",
+      "validationState": "VERIFIED_MODIFIED",
+      "verdict": "PASS"
+    },
+    {
+      "feature": "원자성·승인·재실행",
+      "implementation": "contracts/src, execution/authorized.py",
+      "method": "85b4ed7 포크와 변경 없는 계약 테스트 재사용",
+      "expected": "DEX 실패의 전체 롤백, 재사용·잔액·승인 부족 차단",
+      "actual": "기존 실패 케이스 차단·롤백 및 잔액 검증 재사용. 전용 기관 원본은 모의 원장에 보관",
+      "validationState": "VERIFIED_UNCHANGED",
+      "verdict": "PASS"
+    },
+    {
+      "feature": "메인넷 배포 준비",
+      "implementation": "DeployQuoted.s.sol, manifest 검증, Compose/Nginx",
+      "method": "이전 배포 드라이런 재사용, 최종 격리 Docker HTTP smoke",
+      "expected": "역할·바이트코드 검증, 브라우저 실행 비활성",
+      "actual": "포크 드라이런 2,479,629 gas. 릴리스 체인 177 조회 전용, 주문 거부 및 기관 접근 정책 확인",
+      "validationState": "VERIFIED_MODIFIED",
+      "verdict": "PARTIAL"
+    },
+    {
+      "feature": "폐기 기능·공식 도구",
+      "implementation": "거래 UI, 호환 디코더, HSKSwap·MCP",
+      "method": "변경 경로·실행 로그 조회, 아카이브 UI 검사",
+      "expected": "현재 흐름에 RFQ·3% 강제·가짜 실행 없음",
+      "actual": "RFQ 아카이브 표시 제거, 기존 자료·복호화 호환 유지. HSKSwap·MCP 실제 사용 기록 재사용. 공식 가산점 인정은 미확인",
+      "validationState": "VERIFIED_MODIFIED",
+      "verdict": "PASS"
+    },
+    {
+      "feature": "공개 메인넷 배포",
+      "implementation": "docs/dual-market/DEPLOYMENT.md",
+      "method": "범위 및 실행 근거 확인",
+      "expected": "승인·역할·예산·운영 환경",
+      "actual": "외부 운영 승인 및 인프라 필요. 공개 제출 0건",
+      "validationState": "BLOCKED",
+      "verdict": "BLOCKED"
+    },
+    {
+      "feature": "운영 성능 및 실현 손익",
+      "implementation": "reports/FINAL_TEST_RESULTS.md",
+      "method": "범위 및 실행 근거 확인",
+      "expected": "운영 부하, 외부 모델 비용과 실현 손익",
+      "actual": "소형 표본만 계량, 운영 비용 및 부하 미측정",
+      "validationState": "NOT_VERIFIED",
+      "verdict": "PARTIAL"
+    },
+    {
+      "feature": "TEE, 원격 증명, 기관 금융 플랫폼",
+      "implementation": "docs/dual-market/TECHNICAL_IMPLEMENTATION.md",
+      "method": "범위 및 실행 근거 확인",
+      "expected": "별도 운영 환경에서 다룰 기술",
+      "actual": "현재 검증 범위에서 제외",
+      "validationState": "FUTURE_EXTENSION",
+      "verdict": "FUTURE_EXTENSION"
+    }
+  ],
+  "fixes": [
+    "Bind institutional settlement account to authenticated ledger owner and exclude historical mismatches.",
+    "Return controlled rejection for unresolvable institutional signatures.",
+    "Validate model response envelopes and all tool calls before invoking any handler.",
+    "Differentiate shared UI Matched from private Account Filled and omit retired RFQ candidate display.",
+    "Exercise transaction denial and chain/broadcast guards in the release smoke test."
+  ]
+}

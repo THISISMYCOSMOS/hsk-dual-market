@@ -211,6 +211,7 @@ test("mobile archive review and unavailable market never show a transaction rece
   await page.goto("/#Analytics%20%26%20Verification");
   await page.getByLabel("Verification scenario").selectOption("too_costly");
   await expect(page.getByText("Additional costs exceed potential savings")).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: /RFQ/i })).toHaveCount(0);
   await page.getByRole("link", { name: "Trade", exact: false }).click();
   await page.route("**/market/quote?**", (r) =>
     r.fulfill({ status: 503, json: { error: "RPC_UNAVAILABLE" } }),
@@ -238,13 +239,15 @@ test("retail preorder carries the draft into a signed limit order", async ({
   await page.getByLabel("WHSK quantity").fill("123");
   await page.getByRole("button", { name: "Limit", exact: true }).click();
   const dialog = page.getByRole("region", { name: "Retail pre-order" });
-  await expect(dialog.getByLabel("Side")).toHaveValue("BUY");
+  await expect(dialog.getByLabel("Side", { exact: true })).toHaveValue("BUY");
+  await expect(dialog.getByLabel("Pay with", { exact: true })).toHaveCount(0);
+  await expect(dialog.getByLabel("Receive", { exact: true })).toHaveCount(0);
   await expect(dialog.getByLabel("Quantity (WHSK)")).toHaveValue("123");
   await dialog.getByText("Execution settings", { exact: true }).click();
   await expect(dialog.getByLabel("Maximum cost (USDT)")).toBeVisible();
   await expect(dialog).not.toContainText(/[가-힣]/);
   await dialog.getByText("Execution settings", { exact: true }).click();
-  await dialog.getByLabel("Limit price").fill("0.075");
+  await dialog.getByLabel(/^Maximum purchase price/).fill("0.075");
   await dialog.getByRole("button", { name: "Connect wallet" }).click();
   await expect(
     dialog.getByRole("button", { name: /Disconnect/ }),
@@ -297,12 +300,13 @@ test("retail crossing pre-order fills against a signed resting order", async ({
   await expect(form.getByRole("alert")).toHaveText(
     "Open an EVM wallet extension and reconnect.",
   );
-  await form.getByLabel("Limit price").fill("0");
+  const price = form.getByLabel(/^Minimum sale price/);
+  await price.fill("0");
   await form.getByRole("button", { name: "Review order" }).click();
   await expect(form).toContainText(
     "Invalid quantity, price or expiry.",
   );
-  await form.getByLabel("Limit price").fill("0.079");
+  await price.fill("0.079");
   await form.getByRole("button", { name: "Review order" }).click();
   await form.getByRole("button", { name: "Sign & place order" }).click();
   await expect(
@@ -327,9 +331,9 @@ test("a resting retail seller fills automatically when a second trader places a 
     async function place(tab, side, price) {
       await tab.goto("/");
       const form = tab.getByRole("region", { name: "Retail pre-order" });
-      await form.getByLabel("Side").selectOption(side);
+      await form.getByLabel("Side", { exact: true }).selectOption(side);
       await form.getByLabel("Quantity (WHSK)").fill("777");
-      await form.getByLabel("Limit price").fill(price);
+      await form.getByLabel(side === "BUY" ? /^Maximum purchase price/ : /^Minimum sale price/).fill(price);
       await form.getByText("Execution settings", { exact: true }).click();
       await form.getByLabel("Maximum cost (USDT)").fill("0.20");
       await form.getByRole("button", { name: "Review order" }).click();

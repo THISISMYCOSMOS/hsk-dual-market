@@ -106,7 +106,6 @@ const names: Record<string, string> = {
   "direct+dex": "Direct match + DEX",
   dex: "DEX only",
   no_fill: "Remain unfilled",
-  rfq: "Historical RFQ",
 };
 const reasons: Record<string, string> = {
   cost_exceeds_surplus: "Additional costs exceed potential savings",
@@ -165,7 +164,7 @@ export function Simulation({ data }: { data: Evidence }) {
             </tr>
           </thead>
           <tbody>
-            {plan.candidates.map((c) => (
+            {plan.candidates.filter((candidate) => candidate.route in names).map((c) => (
                 <tr key={c.route}>
                   <th>{names[c.route]}</th>
                   <td>

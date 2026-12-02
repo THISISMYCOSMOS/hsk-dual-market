@@ -2,78 +2,89 @@ import sodium from "libsodium-wrappers";
 import { bytesToHex, keccak256, stringToHex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { api } from "./engine";
-import type { PrivateReservation } from "./Preorders";
-import type { Result } from "./DualMarket";
 
 const random = (size: number) =>
   bytesToHex(crypto.getRandomValues(new Uint8Array(size))).slice(2);
 
-export async function privateOrder(
-  asset: string,
-  quoteCurrency: string,
-  side: string,
-  qty: number,
-  scenario: string,
-  price: number,
-  peers: string[],
-  routes: string[],
-  hours: number,
-  delivery = "Mock",
-  executionCode = "",
-  onPending?: (token: string, result: Result) => void,
-  sample = 0,
-  preview = false,
-  reserve?: (token: string) => void,
-) {
+export type SignedPrivateLimit = { token: string; ciphertext: string };
+
+export class LimitRejected extends Error {}
+
+export async function submitPrivateLimit({ token, ciphertext }: SignedPrivateLimit) {
+  const unavailable = "Order confirmation unavailable. Retry the same submission.";
+  let response: Response;
+  try {
+    response = await fetch("/engine/institutional/preorders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ ciphertext }),
+      signal: AbortSignal.timeout(12000),
+    });
+  } catch {
+    throw Error(unavailable);
+  }
+  if (!response.headers.get("content-type")?.includes("application/json"))
+    throw Error(unavailable);
+  const payload = await response.json().catch(() => null);
+  if (response.ok && typeof payload?.expiry === "number" && typeof payload?.status === "string") return;
+  const rejected = {
+    PREORDER_SESSION_REQUIRED: "The order submission session expired. Review the order and submit it again.",
+    PRIVATE_PREORDER_REJECTED: "The order was rejected. Review the price, quantity and expiry.",
+    ORDER_QUANTITY_OUT_OF_RANGE: "The quantity is outside the trading pair rules.",
+    ORDER_PRICE_OFF_TICK: "The price does not match the trading pair tick.",
+    ORDER_NOTIONAL_OUT_OF_RANGE: "The order value is outside the trading pair rules.",
+  };
+  const detail: unknown = payload?.detail;
+  if (response.status >= 400 && response.status < 500 && typeof detail === "string" && Object.hasOwn(rejected, detail))
+    throw new LimitRejected(rejected[detail as keyof typeof rejected]);
+  throw Error(unavailable);
+}
+
+export async function preparePrivateLimit({
+  asset, quoteCurrency, side, qty, price, hours,
+}: {
+  asset: string;
+  quoteCurrency: string;
+  side: "Buy" | "Sell";
+  qty: number;
+  price: number;
+  hours: number;
+}): Promise<SignedPrivateLimit> {
   await sodium.ready;
   const signer = privateKeyToAccount(generatePrivateKey());
-  if (
-    !peers.length ||
-    !routes.length
-  )
-    throw Error("Check permitted counterparties and routes.");
   if (!Number.isSafeInteger(hours) || hours < 1)
     throw Error("Enter a positive whole number of hours.");
   const session = await api<{
     scope: string;
     token: string;
     publicKey: string;
-    expires: number;
     mode: string;
     attested: boolean;
   }>("/institutional/sessions", {
     signer: signer.address,
-    scenario,
-    sample,
-    purpose: reserve
-      ? "preorder"
-      : preview
-        ? "preview"
-        : delivery === "Mock"
-          ? "single-order"
-          : "trading",
+    purpose: "preorder",
   });
   if (
     session.mode !== "Private demo" ||
     session.attested
   )
     throw Error("Unverified execution environment");
-  const expiry = reserve ? Math.floor(Date.now() / 1000) + hours * 3600 : session.expires;
+  const expiry = Math.floor(Date.now() / 1000) + hours * 3600;
   if (!Number.isFinite(new Date(expiry * 1000).getTime()))
     throw Error("Expiry is outside the supported date range.");
   const order = {
-    ...(reserve ? { timing: "LIMIT" } : {}),
+    timing: "LIMIT",
     asset,
     quoteCurrency,
-    delivery,
+    delivery: "Mock",
     expiry,
     id: random(16),
     maker: "A",
     nonce: random(16),
-    peers: [...peers].sort(),
+    peers: ["B", "C", "D", "E"],
     price,
     qty,
-    routes: [...routes].sort(),
+    routes: ["Institution", "Market Maker"],
     salt: random(32),
     scope: session.scope,
     side,
@@ -91,29 +102,5 @@ export async function privateOrder(
   const ciphertext = sodium.to_hex(
     sodium.crypto_box_seal(payload, sodium.from_hex(session.publicKey)),
   );
-  const path = reserve
-    ? "/engine/institutional/preorders"
-    : "/engine/institutional/route";
-  const options = {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + session.token,
-      ...(executionCode ? { "X-Execution-Code": executionCode } : {}),
-    },
-    body: JSON.stringify({ ciphertext }),
-  };
-  const response = await fetch(path, options).catch((error) => {
-    if (reserve) return fetch(path, options);
-    throw error;
-  });
-  if (!response.ok) throw Error("Private order rejected");
-  if (reserve) {
-    const receipt = (await response.json()) as PrivateReservation;
-    reserve(session.token);
-    return receipt.result;
-  }
-  const result = (await response.json()) as Result;
-  if (result.status === "Submitting") onPending?.(session.token, result);
-  return result;
+  return { token: session.token, ciphertext };
 }

@@ -1,0 +1,1052 @@
+{
+  "retail": {
+    "chainId": 31337,
+    "upstreamBlock": 30592078,
+    "upstreamHash": "0x8e9ec7357cca666d04911b91bb3f5cf0292a7b4e5150a4e6febe30daa1280bda",
+    "executionVenue": "Local Anvil IPC",
+    "costEvidence": "Configured bounds",
+    "cases": [
+      {
+        "id": "case1",
+        "title": "Full direct market match",
+        "buyerQuantity": "1000",
+        "sellerFloor": "0.080",
+        "buyerCeiling": "0.082",
+        "buyerFeeCap": "0.005",
+        "buyerSaving": "0.01",
+        "residual": false,
+        "sellerQuantity": "1000",
+        "markers": {
+          "buyer": {
+            "atSeconds": 0.834,
+            "filename": "case1-buyer.png"
+          },
+          "seller": {
+            "atSeconds": 1.666,
+            "filename": "case1-seller.png"
+          },
+          "quote": {
+            "atSeconds": 2.217,
+            "filename": "case1-quote.png"
+          },
+          "confirmed": {
+            "atSeconds": 5.172,
+            "filename": "case1-confirmed.png"
+          }
+        },
+        "preview": {
+          "total": 0.515125,
+          "seller": 0.257562,
+          "buyer": 0.257563,
+          "legs": [
+            {
+              "label": "Direct",
+              "qty": 1000
+            }
+          ],
+          "routeCosts": {
+            "service": 0.0012,
+            "settlement": 0.00007,
+            "network": 0.0003,
+            "approval": 0,
+            "buffer": 0.00002,
+            "other": 0,
+            "total": 0.00159,
+            "benchmark": 0
+          }
+        },
+        "round": {
+          "block": "30592081",
+          "hash": "0x288190f4784732005c47bcdb93784bd9c7380ac9897de0f78f3e17f965f41d90",
+          "evidence": "FORK_SIMULATION"
+        },
+        "dexBenchmark": {
+          "kind": "DEX_ONLY",
+          "eligible": false,
+          "reason": "REFERENCE_ONLY",
+          "totalEstimatedSavingsUSDT": "-0.000195",
+          "whsk": "1000",
+          "dexWHSK": "1000",
+          "serviceFeeCapacityUSDT": null,
+          "serviceFeeRequiredUSDT": null,
+          "legs": [],
+          "sides": [
+            {
+              "role": "seller",
+              "dexBenchmarkGrossUSDT": "80.558131",
+              "routeGrossUSDT": "80.558131",
+              "estimatedNetSavingsUSDT": "-0.000195",
+              "signedFeeCapUSDT": null,
+              "signedMinSavingUSDT": null,
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            }
+          ]
+        },
+        "alternatives": [
+          {
+            "kind": "DEX_ONLY",
+            "eligible": false,
+            "reason": "REFERENCE_ONLY",
+            "totalEstimatedSavingsUSDT": "-0.000195",
+            "whsk": "1000",
+            "dexWHSK": "1000",
+            "serviceFeeCapacityUSDT": null,
+            "serviceFeeRequiredUSDT": null,
+            "legs": [],
+            "sides": [
+              {
+                "role": "seller",
+                "dexBenchmarkGrossUSDT": "80.558131",
+                "routeGrossUSDT": "80.558131",
+                "estimatedNetSavingsUSDT": "-0.000195",
+                "signedFeeCapUSDT": null,
+                "signedMinSavingUSDT": null,
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "DIRECT_MATCH",
+            "eligible": true,
+            "reason": null,
+            "totalEstimatedSavingsUSDT": "0.515125",
+            "whsk": "1000",
+            "dexWHSK": "0",
+            "serviceFeeCapacityUSDT": "0.005",
+            "serviceFeeRequiredUSDT": "0.0012",
+            "legs": [
+              {
+                "role": "buyer",
+                "whsk": "1000",
+                "usdt": "80.815888"
+              }
+            ],
+            "sides": [
+              {
+                "role": "seller",
+                "dexBenchmarkGrossUSDT": "80.558131",
+                "routeGrossUSDT": "80.815888",
+                "estimatedNetSavingsUSDT": "0.257562",
+                "signedFeeCapUSDT": "0",
+                "signedMinSavingUSDT": "0.01",
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              },
+              {
+                "role": "buyer",
+                "dexBenchmarkGrossUSDT": "81.074846",
+                "routeGrossUSDT": "80.815888",
+                "estimatedNetSavingsUSDT": "0.257563",
+                "signedFeeCapUSDT": "0.005",
+                "signedMinSavingUSDT": "0.01",
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0.0012",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              }
+            ]
+          }
+        ],
+        "selected": {
+          "kind": "DIRECT_MATCH",
+          "eligible": true,
+          "reason": null,
+          "totalEstimatedSavingsUSDT": "0.515125",
+          "whsk": "1000",
+          "dexWHSK": "0",
+          "serviceFeeCapacityUSDT": "0.005",
+          "serviceFeeRequiredUSDT": "0.0012",
+          "legs": [
+            {
+              "role": "buyer",
+              "whsk": "1000",
+              "usdt": "80.815888"
+            }
+          ],
+          "sides": [
+            {
+              "role": "seller",
+              "dexBenchmarkGrossUSDT": "80.558131",
+              "routeGrossUSDT": "80.815888",
+              "estimatedNetSavingsUSDT": "0.257562",
+              "signedFeeCapUSDT": "0",
+              "signedMinSavingUSDT": "0.01",
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            },
+            {
+              "role": "buyer",
+              "dexBenchmarkGrossUSDT": "81.074846",
+              "routeGrossUSDT": "80.815888",
+              "estimatedNetSavingsUSDT": "0.257563",
+              "signedFeeCapUSDT": "0.005",
+              "signedMinSavingUSDT": "0.01",
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0.0012",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            }
+          ]
+        },
+        "priceUSDTperWHSK": 0.080815888,
+        "midpointUSDTperWHSK": 0.081,
+        "receipt": {
+          "chainId": 31337,
+          "transactionHash": "0xbd4a92dbb95c024229f7ad71ed66a3d52726363b4c6ca7a87cf6a579dd5e932b",
+          "status": 1,
+          "blockNumber": 30592082,
+          "blockHash": "0x216d9e29938288024ce2660b875006f799260437f7d5ca916d7f9a95903e20a2",
+          "gasUsed": 535618,
+          "effectiveGasPriceWei": "603270336406",
+          "gasPaidWei": "323122451045108908",
+          "balancesBefore": {
+            "seller": {
+              "WHSK_raw": "10000000000000000000000",
+              "USDT_micro": "0"
+            },
+            "buyer": {
+              "WHSK_raw": "0",
+              "USDT_micro": "1000000000"
+            }
+          },
+          "balancesAfter": {
+            "seller": {
+              "WHSK_raw": "9000000000000000000000",
+              "USDT_micro": "80815888"
+            },
+            "buyer": {
+              "WHSK_raw": "1000000000000000000000",
+              "USDT_micro": "919182912"
+            }
+          },
+          "configuredOperatorCostMicroUSDT": 700,
+          "configuredOperatorProfitMicroUSDT": 500,
+          "participants": [
+            {
+              "role": "seller",
+              "fixedWHSK": "1000",
+              "usdtSpent": null,
+              "usdtReceived": "80.815888",
+              "serviceFeeUSDT": "0",
+              "benchmarkUSDT": "80.558131"
+            },
+            {
+              "role": "buyer",
+              "fixedWHSK": "1000",
+              "usdtSpent": "80.817088",
+              "usdtReceived": null,
+              "serviceFeeUSDT": "0.0012",
+              "benchmarkUSDT": "81.074846"
+            }
+          ],
+          "uiStatus": "Confirmed",
+          "uiLegs": [
+            {
+              "label": "Direct",
+              "qty": 1000
+            }
+          ]
+        },
+        "video": "case1.mp4"
+      },
+      {
+        "id": "case2",
+        "title": "Direct matching with a HSKSwap remainder",
+        "buyerQuantity": "600",
+        "sellerFloor": "0.080",
+        "buyerCeiling": "0.082",
+        "buyerFeeCap": "0.004",
+        "buyerSaving": "0.01",
+        "residual": true,
+        "sellerQuantity": "1000",
+        "markers": {
+          "buyer": {
+            "atSeconds": 0.541,
+            "filename": "case2-buyer.png"
+          },
+          "seller": {
+            "atSeconds": 1.347,
+            "filename": "case2-seller.png"
+          },
+          "quote": {
+            "atSeconds": 1.895,
+            "filename": "case2-quote.png"
+          },
+          "confirmed": {
+            "atSeconds": 4.909,
+            "filename": "case2-confirmed.png"
+          }
+        },
+        "preview": {
+          "total": 0.308404,
+          "seller": 0.154202,
+          "buyer": 0.154202,
+          "legs": [
+            {
+              "label": "Direct",
+              "qty": 600
+            },
+            {
+              "label": "DEX",
+              "qty": 400
+            }
+          ],
+          "routeCosts": {
+            "service": 0.0012,
+            "settlement": 0.00007,
+            "network": 0.0003,
+            "approval": 0,
+            "buffer": 0.00002,
+            "other": 0,
+            "total": 0.00159,
+            "benchmark": 0
+          }
+        },
+        "round": {
+          "block": "30592082",
+          "hash": "0x216d9e29938288024ce2660b875006f799260437f7d5ca916d7f9a95903e20a2",
+          "evidence": "FORK_SIMULATION"
+        },
+        "dexBenchmark": {
+          "kind": "DEX_ONLY",
+          "eligible": false,
+          "reason": "REFERENCE_ONLY",
+          "totalEstimatedSavingsUSDT": "-0.000195",
+          "whsk": "1000",
+          "dexWHSK": "1000",
+          "serviceFeeCapacityUSDT": null,
+          "serviceFeeRequiredUSDT": null,
+          "legs": [],
+          "sides": [
+            {
+              "role": "seller",
+              "dexBenchmarkGrossUSDT": "80.558131",
+              "routeGrossUSDT": "80.558131",
+              "estimatedNetSavingsUSDT": "-0.000195",
+              "signedFeeCapUSDT": null,
+              "signedMinSavingUSDT": null,
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            }
+          ]
+        },
+        "alternatives": [
+          {
+            "kind": "DEX_ONLY",
+            "eligible": false,
+            "reason": "REFERENCE_ONLY",
+            "totalEstimatedSavingsUSDT": "-0.000195",
+            "whsk": "1000",
+            "dexWHSK": "1000",
+            "serviceFeeCapacityUSDT": null,
+            "serviceFeeRequiredUSDT": null,
+            "legs": [],
+            "sides": [
+              {
+                "role": "seller",
+                "dexBenchmarkGrossUSDT": "80.558131",
+                "routeGrossUSDT": "80.558131",
+                "estimatedNetSavingsUSDT": "-0.000195",
+                "signedFeeCapUSDT": null,
+                "signedMinSavingUSDT": null,
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "HYBRID_MATCH",
+            "eligible": true,
+            "reason": null,
+            "totalEstimatedSavingsUSDT": "0.308404",
+            "whsk": "1000",
+            "dexWHSK": "400",
+            "serviceFeeCapacityUSDT": "0.004",
+            "serviceFeeRequiredUSDT": "0.0012",
+            "legs": [
+              {
+                "role": "buyer",
+                "whsk": "600",
+                "usdt": "48.485563"
+              }
+            ],
+            "sides": [
+              {
+                "role": "seller",
+                "dexBenchmarkGrossUSDT": "80.558131",
+                "routeGrossUSDT": "80.712528",
+                "estimatedNetSavingsUSDT": "0.154202",
+                "signedFeeCapUSDT": "0",
+                "signedMinSavingUSDT": "0.01",
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              },
+              {
+                "role": "buyer",
+                "dexBenchmarkGrossUSDT": "48.64116",
+                "routeGrossUSDT": "48.485563",
+                "estimatedNetSavingsUSDT": "0.154202",
+                "signedFeeCapUSDT": "0.004",
+                "signedMinSavingUSDT": "0.01",
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0.0012",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              }
+            ]
+          }
+        ],
+        "selected": {
+          "kind": "HYBRID_MATCH",
+          "eligible": true,
+          "reason": null,
+          "totalEstimatedSavingsUSDT": "0.308404",
+          "whsk": "1000",
+          "dexWHSK": "400",
+          "serviceFeeCapacityUSDT": "0.004",
+          "serviceFeeRequiredUSDT": "0.0012",
+          "legs": [
+            {
+              "role": "buyer",
+              "whsk": "600",
+              "usdt": "48.485563"
+            }
+          ],
+          "sides": [
+            {
+              "role": "seller",
+              "dexBenchmarkGrossUSDT": "80.558131",
+              "routeGrossUSDT": "80.712528",
+              "estimatedNetSavingsUSDT": "0.154202",
+              "signedFeeCapUSDT": "0",
+              "signedMinSavingUSDT": "0.01",
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            },
+            {
+              "role": "buyer",
+              "dexBenchmarkGrossUSDT": "48.64116",
+              "routeGrossUSDT": "48.485563",
+              "estimatedNetSavingsUSDT": "0.154202",
+              "signedFeeCapUSDT": "0.004",
+              "signedMinSavingUSDT": "0.01",
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0.0012",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            }
+          ]
+        },
+        "priceUSDTperWHSK": 0.08080927166666667,
+        "midpointUSDTperWHSK": 0.081,
+        "receipt": {
+          "chainId": 31337,
+          "transactionHash": "0x508cc5e2339d61006dd753aa12011daca99bb12d29e0075151a0926c7e51c86a",
+          "status": 1,
+          "blockNumber": 30592083,
+          "blockHash": "0x690d55ad62028a42a326458a41fa95cef70306ea46999378c096ac1f99182ef7",
+          "gasUsed": 669654,
+          "effectiveGasPriceWei": "603270336406",
+          "gasPaidWei": "403982393855623524",
+          "balancesBefore": {
+            "seller": {
+              "WHSK_raw": "9000000000000000000000",
+              "USDT_micro": "80815888"
+            },
+            "buyer": {
+              "WHSK_raw": "1000000000000000000000",
+              "USDT_micro": "919182912"
+            }
+          },
+          "balancesAfter": {
+            "seller": {
+              "WHSK_raw": "8000000000000000000000",
+              "USDT_micro": "161528416"
+            },
+            "buyer": {
+              "WHSK_raw": "1600000000000000000000",
+              "USDT_micro": "870696149"
+            }
+          },
+          "configuredOperatorCostMicroUSDT": 700,
+          "configuredOperatorProfitMicroUSDT": 500,
+          "participants": [
+            {
+              "role": "seller",
+              "fixedWHSK": "1000",
+              "usdtSpent": null,
+              "usdtReceived": "80.712528",
+              "serviceFeeUSDT": "0",
+              "benchmarkUSDT": "80.558131"
+            },
+            {
+              "role": "buyer",
+              "fixedWHSK": "600",
+              "usdtSpent": "48.486763",
+              "usdtReceived": null,
+              "serviceFeeUSDT": "0.0012",
+              "benchmarkUSDT": "48.64116"
+            }
+          ],
+          "uiStatus": "Confirmed",
+          "uiLegs": [
+            {
+              "label": "Direct",
+              "qty": 600
+            },
+            {
+              "label": "DEX",
+              "qty": 400
+            }
+          ]
+        },
+        "video": "case2.mp4"
+      },
+      {
+        "id": "case3",
+        "title": "Price selection within both signed limits",
+        "buyerQuantity": "1000",
+        "sellerFloor": "0.08070",
+        "buyerCeiling": "0.08180",
+        "buyerFeeCap": "0.0012",
+        "buyerSaving": "0.34",
+        "residual": false,
+        "sellerQuantity": "1000",
+        "markers": {
+          "buyer": {
+            "atSeconds": 0.558,
+            "filename": "case3-buyer.png"
+          },
+          "seller": {
+            "atSeconds": 1.312,
+            "filename": "case3-seller.png"
+          },
+          "quote": {
+            "atSeconds": 1.849,
+            "filename": "case3-quote.png"
+          },
+          "confirmed": {
+            "atSeconds": 4.819,
+            "filename": "case3-confirmed.png"
+          }
+        },
+        "preview": {
+          "total": 0.515045,
+          "seller": 0.175045,
+          "buyer": 0.34,
+          "legs": [
+            {
+              "label": "Direct",
+              "qty": 1000
+            }
+          ],
+          "routeCosts": {
+            "service": 0.0012,
+            "settlement": 0.00007,
+            "network": 0.0003,
+            "approval": 0,
+            "buffer": 0.00002,
+            "other": 0,
+            "total": 0.00159,
+            "benchmark": 0
+          }
+        },
+        "round": {
+          "block": "30592083",
+          "hash": "0x690d55ad62028a42a326458a41fa95cef70306ea46999378c096ac1f99182ef7",
+          "evidence": "FORK_SIMULATION"
+        },
+        "dexBenchmark": {
+          "kind": "DEX_ONLY",
+          "eligible": false,
+          "reason": "REFERENCE_ONLY",
+          "totalEstimatedSavingsUSDT": "-0.000195",
+          "whsk": "1000",
+          "dexWHSK": "1000",
+          "serviceFeeCapacityUSDT": null,
+          "serviceFeeRequiredUSDT": null,
+          "legs": [],
+          "sides": [
+            {
+              "role": "seller",
+              "dexBenchmarkGrossUSDT": "80.545756",
+              "routeGrossUSDT": "80.545756",
+              "estimatedNetSavingsUSDT": "-0.000195",
+              "signedFeeCapUSDT": null,
+              "signedMinSavingUSDT": null,
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            }
+          ]
+        },
+        "alternatives": [
+          {
+            "kind": "DEX_ONLY",
+            "eligible": false,
+            "reason": "REFERENCE_ONLY",
+            "totalEstimatedSavingsUSDT": "-0.000195",
+            "whsk": "1000",
+            "dexWHSK": "1000",
+            "serviceFeeCapacityUSDT": null,
+            "serviceFeeRequiredUSDT": null,
+            "legs": [],
+            "sides": [
+              {
+                "role": "seller",
+                "dexBenchmarkGrossUSDT": "80.545756",
+                "routeGrossUSDT": "80.545756",
+                "estimatedNetSavingsUSDT": "-0.000195",
+                "signedFeeCapUSDT": null,
+                "signedMinSavingUSDT": null,
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "DIRECT_MATCH",
+            "eligible": true,
+            "reason": null,
+            "totalEstimatedSavingsUSDT": "0.515045",
+            "whsk": "1000",
+            "dexWHSK": "0",
+            "serviceFeeCapacityUSDT": "0.0012",
+            "serviceFeeRequiredUSDT": "0.0012",
+            "legs": [
+              {
+                "role": "buyer",
+                "whsk": "1000",
+                "usdt": "80.720996"
+              }
+            ],
+            "sides": [
+              {
+                "role": "seller",
+                "dexBenchmarkGrossUSDT": "80.545756",
+                "routeGrossUSDT": "80.720996",
+                "estimatedNetSavingsUSDT": "0.175045",
+                "signedFeeCapUSDT": "0",
+                "signedMinSavingUSDT": "0.01",
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              },
+              {
+                "role": "buyer",
+                "dexBenchmarkGrossUSDT": "81.062391",
+                "routeGrossUSDT": "80.720996",
+                "estimatedNetSavingsUSDT": "0.34",
+                "signedFeeCapUSDT": "0.0012",
+                "signedMinSavingUSDT": "0.34",
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0.0012",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              }
+            ]
+          }
+        ],
+        "selected": {
+          "kind": "DIRECT_MATCH",
+          "eligible": true,
+          "reason": null,
+          "totalEstimatedSavingsUSDT": "0.515045",
+          "whsk": "1000",
+          "dexWHSK": "0",
+          "serviceFeeCapacityUSDT": "0.0012",
+          "serviceFeeRequiredUSDT": "0.0012",
+          "legs": [
+            {
+              "role": "buyer",
+              "whsk": "1000",
+              "usdt": "80.720996"
+            }
+          ],
+          "sides": [
+            {
+              "role": "seller",
+              "dexBenchmarkGrossUSDT": "80.545756",
+              "routeGrossUSDT": "80.720996",
+              "estimatedNetSavingsUSDT": "0.175045",
+              "signedFeeCapUSDT": "0",
+              "signedMinSavingUSDT": "0.01",
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            },
+            {
+              "role": "buyer",
+              "dexBenchmarkGrossUSDT": "81.062391",
+              "routeGrossUSDT": "80.720996",
+              "estimatedNetSavingsUSDT": "0.34",
+              "signedFeeCapUSDT": "0.0012",
+              "signedMinSavingUSDT": "0.34",
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0.0012",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            }
+          ]
+        },
+        "priceUSDTperWHSK": 0.080720996,
+        "midpointUSDTperWHSK": 0.08124999999999999,
+        "receipt": {
+          "chainId": 31337,
+          "transactionHash": "0x40b94c9e868588f82c46d82924f9b0cabb956210d575d217db831b79b4e76f34",
+          "status": 1,
+          "blockNumber": 30592084,
+          "blockHash": "0xea3d190a384fb570a21991e764631c475fffe46658cc8420ab69d412f3b6a024",
+          "gasUsed": 484398,
+          "effectiveGasPriceWei": "603270336406",
+          "gasPaidWei": "292222944414393588",
+          "balancesBefore": {
+            "seller": {
+              "WHSK_raw": "8000000000000000000000",
+              "USDT_micro": "161528416"
+            },
+            "buyer": {
+              "WHSK_raw": "1600000000000000000000",
+              "USDT_micro": "870696149"
+            }
+          },
+          "balancesAfter": {
+            "seller": {
+              "WHSK_raw": "7000000000000000000000",
+              "USDT_micro": "242249412"
+            },
+            "buyer": {
+              "WHSK_raw": "2600000000000000000000",
+              "USDT_micro": "789973953"
+            }
+          },
+          "configuredOperatorCostMicroUSDT": 700,
+          "configuredOperatorProfitMicroUSDT": 500,
+          "participants": [
+            {
+              "role": "seller",
+              "fixedWHSK": "1000",
+              "usdtSpent": null,
+              "usdtReceived": "80.720996",
+              "serviceFeeUSDT": "0",
+              "benchmarkUSDT": "80.545756"
+            },
+            {
+              "role": "buyer",
+              "fixedWHSK": "1000",
+              "usdtSpent": "80.722196",
+              "usdtReceived": null,
+              "serviceFeeUSDT": "0.0012",
+              "benchmarkUSDT": "81.062391"
+            }
+          ],
+          "uiStatus": "Confirmed",
+          "uiLegs": [
+            {
+              "label": "Direct",
+              "qty": 1000
+            }
+          ]
+        },
+        "video": "case3.mp4"
+      }
+    ],
+    "failures": []
+  },
+  "institutional": {
+    "health": {
+      "execution": "MOCK",
+      "privateLedger": "MOCK"
+    },
+    "signedRequests": {
+      "bodyFields": [
+        "ciphertext"
+      ],
+      "count": 9
+    },
+    "unauthorizedRead": "404",
+    "unauthenticatedRead": "401",
+    "externalRequests": 0,
+    "manualSettlements": 0,
+    "case4": {
+      "status": "FILLED",
+      "route": [
+        {
+          "participant": "Authorized institution",
+          "lots": 60000
+        },
+        {
+          "participant": "Authorized market maker",
+          "lots": 40000
+        }
+      ],
+      "fillLots": 100000,
+      "sellerNetMicroUSDT": 8599997000,
+      "costsMicroUSDT": 2667,
+      "alternativeNetMicroUSDT": 8149998000,
+      "gainVsSingleMicroUSDT": 449999000,
+      "asset": "WHSK",
+      "grossMicroUSDT": 8599999667,
+      "serviceFeeMicroUSDT": 667,
+      "improvementMicroUSDT": 599997000,
+      "weightedSettlementPriceUSDT": "0.08599999667"
+    },
+    "case5": {
+      "status": "PENDING",
+      "remainingLots": 100,
+      "eligibleLots": 40,
+      "reason": "Allocated orders require an all-or-none authorized fill; 40 of 100 lots available",
+      "orderFingerprint": "5ade352f05"
+    },
+    "case6": {
+      "status": "FILLED",
+      "remainingLots": 0,
+      "addedLots": 60,
+      "fillLots": 100,
+      "orderFingerprint": "5ade352f05",
+      "reconciled": true,
+      "timestamps": {
+        "authorizedArrival": 1.5370658750000001,
+        "filledVisible": 2.951181084
+      },
+      "asset": "WETH",
+      "sellerNetMicroUSDT": 8527000,
+      "costsMicroUSDT": 2667,
+      "grossMicroUSDT": 8529667,
+      "serviceFeeMicroUSDT": 667,
+      "improvementMicroUSDT": 527000,
+      "weightedSettlementPriceUSDT": "0.08529667"
+    }
+  },
+  "model": {
+    "fixture": "synthetic local orders",
+    "provider": "LOCAL_COMPATIBLE_API",
+    "retail": {
+      "provider": {
+        "decision": "REVIEW_PLAN",
+        "plannerError": null,
+        "llmCalls": 3,
+        "tools": [
+          {
+            "name": "optimize_order",
+            "status": "CHECKED"
+          },
+          {
+            "name": "validate_plan",
+            "status": "CHECKED"
+          }
+        ],
+        "executionAuthorized": false,
+        "tokens": 1214,
+        "latencyMs": 3208
+      },
+      "scriptedProtocol": {
+        "decision": "REVIEW_PLAN",
+        "plannerError": null,
+        "llmCalls": 0,
+        "tools": [
+          {
+            "name": "optimize_order",
+            "status": "CHECKED"
+          },
+          {
+            "name": "verify_fee_recovery",
+            "status": "CHECKED"
+          },
+          {
+            "name": "validate_plan",
+            "status": "CHECKED"
+          }
+        ],
+        "executionAuthorized": false,
+        "scriptedResponses": 4
+      }
+    },
+    "institutional": {
+      "provider": {
+        "decision": "REVIEW_PLAN",
+        "plannerError": null,
+        "llmCalls": 3,
+        "tools": [
+          {
+            "name": "optimize_private_order",
+            "status": "CHECKED"
+          },
+          {
+            "name": "validate_plan",
+            "status": "CHECKED"
+          }
+        ],
+        "executionAuthorized": false,
+        "tokens": 1220,
+        "latencyMs": 1429
+      },
+      "scriptedProtocol": {
+        "decision": "REVIEW_PLAN",
+        "plannerError": null,
+        "llmCalls": 0,
+        "tools": [
+          {
+            "name": "optimize_private_order",
+            "status": "CHECKED"
+          },
+          {
+            "name": "validate_plan",
+            "status": "CHECKED"
+          }
+        ],
+        "executionAuthorized": false,
+        "scriptedResponses": 3
+      }
+    }
+  }
+}

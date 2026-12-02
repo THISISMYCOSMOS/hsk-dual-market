@@ -1,0 +1,64 @@
+.institutional-order-book > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.workspace .institutional-order-book button,
+.workspace .standing-book .receipt-cancel {
+  font-size: 0.8em;
+  padding: 5px 9px;
+}
+
+.institutional-order-book table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 0.83em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.institutional-order-book :is(th, td) {
+  padding: 7px 5px;
+  border-bottom: 1px solid #444;
+  overflow-wrap: anywhere;
+}
+
+.institutional-order-book :is(th, td):first-child {
+  text-align: left;
+}
+
+.institutional-order-book thead th,
+.institutional-order-book .book-message {
+  color: #c4c4c8;
+}
+
+.institutional-order-book p.book-message {
+  margin: 14px 0 0;
+  font-size: 0.87em;
+}
+
+.institutional-order-book tr[data-side="ask"] th {
+  color: #ff9da8;
+}
+
+.institutional-order-book tr[data-side="bid"] th {
+  color: #75e398;
+}
+
+.workspace .standing-book .receipt-fills {
+  margin-top: 8px;
+  color: #c4c4c8;
+}
+
+.standing-book .receipt-fills summary {
+  cursor: pointer;
+  font-size: 0.82em;
+}
+
+.workspace .standing-book .receipt-cancel {
+  margin-top: 10px;
+}
