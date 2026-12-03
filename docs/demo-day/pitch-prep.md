@@ -290,7 +290,7 @@
 | "One agent, two markets" (설명 없이) | "두 시장이 검토 루프와 수수료·한도 규칙을 함께 씁니다" | 매칭·컨트랙트는 별개 |
 | "수요는 기관 쪽에 있습니다" | 먼저 말하지 않는다 | 인터뷰·의향서 없음 |
 | "TEE", "암호화 주문" (133 정산에 대해) | 말하지 않는다 | 133 정산은 공용 주문장 쪽 |
-| "메인넷 준비 완료" | "메인넷 포크에서 확인, 배포는 안 함" | `MAINNET_READINESS.md` PARTIAL |
+| "메인넷 준비 완료" | "메인넷에 배포·소스 검증했고, 정산 경로는 메인넷 포크와 eth\_call로 확인" | `MAINNET_READINESS.md` PARTIAL |
 
 ## 출처
 
@@ -340,6 +340,28 @@
 
 발표팀은 HSK Chain 메인넷에 컨트랙트를 배포해야 합니다. 배포 대상은 `QuotedRetailSettlement` 하나입니다. 메인넷에서는 HSKSwap 공식 풀·QuoterV2·SwapRouter02 주소가 코드에 고정돼 있어, 다른 주소로는 배포 자체가 실패합니다(`Market.sol`).
 
+**배포 완료 (12/4 01:08 KST)**
+
+| 항목 | 값 |
+| --- | --- |
+| 컨트랙트 | [0xeccf705833986F223C1F2B3a58b28205bab37C08](https://hsk.blockscout.com/address/0xeccf705833986f223c1f2b3a58b28205bab37c08) |
+| 배포 tx | 0xa06fc3dc25b29335c52cec26b1c55f1a48f46e412988ce76960315eb0ac8195e, 블록 30,983,165, gas 2,526,326 |
+| 비용 | L2 1.263 HSK + L1 데이터 0.018 HSK |
+| 소스 검증 | Blockscout `is_verified: true`, Sourcify exact match (creation·runtime) |
+| 역할 | admin·feeRecipient = Account 3, operator = 0x0bBD…168a (WSL 키 파일, 백업 있음), paused = false |
+| 133과 같은 코드 | 런타임 코드가 133의 0xC475…a695와 immutable 8곳 외 바이트 단위로 같음 |
+
+남은 1.2 HSK는 Account 3으로 반환(tx 0x1cd11428…61b0).
+
+**메인넷 추가 점검 (Fable 검토, 읽기 전용)**
+
+- 확인됨: 내부 시장 주소가 HSKSwap 메인넷과 일치(POOL\_FEE 3000). admin만 정지 가능, operator·임의 주소는 `Forbidden`. 정지 중에는 operator 정산도 `Forbidden`. 실제 메인넷 상태에서 일회용 키로 서명한 100 WHSK 주문을 `eth_call`로 보내면, 벤치마크가 맞을 때 `NoTrade`, 1만 틀려도 `QuoteChanged`, operator가 아니면 `InvalidPlan`.
+- 풀: WHSK 약 525만, USDT 약 41.5만. 왕복 견적 차 100 WHSK 0.048 USDT, 1,000 WHSK 0.506 USDT(0.64%), 10,000 WHSK 0.98%.
+- USDT는 검증된 OptimismMintableERC20(6자리, 수수료·블랙리스트 없음).
+- 발표 전 우선순위: ① 소스 검증(완료) ② 실제 정산 1건(약 110 HSK + 8 USDT 잠시, 실제 지출 1\~2 HSK) ③ 자금이 없으면 operator가 `settleQuoted`로 `NoTrade` 결과를 남기는 메인넷 tx(약 0.17 HSK, "정산"이 아니라 "거절 기록"이라고 부름) ④ operator 키 백업(완료) ⑤ Fork.t.sol을 최신 블록으로 재실행.
+- 위험: 최근 24시간 풀 스왑 186건이라 계획부터 포함까지 1분이면 `QuoteChanged` 약 4%(실패 비용 약 0.07 HSK). USDT를 같은 풀에서 사는 스왑은 계획 전에 끝내야 함. 지갑마다 래핑·승인 가스(약 0.05\~0.1 HSK)를 예산에 넣음.
+- 말하면 안 되는 것: "메인넷에서 정산했다", "메인넷 준비 완료", 포크 값(+0.155 USDT)이나 추정 가스(0.03 USDT)를 메인넷 실측처럼 말하기, "운영 키 분리 완료"(주소가 다르다는 것까지만).
+
 **리허설 결과 (12/3, 이 세션)**
 
 - 메인넷 포크(블록 30981365)에서 `DeployQuoted.s.sol`로 배포: 성공, gas 2,526,326, 500 gwei 기준 약 1.1 HSK. 실제 메인넷에서는 L1 데이터 수수료가 조금 더 붙습니다.
@@ -351,7 +373,7 @@
 | 역할 | 주소 | 키 위치 |
 | --- | --- | --- |
 | 관리자(정지)·수수료 수령 | Account 3 `0x38708a4c3C109E02aBcae61c95e77415235a9027` | 본인 MetaMask |
-| 운영자(정산 tx 전송) | 로컬 운영자 지갑 (주소 받는 중) | 사용자 컴퓨터 `~/.hsk-operator/operator` (암호화 키 파일) |
+| 운영자(정산 tx 전송) | 로컬 운영자 지갑 0x0bBD1f8877B6c14BBCfab2901e6E08806657168a | `WSL ~/.hsk-operator/operator (암호화 키 파일), 백업 C:\Users\parks\.hsk-operator-backup` |
 | 배포 가스 | 일회용 배포 지갑 `0xc34FB00DfAAd8d9420a1dD75750aF0afB90181a2` | 클라우드 세션. 배포 뒤 남은 HSK는 Account 3으로 반환, 권한 없음 |
 
 **순서**
@@ -391,7 +413,7 @@ forge script script/DeployQuoted.s.sol:DeployQuoted \
 | 역할 | 주소 | 누가 갖나 | 하는 일 |
 | --- | --- | --- | --- |
 | 관리자(admin)·수수료 수령 | Account 3 `0x38708…a9027` | 본인 MetaMask | 긴급 정지(pause)만 가능. 정산 수수료를 받음 |
-| 운영자(operator) | 로컬 운영자 지갑 (주소 받는 중) | 사용자 컴퓨터의 암호화 키 파일 `~/.hsk-operator/operator` | `settleQuoted` tx를 보내고 가스를 냄 |
+| 운영자(operator) | 로컬 운영자 지갑 0x0bBD1f8877B6c14BBCfab2901e6E08806657168a | 사용자 컴퓨터의 암호화 키 파일 `~/.hsk-operator/operator` | `settleQuoted` tx를 보내고 가스를 냄 |
 | 판매자 | 새 일회용 주소 | 이 세션의 일회용 키 | WHSK 주문에 서명 |
 | 구매자 | 새 일회용 주소 | 이 세션의 일회용 키 | USDT 주문에 서명 |
 
