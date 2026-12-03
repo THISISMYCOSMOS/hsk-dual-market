@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc">
+<title id="title">HSKSwap과의 관계</title><desc id="desc">풀을 대체하지 않습니다. 기준 견적은 HSKSwap에서 읽고, 겹치는 물량만 먼저 맞추며, 남는 물량은 같은 tx에서 HSKSwap으로 갑니다. 포크. 이 그림의 분할 체결은 메인넷 실측이 아닙니다.</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 1 1 L 10 6 L 1 11" fill="none" stroke="#6B7280" stroke-width="2"/></marker>
+<marker id="accent-arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M 1 1 L 10 6 L 1 11" fill="none" stroke="#0F766E" stroke-width="2"/></marker>
+</defs><rect width="1920" height="1080" fill="white"/><g font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans CJK KR, sans-serif">
+<text x="96" y="82" font-size="30" fill="#6B7280" text-anchor="start" font-weight="600">HSKSwap과의 관계</text>
+<text x="96" y="161" font-size="46" fill="#1F2937" text-anchor="start" font-weight="700">풀을 대체하지 않습니다.</text>
+<text x="96" y="225" font-size="40" fill="#1F2937" text-anchor="start" font-weight="700">기준 견적은 HSKSwap에서 읽고, 겹치는 물량만 먼저 맞추며,</text>
+<text x="96" y="282" font-size="40" fill="#1F2937" text-anchor="start" font-weight="700">남는 물량은 같은 tx에서 HSKSwap으로 갑니다.</text>
+<rect x="96" y="310" width="1728" height="550" rx="12" fill="white" stroke="#6B7280" stroke-width="2" stroke-dasharray="10 8"/>
+<rect x="120" y="330" width="150" height="48" rx="24" fill="white" stroke="#6B7280" stroke-width="2" stroke-dasharray="10 8"/>
+<text x="195" y="363" font-size="24" fill="#6B7280" text-anchor="middle" font-weight="600">포크</text>
+<text x="310" y="363" font-size="24" fill="#6B7280" text-anchor="start" font-weight="600">예시</text>
+<rect x="120" y="430" width="360" height="140" rx="12" fill="white" stroke="#D1D5DB" stroke-width="2"/>
+<rect x="120" y="690" width="360" height="140" rx="12" fill="white" stroke="#D1D5DB" stroke-width="2"/>
+<text x="300" y="482" font-size="30" fill="#1F2937" text-anchor="middle" font-weight="700">판매 주문</text>
+<text x="300" y="535" font-size="34" fill="#1F2937" text-anchor="middle" font-weight="400">1,000 WHSK</text>
+<text x="300" y="742" font-size="30" fill="#1F2937" text-anchor="middle" font-weight="700">구매 주문</text>
+<text x="300" y="795" font-size="34" fill="#1F2937" text-anchor="middle" font-weight="400">600 WHSK</text>
+<rect x="800" y="470" width="380" height="300" rx="12" fill="white" stroke="#D1D5DB" stroke-width="2"/>
+<text x="990" y="627" font-size="34" fill="#1F2937" text-anchor="middle" font-weight="700">정산 컨트랙트</text>
+<path d="M 480 500 H 800" fill="none" stroke="#6B7280" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M 480 775 H 740 V 720 H 800" fill="none" stroke="#6B7280" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M 480 540 H 560 V 725 H 480" fill="none" stroke="#0F766E" stroke-width="3" marker-end="url(#accent-arrow)"/>
+<text x="590" y="610" font-size="29" fill="#0F766E" text-anchor="start" font-weight="700">600 WHSK</text>
+<text x="590" y="655" font-size="29" fill="#0F766E" text-anchor="start" font-weight="600">직접 교환</text>
+<path d="M 990 470 V 400 H 1700" fill="none" stroke="#6B7280" stroke-width="3" stroke-dasharray="10 8" marker-end="url(#arrow)"/>
+<text x="1325" y="370" font-size="25" fill="#6B7280" text-anchor="middle" font-weight="600">기준 견적 읽기 → HSKSwap QuoterV2</text>
+<text x="1558" y="535" font-size="27" fill="#1F2937" text-anchor="middle" font-weight="600">남는 400 WHSK · 같은 tx 안에서</text>
+<text x="1558" y="583" font-size="30" fill="#1F2937" text-anchor="middle" font-weight="700">HSKSwap</text>
+<rect x="1320" y="610" width="300" height="140" rx="12" fill="white" stroke="#D1D5DB" stroke-width="2"/>
+<rect x="1690" y="610" width="110" height="140" rx="12" fill="white" stroke="#D1D5DB" stroke-width="2"/>
+<path d="M 1180 680 H 1320" fill="none" stroke="#6B7280" stroke-width="3" marker-end="url(#arrow)"/>
+<path d="M 1620 680 H 1690" fill="none" stroke="#6B7280" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="1470" y="691" font-size="31" fill="#1F2937" text-anchor="middle" font-weight="600">SwapRouter02</text>
+<text x="1745" y="691" font-size="31" fill="#1F2937" text-anchor="middle" font-weight="600">풀</text>
+<text x="96" y="912" font-size="22" fill="#1F2937" text-anchor="start" font-weight="400">공식 권장 제품: HSKSwap 풀 · QuoterV2 · SwapRouter02, HSK Chain 토큰 문서. 메인넷에서는 공식 주소가 아니면 배포가 실패하도록 묶음</text>
+<text x="96" y="979" font-size="23" fill="#6B7280" text-anchor="start" font-weight="400">출처: 메인넷 포크 블록 30,592,078 · 1,000 WHSK 매도: 600 직접 매칭 + 400 풀 스왑</text>
+<text x="96" y="1016" font-size="22" fill="#6B7280" text-anchor="start" font-weight="400">docs/demo-day/pitch-prep.md 숫자 표</text>
+<text x="96" y="1054" font-size="22" fill="#6B7280" text-anchor="start" font-weight="400">메인넷 실제 정산 1건은 전량 직접 매칭이었으므로, 이 그림의 분할 체결은 메인넷 실측이 아닙니다.</text>
+</g></svg>
