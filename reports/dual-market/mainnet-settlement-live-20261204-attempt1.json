@@ -1,0 +1,263 @@
+{
+  "evidence": "MAINNET_177_LIVE",
+  "chainId": 177,
+  "rpc": "https://mainnet.hsk.xyz",
+  "startedAt": "2026-12-03T16:33:25.394820+00:00",
+  "deployment": {
+    "chainId": 177,
+    "contract": "0xeccf705833986F223C1F2B3a58b28205bab37C08",
+    "codeHash": "0x20a7dea070f41dbc84a0c9cabb47261400c14d9625a6a4e3eeebf3aa91dc1c63",
+    "codeBytes": 11249,
+    "matchesBuild": true,
+    "codeHashPinned": true,
+    "admin": "0x38708a4c3C109E02aBcae61c95e77415235a9027",
+    "feeRecipient": "0x38708a4c3C109E02aBcae61c95e77415235a9027",
+    "operator": "0x0bBD1f8877B6c14BBCfab2901e6E08806657168a",
+    "paused": false
+  },
+  "block": 30984241,
+  "baseFeeGwei": "500",
+  "gasPriceGwei": "500.001",
+  "gasPriceCapGwei": "501.001002",
+  "operator": "0x0bBD1f8877B6c14BBCfab2901e6E08806657168a",
+  "operatorHSK": "3",
+  "trade": {
+    "sizeWHSK": "0.5",
+    "dexSellQuoteUSDT": "0.03948",
+    "dexBuyQuoteUSDT": "0.03972",
+    "spreadUSDT": "0.00024",
+    "spreadPct": "0.6079",
+    "sellerMinUSDT": "0.039085",
+    "buyerMaxUSDT": "0.040118",
+    "feeCapPerOrderUSDT": "0.0001",
+    "buyerUSDTNeeded": "0.040218"
+  },
+  "gasBudget": {
+    "gasLimit": 900000,
+    "worstCaseHSK": "0.459937572488332537",
+    "budgetHSK": "0.5"
+  },
+  "rpcLatency": {
+    "medianRoundTripSeconds": 0.347,
+    "estimatedPrepareWindowSeconds": 5.21,
+    "blockTimeSeconds": 2,
+    "staleSnapshotRisk": "HIGH"
+  },
+  "wallets": {
+    "operator": {
+      "address": "0x0bBD1f8877B6c14BBCfab2901e6E08806657168a",
+      "holdsHSK": "3",
+      "needsHSK": "0"
+    },
+    "seller": {
+      "address": "0xF0A348cD209D9EEe916Cd6aF9aC7F67932150fFf",
+      "holds": {
+        "HSK": "0",
+        "WHSK": "0",
+        "USDT": "0"
+      },
+      "needsHSK": "0.63000026"
+    },
+    "buyer": {
+      "address": "0x0AdAA2FF60624D2aCAD636C33f9593B621E146f3",
+      "holds": {
+        "HSK": "0",
+        "WHSK": "0",
+        "USDT": "0"
+      },
+      "needsUSDT": "0.040218",
+      "needsHSK": "0.714427515537193762"
+    },
+    "totalToSendHSK": "1.344427775537193762"
+  },
+  "problems": [],
+  "txs": [
+    {
+      "step": "operator sends 0.63000026 HSK to the seller",
+      "sender": "0x0bBD1f8877B6c14BBCfab2901e6E08806657168a",
+      "gasLimit": 21000,
+      "valueWei": "630000260000000000",
+      "status": 1,
+      "tx": "0xcd0477231f3118d1df74130000c11dbcdee53750490c511bf61e9f4eccc7c54c",
+      "block": 30984250,
+      "gasUsed": 21000,
+      "effectiveGasPriceWei": "500001000000",
+      "l2FeeHSK": "0.010500021",
+      "l1FeeHSK": "0.000241146549212128"
+    },
+    {
+      "step": "operator sends 0.714427515537193762 HSK to the buyer",
+      "sender": "0x0bBD1f8877B6c14BBCfab2901e6E08806657168a",
+      "gasLimit": 21000,
+      "valueWei": "714427515537193762",
+      "status": 1,
+      "tx": "0x668196a7b72ecd3969851e243b386c4db2032d5bd708bdbbb64f13d4f664c0a6",
+      "block": 30984252,
+      "gasUsed": 21000,
+      "effectiveGasPriceWei": "500001000000",
+      "l2FeeHSK": "0.010500021",
+      "l1FeeHSK": "0.000241146549212128"
+    },
+    {
+      "step": "seller wraps 0.5 HSK to WHSK (deposit)",
+      "sender": "0xF0A348cD209D9EEe916Cd6aF9aC7F67932150fFf",
+      "gasLimit": 75312,
+      "valueWei": "500000000000000000",
+      "status": 1,
+      "tx": "0x752c1b48b99b6a807aea9fc5e2dcdd73be0d645897458ba2ab570a9157cfb293",
+      "block": 30984255,
+      "gasUsed": 51856,
+      "effectiveGasPriceWei": "500001000000",
+      "l2FeeHSK": "0.025928051856",
+      "l1FeeHSK": "0.000241146549212128"
+    },
+    {
+      "step": "seller approves 0.5 WHSK to the settlement contract",
+      "sender": "0xF0A348cD209D9EEe916Cd6aF9aC7F67932150fFf",
+      "gasLimit": 68303,
+      "valueWei": "0",
+      "status": 1,
+      "tx": "0xcaca91f29f0ebed73f849b67a3173d8c1f1c4c3cb8240fe15f5312d682a483b8",
+      "block": 30984258,
+      "gasUsed": 46261,
+      "effectiveGasPriceWei": "500001000000",
+      "l2FeeHSK": "0.023130546261",
+      "l1FeeHSK": "0.00024438637636499"
+    },
+    {
+      "step": "buyer swaps 0.514427115537193762 HSK for at least 0.040218 USDT on HSKSwap (exactInputSingle, native HSK)",
+      "sender": "0x0AdAA2FF60624D2aCAD636C33f9593B621E146f3",
+      "gasLimit": 198841,
+      "valueWei": "514427115537193762",
+      "status": 1,
+      "tx": "0x0e171038c9a611a65382ce441569d40f7d0b6e20bf98d904c6da63411778f0cf",
+      "block": 30984263,
+      "gasUsed": 126513,
+      "effectiveGasPriceWei": "500001000000",
+      "l2FeeHSK": "0.063256626513",
+      "l1FeeHSK": "0.000361595357362261"
+    },
+    {
+      "step": "buyer approves 0.040218 USDT to the settlement contract",
+      "sender": "0x0AdAA2FF60624D2aCAD636C33f9593B621E146f3",
+      "gasLimit": 68221,
+      "valueWei": "0",
+      "status": 1,
+      "tx": "0xfa96b58a8c85e039dbca2247b1b73344daf30a31869aa8b4c8fb40b91016764f",
+      "block": 30984266,
+      "gasUsed": 46195,
+      "effectiveGasPriceWei": "500001000000",
+      "l2FeeHSK": "0.023097546195",
+      "l1FeeHSK": "0.000242725594629802"
+    }
+  ],
+  "buyerFunding": "HSKSwap router exactInputSingle with native HSK",
+  "prepare": {
+    "ok": false,
+    "attempts": [
+      {
+        "attempt": 1,
+        "seconds": 11.06,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 2,
+        "seconds": 11.34,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 3,
+        "seconds": 11.32,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 4,
+        "seconds": 11.42,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 5,
+        "seconds": 11.69,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 6,
+        "seconds": 11.77,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 7,
+        "seconds": 11.84,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 8,
+        "seconds": 12.31,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 9,
+        "seconds": 11.27,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 10,
+        "seconds": 11.91,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 11,
+        "seconds": 11.19,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 12,
+        "seconds": 11.46,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 13,
+        "seconds": 11.57,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 14,
+        "seconds": 11.84,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 15,
+        "seconds": 11.4,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 16,
+        "seconds": 11.54,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 17,
+        "seconds": 11.28,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 18,
+        "seconds": 11.65,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 19,
+        "seconds": 12.47,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      },
+      {
+        "attempt": 20,
+        "seconds": 11.92,
+        "result": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED"
+      }
+    ],
+    "operatorLossFlag": "not applied: the refusal is not operator economics alone",
+    "error": "QuoteUnavailable: QUOTE_WINDOW_EXPIRED",
+    "comparison": null
+  }
+}

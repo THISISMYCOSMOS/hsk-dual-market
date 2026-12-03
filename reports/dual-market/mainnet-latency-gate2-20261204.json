@@ -1,0 +1,52 @@
+{
+  "rpc": "https://mainnet.hsk.xyz",
+  "samples": [
+    {
+      "quoteSeconds": 2.918,
+      "totalSeconds": 6.675,
+      "blocksAdvanced": 3
+    },
+    {
+      "quoteSeconds": 2.938,
+      "totalSeconds": 7.008,
+      "blocksAdvanced": 3
+    },
+    {
+      "quoteSeconds": 2.775,
+      "totalSeconds": 6.495,
+      "blocksAdvanced": 3
+    },
+    {
+      "quoteSeconds": 2.852,
+      "totalSeconds": 6.527,
+      "blocksAdvanced": 3
+    },
+    {
+      "quoteSeconds": 2.762,
+      "totalSeconds": 6.5,
+      "blocksAdvanced": 3
+    },
+    {
+      "quoteSeconds": 2.901,
+      "totalSeconds": 6.657,
+      "blocksAdvanced": 3
+    },
+    {
+      "quoteSeconds": 3.002,
+      "totalSeconds": 6.775,
+      "blocksAdvanced": 3
+    }
+  ],
+  "worstQuoteSeconds": 3.002,
+  "medianTotalSeconds": 6.657,
+  "worstBlocksAdvanced": 3,
+  "limits": {
+    "quoteSecondsMax": 6.0,
+    "blocksAdvancedMax": 7
+  },
+  "checks": {
+    "quoteWindow": true,
+    "snapshotLag": true
+  },
+  "verdict": "PASS"
+}

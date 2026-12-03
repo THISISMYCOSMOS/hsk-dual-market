@@ -1,0 +1,94 @@
+{
+  "evidence": "MAINNET_177_SWEEP_AFTER_ATTEMPT1",
+  "sweptTo": "0x0bBD1f8877B6c14BBCfab2901e6E08806657168a",
+  "startedAt": "2026-12-03T16:42:43.009567+00:00",
+  "before": {
+    "operator": {
+      "HSK": "1634089889364381982",
+      "WHSK": "0",
+      "USDT": "0"
+    },
+    "seller": {
+      "HSK": "80456128957422882",
+      "WHSK": "500000000000000000",
+      "USDT": "0"
+    },
+    "buyer": {
+      "HSK": "113041906340007937",
+      "WHSK": "0",
+      "USDT": "40620"
+    }
+  },
+  "txs": [
+    {
+      "step": "seller unwraps 0.5 WHSK",
+      "sender": "0xF0A348cD209D9EEe916Cd6aF9aC7F67932150fFf",
+      "gasLimit": 64107,
+      "valueWei": "0",
+      "status": 1,
+      "tx": "0x750a10887881a99a5dbc02f545ade0f8615f57f1499955e0ac5bb4e6522a7ce3",
+      "block": 30984518,
+      "gasUsed": 37432,
+      "effectiveGasPriceWei": "500001000000",
+      "l2FeeHSK": "0.018716037432",
+      "l1FeeHSK": "0.000181035677232642"
+    },
+    {
+      "step": "seller sends 0.55035003794608831 HSK to 0x0bBD1f8877B6c14BBCfab2901e6E08806657168a",
+      "sender": "0xF0A348cD209D9EEe916Cd6aF9aC7F67932150fFf",
+      "gasLimit": 21000,
+      "valueWei": "550350037946088310",
+      "status": 1,
+      "tx": "0x613297a502adb025f5fb88bdcc414d9e20aa037744333022d09d3875f6ce34a9",
+      "block": 30984521,
+      "gasUsed": 21000,
+      "effectiveGasPriceWei": "500001000000",
+      "l2FeeHSK": "0.010500021",
+      "l1FeeHSK": "0.000180244288591442"
+    },
+    {
+      "step": "buyer sends 0.04062 USDT to 0x0bBD1f8877B6c14BBCfab2901e6E08806657168a",
+      "sender": "0x0AdAA2FF60624D2aCAD636C33f9593B621E146f3",
+      "gasLimit": 74537,
+      "valueWei": "0",
+      "status": 1,
+      "tx": "0x6684b1bed9fb7b7d63a1fb3e4b5455b91c2eabf5e654db86294ecf6b376c894e",
+      "block": 30984524,
+      "gasUsed": 46660,
+      "effectiveGasPriceWei": "500001000000",
+      "l2FeeHSK": "0.02333004666",
+      "l1FeeHSK": "0.000180244288591442"
+    },
+    {
+      "step": "buyer sends 0.078325696834722865 HSK to 0x0bBD1f8877B6c14BBCfab2901e6E08806657168a",
+      "sender": "0x0AdAA2FF60624D2aCAD636C33f9593B621E146f3",
+      "gasLimit": 21000,
+      "valueWei": "78325696834722865",
+      "status": 1,
+      "tx": "0x60b25b456fdbf376e969aea4b5bff5df87e5019e714c38b23c7e26720a698729",
+      "block": 30984527,
+      "gasUsed": 21000,
+      "effectiveGasPriceWei": "500001000000",
+      "l2FeeHSK": "0.010500021",
+      "l1FeeHSK": "0.000190984435883188"
+    }
+  ],
+  "after": {
+    "operator": {
+      "HSK": "2262765624145193157",
+      "WHSK": "0",
+      "USDT": "40620"
+    },
+    "seller": {
+      "HSK": "528752613510488",
+      "WHSK": "0",
+      "USDT": "0"
+    },
+    "buyer": {
+      "HSK": "514913120810442",
+      "WHSK": "0",
+      "USDT": "0"
+    }
+  },
+  "finishedAt": "2026-12-03T16:43:14.278471+00:00"
+}
