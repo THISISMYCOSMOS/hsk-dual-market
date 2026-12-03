@@ -222,13 +222,15 @@ def parse_inline(text: str) -> list[tuple[str, bool, bool]]:
     """-> [(text, bold, code)]"""
     out = []
     pos = 0
-    for m in re.finditer(r"\*\*(.+?)\*\*|`([^`]+)`", text):
+    # hex ids (tx hashes, addresses) are set in the mono face: Pretendard's contextual
+    # alternates would otherwise draw the 'x' of '0x9..' as a multiplication sign.
+    for m in re.finditer(r"\*\*(.+?)\*\*|`([^`]+)`|(0x[0-9A-Fa-f]+(?:[.…]+[0-9A-Fa-f]+)?)", text):
         if m.start() > pos:
             out.append((text[pos:m.start()], False, False))
         if m.group(1) is not None:
             out.append((m.group(1), True, False))
         else:
-            out.append((m.group(2), False, True))
+            out.append((m.group(2) or m.group(3), False, True))
         pos = m.end()
     if pos < len(text):
         out.append((text[pos:], False, False))
@@ -296,8 +298,12 @@ def text_width(text: str, face: str, size: float, spc: float = 0.0) -> float:
     return (w_pt + spc * len(text)) / 72.0
 
 
+MEASURE_SLACK = 0.92  # renderers add space between Hangul and Latin/digits; stay on the safe side
+
+
 def wrap_count(segments, width: float) -> int:
     """segments: [(text, face, size, spc)] for one paragraph. Word wrap (eaLnBrk=0)."""
+    width = width * MEASURE_SLACK
     words = []  # [word_width, space_width_after]
     glue = False  # previous piece ended without a space -> same word across runs
     for text, face, size, spc in segments:
@@ -450,13 +456,22 @@ def paras_height(paras, width):
 def add_rule(slide, x, y, w, color=BORDER, width_pt=0.75):
     ln = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x), Inches(y),
                                     Inches(x + w), Inches(y))
+    _drop_style(ln)
     ln.line.color.rgb = RGBColor.from_string(color)
     ln.line.width = Pt(width_pt)
     return ln
 
 
+def _drop_style(shape):
+    """Remove the theme style reference python-pptx adds (it brings a shadow / theme line)."""
+    st = shape._element.find(qn("p:style"))
+    if st is not None:
+        shape._element.remove(st)
+
+
 def add_rect(slide, x, y, w, h, fill, name=None):
     shp = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
+    _drop_style(shp)
     shp.fill.solid()
     shp.fill.fore_color.rgb = RGBColor.from_string(fill)
     shp.line.fill.background()
@@ -963,8 +978,8 @@ def build_tiles_fig(slide, sc, figs, log):
     keep_only(slide, {2, 3, 44})
     set_kicker(shape_by_id(slide, 2), sc)
     title = shape_by_id(slide, 3)
-    replace_text(title, [sc.title])
-    set_geom(title, L, 0.92, 8.83, 0.5)
+    replace_text(title, [sc.title], size=28)   # same size as the 04 본문 title placeholder
+    set_geom(title, L, 0.84, 8.83, 1.04)
     foot_top = place_footnote(slide, shape_by_id(slide, 44), sc.small, log, run_index=1)
     bot = min(BOT, foot_top - 0.18)
     tiles = []
@@ -1050,7 +1065,7 @@ def build_fig_text(slide, sc, figs, log):
     figfile = None
     if sc.figure:
         _, figfile = add_picture_or_placeholder(slide, figs, sc.figure, L, TOP, fw,
-                                                min(fw * 9 / 16, bot - TOP), log)
+                                                bot - TOP, log)
     _, _, moved = fit_bullets_column(slide, sc.bullets, col_x(6), TOP, cols_w(6), bot - TOP, log,
                                      sizes=(11, 10.5, 10, 9.5))
     return figfile, moved
@@ -1232,8 +1247,6 @@ def build(template, copy_path, figs, out):
             build_closing(slide, sc, log)
         elif key == "qa":
             figfile = build_backup(slide, figs, log)
-        if sc is not None and sc.screen_note:
-            log.append("화면 텍스트 머리 메모: " + strip_md(sc.screen_note))
         header = None
         if key == "qa":
             header = ("Q&A 백업 슬라이드. slide-copy.md에 이 장의 섹션은 없습니다. "
