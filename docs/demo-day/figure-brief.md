@@ -81,3 +81,14 @@
 - 겹치는 600 WHSK는 두 주문 사이 직접 교환(강조색). 남는 400 WHSK는 같은 tx 안에서 HSKSwap SwapRouter02 → 풀로 가는 화살표.
 - 아래 한 줄: "공식 권장 제품: HSKSwap 풀 · QuoterV2 · SwapRouter02, HSK Chain 토큰 문서. 메인넷에서는 공식 주소가 아니면 배포가 실패하도록 묶음".
 - 출처: 메인넷 포크 블록 30,592,078, 1,000 WHSK 매도를 600 직접 매칭 + 400 풀 스왑으로 정산(`docs/demo-day/pitch-prep.md` 숫자 표). 포크 표시를 붙입니다. 메인넷 실제 정산 1건은 전량 직접 매칭이었으므로, 이 그림의 분할 체결은 메인넷 실측이 아니라고 적습니다.
+
+## 7. `07-settled-vs-refused.svg`: 체결과 거부 (필살기, 슬라이드 6 중심 그림)
+
+주장: 같은 검사가 한 번은 체결하고, 한 번은 거부했습니다. 내용은 `docs/demo-day/deck/killer-slide.md`의 화면 구성 표를 그대로 씁니다.
+
+- 좌우 두 칸. 왼쪽 "체결"(강조색, 메인넷 실측 꼬리표), 오른쪽 "거부"(회색, "테스트넷 133" 꼬리표).
+- 왼쪽: 그림 03의 숫자선(39,480 / 39,600 / 39,720 μUSDT, 양쪽 +120)을 작게. 아래 "HSK 메인넷 tx 0x908c…a03f3 · 블록 30,985,843 · OrderFilled 2건".
+- 오른쪽: "견적 고정 → 0.00006 WHSK 스왑 하나로 풀 이동 → 컨트랙트가 다시 읽은 견적이 기준과 다름 → QuoteChanged, status 0 · 두 거래자 잔고 변화 없음". 아래 "테스트넷 133 tx 0x7c4b…c5dd · 블록 36,529,509".
+- 각 칸 오른쪽 아래에 QR 자리(빈 정사각형, "QR"). QR은 슬라이드 제작 때 넣습니다.
+- 맨 아래 작은 글씨: "두 tx 모두 팀이 만든 조건. 메인넷 건은 제출 마감 뒤, 팀 지갑끼리 0.5 WHSK."
+- 출처: `README.md:193`, `reports/dual-market/retail-refusals-133/refusal-01-quote-changed.json`, `docs/demo-day/mainnet-settlement-preregistration.md`.
