@@ -1,0 +1,753 @@
+{
+  "preregistration": "docs/demo-day/matching-frequency-preregistration.md (commit 5629c69)",
+  "rpc": "https://mainnet.hsk.xyz",
+  "pool": "0x4ff515761864e7838B0AdB8b5b2B8B7A068905dC",
+  "fromBlock": 17714162,
+  "toBlock": 30986400,
+  "last90FromBlock": 27098400,
+  "rawSwapLogs": 27513,
+  "decodedSwaps": 27513,
+  "teamSwapsExcluded": 2,
+  "distinctSendersA": 129,
+  "frequentSenders": {
+    "threshold": 50,
+    "count": 19,
+    "swaps": 27125
+  },
+  "assumptions": {
+    "upperBound": "assumes both sides used the service and would wait the window",
+    "pairUSDTValue": "matched WHSK x mean of the two swaps' execution prices",
+    "grossSavings": "matched USDT value x 0.30% x 2 sides (pool fee only, no price impact)",
+    "gasPerSettlementUSDT": 0.025,
+    "breakEvenWHSK": 80
+  },
+  "results": {
+    "A_excludingTeam": {
+      "fullPeriod": [
+        {
+          "windowBlocks": 0,
+          "windowSeconds": 0,
+          "swaps": 27511,
+          "volumeWHSK": 4064282.0602,
+          "volumeUSDT": 404525.3063,
+          "pairs": 735,
+          "matchedWHSK": 2071.992,
+          "matchedShareOfVolume": 0.00051,
+          "matchedUSDT": 206.9933,
+          "grossSavingsUpperBoundUSDT": 1.242,
+          "netSavingsUpperBoundUSDT": -17.133,
+          "pairsAtLeast80WHSK": 6,
+          "matchedWHSKInPairsAtLeast80": 1054.4273,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 0.4643,
+          "monthly": {
+            "2026-03": {
+              "pairs": 1,
+              "matchedWHSK": 0.0071,
+              "matchedUSDT": 0.0011
+            },
+            "2026-04": {
+              "pairs": 5,
+              "matchedWHSK": 0.5247,
+              "matchedUSDT": 0.0862
+            },
+            "2026-05": {
+              "pairs": 279,
+              "matchedWHSK": 871.8494,
+              "matchedUSDT": 101.1369
+            },
+            "2026-06": {
+              "pairs": 215,
+              "matchedWHSK": 551.7116,
+              "matchedUSDT": 49.2557
+            },
+            "2026-07": {
+              "pairs": 227,
+              "matchedWHSK": 539.9389,
+              "matchedUSDT": 47.2754
+            },
+            "2026-08": {
+              "pairs": 2,
+              "matchedWHSK": 5.9266,
+              "matchedUSDT": 0.5367
+            },
+            "2026-09": {
+              "pairs": 1,
+              "matchedWHSK": 15.852,
+              "matchedUSDT": 1.5981
+            },
+            "2026-10": {
+              "pairs": 2,
+              "matchedWHSK": 17.2067,
+              "matchedUSDT": 1.5041
+            },
+            "2026-11": {
+              "pairs": 3,
+              "matchedWHSK": 68.9751,
+              "matchedUSDT": 5.5991
+            }
+          }
+        },
+        {
+          "windowBlocks": 5,
+          "windowSeconds": 10,
+          "swaps": 27511,
+          "volumeWHSK": 4064282.0602,
+          "volumeUSDT": 404525.3063,
+          "pairs": 7356,
+          "matchedWHSK": 26828.6355,
+          "matchedShareOfVolume": 0.006601,
+          "matchedUSDT": 2727.7786,
+          "grossSavingsUpperBoundUSDT": 16.3667,
+          "netSavingsUpperBoundUSDT": -167.5333,
+          "pairsAtLeast80WHSK": 38,
+          "matchedWHSKInPairsAtLeast80": 16520.4569,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 8.8176,
+          "monthly": {
+            "2026-02": {
+              "pairs": 20,
+              "matchedWHSK": 11.9099,
+              "matchedUSDT": 2.0002
+            },
+            "2026-03": {
+              "pairs": 25,
+              "matchedWHSK": 6.6143,
+              "matchedUSDT": 1.2252
+            },
+            "2026-04": {
+              "pairs": 30,
+              "matchedWHSK": 682.263,
+              "matchedUSDT": 113.9569
+            },
+            "2026-05": {
+              "pairs": 2918,
+              "matchedWHSK": 6095.2292,
+              "matchedUSDT": 825.9018
+            },
+            "2026-06": {
+              "pairs": 1813,
+              "matchedWHSK": 12551.922,
+              "matchedUSDT": 1123.9674
+            },
+            "2026-07": {
+              "pairs": 2454,
+              "matchedWHSK": 6042.8149,
+              "matchedUSDT": 523.497
+            },
+            "2026-08": {
+              "pairs": 57,
+              "matchedWHSK": 880.532,
+              "matchedUSDT": 86.7282
+            },
+            "2026-09": {
+              "pairs": 10,
+              "matchedWHSK": 115.7885,
+              "matchedUSDT": 11.7484
+            },
+            "2026-10": {
+              "pairs": 15,
+              "matchedWHSK": 241.6413,
+              "matchedUSDT": 22.2937
+            },
+            "2026-11": {
+              "pairs": 14,
+              "matchedWHSK": 199.9203,
+              "matchedUSDT": 16.4597
+            }
+          }
+        },
+        {
+          "windowBlocks": 30,
+          "windowSeconds": 60,
+          "swaps": 27511,
+          "volumeWHSK": 4064282.0602,
+          "volumeUSDT": 404525.3063,
+          "pairs": 9858,
+          "matchedWHSK": 33115.9569,
+          "matchedShareOfVolume": 0.008148,
+          "matchedUSDT": 3335.9184,
+          "grossSavingsUpperBoundUSDT": 20.0155,
+          "netSavingsUpperBoundUSDT": -226.4345,
+          "pairsAtLeast80WHSK": 51,
+          "matchedWHSKInPairsAtLeast80": 21197.1515,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 11.2044,
+          "monthly": {
+            "2026-02": {
+              "pairs": 24,
+              "matchedWHSK": 11.9171,
+              "matchedUSDT": 2.0013
+            },
+            "2026-03": {
+              "pairs": 33,
+              "matchedWHSK": 6.7853,
+              "matchedUSDT": 1.2522
+            },
+            "2026-04": {
+              "pairs": 44,
+              "matchedWHSK": 687.4932,
+              "matchedUSDT": 114.8757
+            },
+            "2026-05": {
+              "pairs": 4241,
+              "matchedWHSK": 7597.4961,
+              "matchedUSDT": 1003.2104
+            },
+            "2026-06": {
+              "pairs": 2418,
+              "matchedWHSK": 15979.037,
+              "matchedUSDT": 1435.4216
+            },
+            "2026-07": {
+              "pairs": 2983,
+              "matchedWHSK": 6874.284,
+              "matchedUSDT": 591.354
+            },
+            "2026-08": {
+              "pairs": 70,
+              "matchedWHSK": 1261.02,
+              "matchedUSDT": 123.4937
+            },
+            "2026-09": {
+              "pairs": 14,
+              "matchedWHSK": 206.9912,
+              "matchedUSDT": 21.519
+            },
+            "2026-10": {
+              "pairs": 16,
+              "matchedWHSK": 253.0128,
+              "matchedUSDT": 23.2991
+            },
+            "2026-11": {
+              "pairs": 15,
+              "matchedWHSK": 237.9203,
+              "matchedUSDT": 19.4912
+            }
+          }
+        },
+        {
+          "windowBlocks": 150,
+          "windowSeconds": 300,
+          "swaps": 27511,
+          "volumeWHSK": 4064282.0602,
+          "volumeUSDT": 404525.3063,
+          "pairs": 10207,
+          "matchedWHSK": 37149.5389,
+          "matchedShareOfVolume": 0.00914,
+          "matchedUSDT": 3709.9407,
+          "grossSavingsUpperBoundUSDT": 22.2596,
+          "netSavingsUpperBoundUSDT": -232.9154,
+          "pairsAtLeast80WHSK": 70,
+          "matchedWHSKInPairsAtLeast80": 24571.111,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 12.6069,
+          "monthly": {
+            "2026-02": {
+              "pairs": 34,
+              "matchedWHSK": 12.2142,
+              "matchedUSDT": 2.0527
+            },
+            "2026-03": {
+              "pairs": 84,
+              "matchedWHSK": 9.278,
+              "matchedUSDT": 1.6461
+            },
+            "2026-04": {
+              "pairs": 52,
+              "matchedWHSK": 689.0646,
+              "matchedUSDT": 115.136
+            },
+            "2026-05": {
+              "pairs": 4257,
+              "matchedWHSK": 8606.0909,
+              "matchedUSDT": 1107.0181
+            },
+            "2026-06": {
+              "pairs": 2507,
+              "matchedWHSK": 17308.8626,
+              "matchedUSDT": 1551.1458
+            },
+            "2026-07": {
+              "pairs": 3144,
+              "matchedWHSK": 8347.8345,
+              "matchedUSDT": 723.8547
+            },
+            "2026-08": {
+              "pairs": 73,
+              "matchedWHSK": 1286.4092,
+              "matchedUSDT": 125.8891
+            },
+            "2026-09": {
+              "pairs": 16,
+              "matchedWHSK": 220.3597,
+              "matchedUSDT": 22.974
+            },
+            "2026-10": {
+              "pairs": 19,
+              "matchedWHSK": 403.378,
+              "matchedUSDT": 38.3773
+            },
+            "2026-11": {
+              "pairs": 20,
+              "matchedWHSK": 263.1423,
+              "matchedUSDT": 21.6145
+            },
+            "2026-12": {
+              "pairs": 1,
+              "matchedWHSK": 2.9049,
+              "matchedUSDT": 0.2323
+            }
+          }
+        },
+        {
+          "windowBlocks": 1800,
+          "windowSeconds": 3600,
+          "swaps": 27511,
+          "volumeWHSK": 4064282.0602,
+          "volumeUSDT": 404525.3063,
+          "pairs": 11491,
+          "matchedWHSK": 66013.7098,
+          "matchedShareOfVolume": 0.016242,
+          "matchedUSDT": 6631.7985,
+          "grossSavingsUpperBoundUSDT": 39.7908,
+          "netSavingsUpperBoundUSDT": -247.4842,
+          "pairsAtLeast80WHSK": 159,
+          "matchedWHSKInPairsAtLeast80": 48218.1215,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 24.4321,
+          "monthly": {
+            "2026-02": {
+              "pairs": 92,
+              "matchedWHSK": 13.139,
+              "matchedUSDT": 2.2121
+            },
+            "2026-03": {
+              "pairs": 280,
+              "matchedWHSK": 15.2692,
+              "matchedUSDT": 2.6467
+            },
+            "2026-04": {
+              "pairs": 103,
+              "matchedWHSK": 1184.4585,
+              "matchedUSDT": 199.4214
+            },
+            "2026-05": {
+              "pairs": 4318,
+              "matchedWHSK": 22082.6901,
+              "matchedUSDT": 2580.1555
+            },
+            "2026-06": {
+              "pairs": 2840,
+              "matchedWHSK": 22667.0696,
+              "matchedUSDT": 2048.2018
+            },
+            "2026-07": {
+              "pairs": 3637,
+              "matchedWHSK": 13533.8794,
+              "matchedUSDT": 1170.8498
+            },
+            "2026-08": {
+              "pairs": 85,
+              "matchedWHSK": 1569.4012,
+              "matchedUSDT": 152.6603
+            },
+            "2026-09": {
+              "pairs": 58,
+              "matchedWHSK": 2752.9362,
+              "matchedUSDT": 286.434
+            },
+            "2026-10": {
+              "pairs": 29,
+              "matchedWHSK": 565.3159,
+              "matchedUSDT": 52.6884
+            },
+            "2026-11": {
+              "pairs": 45,
+              "matchedWHSK": 1624.476,
+              "matchedUSDT": 136.1221
+            },
+            "2026-12": {
+              "pairs": 4,
+              "matchedWHSK": 5.0747,
+              "matchedUSDT": 0.4062
+            }
+          }
+        }
+      ],
+      "last90Days": [
+        {
+          "windowBlocks": 0,
+          "windowSeconds": 0,
+          "swaps": 6661,
+          "volumeWHSK": 2012119.7696,
+          "volumeUSDT": 185006.9457,
+          "pairs": 6,
+          "matchedWHSK": 102.0338,
+          "matchedShareOfVolume": 5.1e-05,
+          "matchedUSDT": 8.7013,
+          "grossSavingsUpperBoundUSDT": 0.0522,
+          "netSavingsUpperBoundUSDT": -0.0978,
+          "pairsAtLeast80WHSK": 0,
+          "matchedWHSKInPairsAtLeast80": 0,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 0.0
+        },
+        {
+          "windowBlocks": 5,
+          "windowSeconds": 10,
+          "swaps": 6661,
+          "volumeWHSK": 2012119.7696,
+          "volumeUSDT": 185006.9457,
+          "pairs": 37,
+          "matchedWHSK": 519.078,
+          "matchedShareOfVolume": 0.000258,
+          "matchedUSDT": 46.4463,
+          "grossSavingsUpperBoundUSDT": 0.2787,
+          "netSavingsUpperBoundUSDT": -0.6463,
+          "pairsAtLeast80WHSK": 0,
+          "matchedWHSKInPairsAtLeast80": 0,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 0.0
+        },
+        {
+          "windowBlocks": 30,
+          "windowSeconds": 60,
+          "swaps": 6661,
+          "volumeWHSK": 2012119.7696,
+          "volumeUSDT": 185006.9457,
+          "pairs": 41,
+          "matchedWHSK": 582.5372,
+          "matchedShareOfVolume": 0.00029,
+          "matchedUSDT": 51.8864,
+          "grossSavingsUpperBoundUSDT": 0.3113,
+          "netSavingsUpperBoundUSDT": -0.7137,
+          "pairsAtLeast80WHSK": 0,
+          "matchedWHSKInPairsAtLeast80": 0,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 0.0
+        },
+        {
+          "windowBlocks": 150,
+          "windowSeconds": 300,
+          "swaps": 6661,
+          "volumeWHSK": 2012119.7696,
+          "volumeUSDT": 185006.9457,
+          "pairs": 51,
+          "matchedWHSK": 762.0293,
+          "matchedShareOfVolume": 0.000379,
+          "matchedUSDT": 69.4346,
+          "grossSavingsUpperBoundUSDT": 0.4166,
+          "netSavingsUpperBoundUSDT": -0.8584,
+          "pairsAtLeast80WHSK": 1,
+          "matchedWHSKInPairsAtLeast80": 150.2153,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 0.0653
+        },
+        {
+          "windowBlocks": 1800,
+          "windowSeconds": 3600,
+          "swaps": 6661,
+          "volumeWHSK": 2012119.7696,
+          "volumeUSDT": 185006.9457,
+          "pairs": 97,
+          "matchedWHSK": 2692.5438,
+          "matchedShareOfVolume": 0.001338,
+          "matchedUSDT": 237.2845,
+          "grossSavingsUpperBoundUSDT": 1.4237,
+          "netSavingsUpperBoundUSDT": -1.0013,
+          "pairsAtLeast80WHSK": 8,
+          "matchedWHSKInPairsAtLeast80": 1702.804,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 0.6968
+        }
+      ]
+    },
+    "B_excludingTeamAndFrequentSenders": {
+      "fullPeriod": [
+        {
+          "windowBlocks": 0,
+          "windowSeconds": 0,
+          "swaps": 386,
+          "volumeWHSK": 62692.5799,
+          "volumeUSDT": 6549.5454,
+          "pairs": 1,
+          "matchedWHSK": 11.4021,
+          "matchedShareOfVolume": 0.000182,
+          "matchedUSDT": 0.997,
+          "grossSavingsUpperBoundUSDT": 0.006,
+          "netSavingsUpperBoundUSDT": -0.019,
+          "pairsAtLeast80WHSK": 0,
+          "matchedWHSKInPairsAtLeast80": 0,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 0.0,
+          "monthly": {
+            "2026-10": {
+              "pairs": 1,
+              "matchedWHSK": 11.4021,
+              "matchedUSDT": 0.997
+            }
+          }
+        },
+        {
+          "windowBlocks": 5,
+          "windowSeconds": 10,
+          "swaps": 386,
+          "volumeWHSK": 62692.5799,
+          "volumeUSDT": 6549.5454,
+          "pairs": 4,
+          "matchedWHSK": 618.8828,
+          "matchedShareOfVolume": 0.009872,
+          "matchedUSDT": 101.4188,
+          "grossSavingsUpperBoundUSDT": 0.6085,
+          "netSavingsUpperBoundUSDT": 0.5085,
+          "pairsAtLeast80WHSK": 1,
+          "matchedWHSKInPairsAtLeast80": 591.1213,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 0.5683,
+          "monthly": {
+            "2026-02": {
+              "pairs": 1,
+              "matchedWHSK": 1.0,
+              "matchedUSDT": 0.1578
+            },
+            "2026-04": {
+              "pairs": 1,
+              "matchedWHSK": 591.1213,
+              "matchedUSDT": 98.886
+            },
+            "2026-10": {
+              "pairs": 2,
+              "matchedWHSK": 26.7615,
+              "matchedUSDT": 2.375
+            }
+          }
+        },
+        {
+          "windowBlocks": 30,
+          "windowSeconds": 60,
+          "swaps": 386,
+          "volumeWHSK": 62692.5799,
+          "volumeUSDT": 6549.5454,
+          "pairs": 6,
+          "matchedWHSK": 664.2402,
+          "matchedShareOfVolume": 0.010595,
+          "matchedUSDT": 106.3303,
+          "grossSavingsUpperBoundUSDT": 0.638,
+          "netSavingsUpperBoundUSDT": 0.488,
+          "pairsAtLeast80WHSK": 1,
+          "matchedWHSKInPairsAtLeast80": 591.1213,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 0.5683,
+          "monthly": {
+            "2026-02": {
+              "pairs": 1,
+              "matchedWHSK": 1.0,
+              "matchedUSDT": 0.1578
+            },
+            "2026-03": {
+              "pairs": 1,
+              "matchedWHSK": 0.2424,
+              "matchedUSDT": 0.0409
+            },
+            "2026-04": {
+              "pairs": 1,
+              "matchedWHSK": 591.1213,
+              "matchedUSDT": 98.886
+            },
+            "2026-09": {
+              "pairs": 1,
+              "matchedWHSK": 45.115,
+              "matchedUSDT": 4.8706
+            },
+            "2026-10": {
+              "pairs": 2,
+              "matchedWHSK": 26.7615,
+              "matchedUSDT": 2.375
+            }
+          }
+        },
+        {
+          "windowBlocks": 150,
+          "windowSeconds": 300,
+          "swaps": 386,
+          "volumeWHSK": 62692.5799,
+          "volumeUSDT": 6549.5454,
+          "pairs": 9,
+          "matchedWHSK": 666.3872,
+          "matchedShareOfVolume": 0.010629,
+          "matchedUSDT": 106.5055,
+          "grossSavingsUpperBoundUSDT": 0.639,
+          "netSavingsUpperBoundUSDT": 0.414,
+          "pairsAtLeast80WHSK": 1,
+          "matchedWHSKInPairsAtLeast80": 591.1213,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 0.5683,
+          "monthly": {
+            "2026-02": {
+              "pairs": 1,
+              "matchedWHSK": 1.0,
+              "matchedUSDT": 0.1578
+            },
+            "2026-03": {
+              "pairs": 1,
+              "matchedWHSK": 0.2424,
+              "matchedUSDT": 0.0409
+            },
+            "2026-04": {
+              "pairs": 1,
+              "matchedWHSK": 591.1213,
+              "matchedUSDT": 98.886
+            },
+            "2026-09": {
+              "pairs": 1,
+              "matchedWHSK": 45.115,
+              "matchedUSDT": 4.8706
+            },
+            "2026-10": {
+              "pairs": 3,
+              "matchedWHSK": 26.8615,
+              "matchedUSDT": 2.3842
+            },
+            "2026-11": {
+              "pairs": 2,
+              "matchedWHSK": 2.047,
+              "matchedUSDT": 0.166
+            }
+          }
+        },
+        {
+          "windowBlocks": 1800,
+          "windowSeconds": 3600,
+          "swaps": 386,
+          "volumeWHSK": 62692.5799,
+          "volumeUSDT": 6549.5454,
+          "pairs": 27,
+          "matchedWHSK": 921.1592,
+          "matchedShareOfVolume": 0.014693,
+          "matchedUSDT": 144.1338,
+          "grossSavingsUpperBoundUSDT": 0.8648,
+          "netSavingsUpperBoundUSDT": 0.1898,
+          "pairsAtLeast80WHSK": 2,
+          "matchedWHSKInPairsAtLeast80": 778.1213,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 0.7247,
+          "monthly": {
+            "2026-02": {
+              "pairs": 3,
+              "matchedWHSK": 1.11,
+              "matchedUSDT": 0.1767
+            },
+            "2026-03": {
+              "pairs": 2,
+              "matchedWHSK": 0.2434,
+              "matchedUSDT": 0.0411
+            },
+            "2026-04": {
+              "pairs": 3,
+              "matchedWHSK": 608.975,
+              "matchedUSDT": 101.8778
+            },
+            "2026-05": {
+              "pairs": 1,
+              "matchedWHSK": 187.0,
+              "matchedUSDT": 30.2249
+            },
+            "2026-06": {
+              "pairs": 1,
+              "matchedWHSK": 0.0103,
+              "matchedUSDT": 0.001
+            },
+            "2026-07": {
+              "pairs": 1,
+              "matchedWHSK": 0.2,
+              "matchedUSDT": 0.0178
+            },
+            "2026-09": {
+              "pairs": 1,
+              "matchedWHSK": 45.115,
+              "matchedUSDT": 4.8706
+            },
+            "2026-10": {
+              "pairs": 6,
+              "matchedWHSK": 46.2987,
+              "matchedUSDT": 4.128
+            },
+            "2026-11": {
+              "pairs": 9,
+              "matchedWHSK": 32.2068,
+              "matchedUSDT": 2.7961
+            }
+          }
+        }
+      ],
+      "last90Days": [
+        {
+          "windowBlocks": 0,
+          "windowSeconds": 0,
+          "swaps": 123,
+          "volumeWHSK": 47450.4343,
+          "volumeUSDT": 4257.5586,
+          "pairs": 1,
+          "matchedWHSK": 11.4021,
+          "matchedShareOfVolume": 0.00024,
+          "matchedUSDT": 0.997,
+          "grossSavingsUpperBoundUSDT": 0.006,
+          "netSavingsUpperBoundUSDT": -0.019,
+          "pairsAtLeast80WHSK": 0,
+          "matchedWHSKInPairsAtLeast80": 0,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 0.0
+        },
+        {
+          "windowBlocks": 5,
+          "windowSeconds": 10,
+          "swaps": 123,
+          "volumeWHSK": 47450.4343,
+          "volumeUSDT": 4257.5586,
+          "pairs": 2,
+          "matchedWHSK": 26.7615,
+          "matchedShareOfVolume": 0.000564,
+          "matchedUSDT": 2.375,
+          "grossSavingsUpperBoundUSDT": 0.0142,
+          "netSavingsUpperBoundUSDT": -0.0358,
+          "pairsAtLeast80WHSK": 0,
+          "matchedWHSKInPairsAtLeast80": 0,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 0.0
+        },
+        {
+          "windowBlocks": 30,
+          "windowSeconds": 60,
+          "swaps": 123,
+          "volumeWHSK": 47450.4343,
+          "volumeUSDT": 4257.5586,
+          "pairs": 2,
+          "matchedWHSK": 26.7615,
+          "matchedShareOfVolume": 0.000564,
+          "matchedUSDT": 2.375,
+          "grossSavingsUpperBoundUSDT": 0.0142,
+          "netSavingsUpperBoundUSDT": -0.0358,
+          "pairsAtLeast80WHSK": 0,
+          "matchedWHSKInPairsAtLeast80": 0,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 0.0
+        },
+        {
+          "windowBlocks": 150,
+          "windowSeconds": 300,
+          "swaps": 123,
+          "volumeWHSK": 47450.4343,
+          "volumeUSDT": 4257.5586,
+          "pairs": 5,
+          "matchedWHSK": 28.9085,
+          "matchedShareOfVolume": 0.000609,
+          "matchedUSDT": 2.5502,
+          "grossSavingsUpperBoundUSDT": 0.0153,
+          "netSavingsUpperBoundUSDT": -0.1097,
+          "pairsAtLeast80WHSK": 0,
+          "matchedWHSKInPairsAtLeast80": 0,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 0.0
+        },
+        {
+          "windowBlocks": 1800,
+          "windowSeconds": 3600,
+          "swaps": 123,
+          "volumeWHSK": 47450.4343,
+          "volumeUSDT": 4257.5586,
+          "pairs": 15,
+          "matchedWHSK": 78.5055,
+          "matchedShareOfVolume": 0.001654,
+          "matchedUSDT": 6.924,
+          "grossSavingsUpperBoundUSDT": 0.0415,
+          "netSavingsUpperBoundUSDT": -0.3335,
+          "pairsAtLeast80WHSK": 0,
+          "matchedWHSKInPairsAtLeast80": 0,
+          "netSavingsUpperBoundPairsAtLeast80USDT": 0.0
+        }
+      ]
+    }
+  }
+}
