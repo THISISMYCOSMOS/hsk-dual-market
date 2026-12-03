@@ -339,6 +339,9 @@ def rpc_latency(w3, samples=8):
                 blockTimeSeconds=2, staleSnapshotRisk="LOW" if window < 1.0 else "MEDIUM" if window < 1.7 else "HIGH")
 
 
+SNAPSHOT_LAG_BLOCKS = 0  # set from --snapshot-lag-blocks; 0 keeps the backend's 177 rule unchanged
+
+
 def prepare_captured(w3, contract, auth, accept_operator_loss=False):
     """authorized.prepare, keeping the last route comparison so a refusal can say why.
 
@@ -349,6 +352,18 @@ def prepare_captured(w3, contract, auth, accept_operator_loss=False):
     minImprovementAmount and fee caps, the gas budget and gas price cap, the preflight eth_call,
     and the contract's own QuoteChanged/PriceLimit/Uneconomic checks."""
     seen, original, original_snapshot = {}, authorized.compare, authorized.MarketSnapshot
+    original_preflight = authorized.preflight
+
+    def lagged_preflight(*args, **kwargs):
+        # Explicit opt-in (--snapshot-lag-blocks): accept a canonical quote block at most N blocks behind
+        # the head, as the backend already allows on 133. settleQuoted still re-quotes HSKSwap at
+        # inclusion and reverts QuoteChanged unless every pinned benchmark holds, so the traders'
+        # protection is unchanged; the operator only risks the gas of a reverted transaction.
+        kwargs["max_lag_blocks"] = SNAPSHOT_LAG_BLOCKS
+        return original_preflight(*args, **kwargs)
+
+    if SNAPSHOT_LAG_BLOCKS > 0:
+        authorized.preflight = lagged_preflight
 
     def capture(*args, **kwargs):
         seen["comparison"] = original(*args, **kwargs)
@@ -375,6 +390,7 @@ def prepare_captured(w3, contract, auth, accept_operator_loss=False):
                     comparison=summarize(seen.get("comparison")))
     finally:
         authorized.compare, authorized.MarketSnapshot = original, original_snapshot
+        authorized.preflight = original_preflight
 
 
 def wait_next_head(w3, timeout=20):
@@ -1041,7 +1057,9 @@ def run_live(args, check_only):
                               cap=cap, budget=budget, expected_hash=args.code_hash.lower())
     prepared = prepare_route(w3, contract, auth, attempts=args.prepare_attempts, live=True,
                              accept_operator_loss=args.accept_operator_loss)
-    result["prepare"] = dict(ok=prepared["ok"], attempts=prepared["attempts"])
+    result["prepare"] = dict(ok=prepared["ok"], attempts=prepared["attempts"],
+                             snapshotLagBlocks=SNAPSHOT_LAG_BLOCKS,
+                             quoteWindowSeconds=os.environ.get("HSK_QUOTE_WINDOW_SECONDS", "1.5 (default)"))
     for key in ("refusedWithoutOperatorLossFlag", "operatorLossFlag"):
         if key in prepared:
             result["prepare"][key] = prepared[key]
@@ -1107,6 +1125,11 @@ def main():
     p.add_argument("--max-size", default="2000")
     p.add_argument("--max-base-fee-gwei", default="600")
     p.add_argument("--prepare-attempts", type=int, default=20)
+    p.add_argument("--snapshot-lag-blocks", type=int, default=0,
+                   help="live: accept a quote block up to N blocks behind the head at preflight (default 0 = "
+                        "backend rule). settleQuoted still reverts QuoteChanged if a benchmark moved.")
+    p.add_argument("--quote-window-seconds", type=float,
+                   help="live: sets HSK_QUOTE_WINDOW_SECONDS for a slow RPC (backend default 1.5)")
     p.add_argument("--operator-keystore", type=Path)
     p.add_argument("--operator-password-file", type=Path)
     p.add_argument("--seller-keystore", type=Path)
@@ -1116,6 +1139,14 @@ def main():
     p.add_argument("--fund-from-operator", action="store_true", help="live: operator tops up the traders' HSK")
     p.add_argument("--max-funding-hsk", default="2200", help="live: ceiling for --fund-from-operator")
     args = p.parse_args()
+    global SNAPSHOT_LAG_BLOCKS
+    if not 0 <= args.snapshot_lag_blocks <= 5:
+        raise SystemExit("--snapshot-lag-blocks must be between 0 and 5")
+    SNAPSHOT_LAG_BLOCKS = args.snapshot_lag_blocks
+    if args.quote_window_seconds is not None:
+        if not 0 < args.quote_window_seconds <= 10:
+            raise SystemExit("--quote-window-seconds must be in (0, 10]")
+        os.environ["HSK_QUOTE_WINDOW_SECONDS"] = str(args.quote_window_seconds)
     args.admin, args.fee_recipient = Web3.to_checksum_address(args.admin), Web3.to_checksum_address(args.fee_recipient)
 
     if args.new_keystore:
