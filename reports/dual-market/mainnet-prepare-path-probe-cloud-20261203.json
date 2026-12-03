@@ -1,0 +1,57 @@
+{
+  "evidence": "MAINNET_177_READ_ONLY_PROBE",
+  "chainId": 177,
+  "rpc": "https://mainnet.hsk.xyz",
+  "where": "Claude Code cloud container (not the user's PC)",
+  "settings": {
+    "snapshotLagBlocks": 5,
+    "quoteWindowSeconds": 6,
+    "gasLimit": 900000,
+    "quoteQtyWei": "450000000000000000"
+  },
+  "startedAt": "2026-12-03T16:57:57.289158+00:00",
+  "startBlock": 30984971,
+  "rpcLatency": {
+    "medianRoundTripSeconds": 0.316,
+    "estimatedPrepareWindowSeconds": 4.73,
+    "blockTimeSeconds": 2,
+    "staleSnapshotRisk": "HIGH"
+  },
+  "preparePathProbe": {
+    "samples": [
+      {
+        "windowSeconds": 3.794,
+        "totalSeconds": 8.531,
+        "lagBlocks": 5
+      },
+      {
+        "windowSeconds": 3.835,
+        "totalSeconds": 8.595,
+        "lagBlocks": 5
+      },
+      {
+        "windowSeconds": 3.809,
+        "totalSeconds": 8.629,
+        "lagBlocks": 5
+      },
+      {
+        "windowSeconds": 3.822,
+        "totalSeconds": 8.574,
+        "lagBlocks": 5
+      },
+      {
+        "windowSeconds": 3.827,
+        "totalSeconds": 8.626,
+        "lagBlocks": 5
+      }
+    ],
+    "quoteWindowSeconds": 6.0,
+    "windowLimitSeconds": 4.5,
+    "snapshotLagBlocks": 5,
+    "lagLimitBlocks": 4,
+    "worstWindowSeconds": 3.835,
+    "worstLagBlocks": 5,
+    "ok": false
+  },
+  "finishedAt": "2026-12-03T16:59:00.146142+00:00"
+}

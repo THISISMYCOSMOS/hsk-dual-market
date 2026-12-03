@@ -342,6 +342,51 @@ def rpc_latency(w3, samples=8):
 SNAPSHOT_LAG_BLOCKS = 0  # set from --snapshot-lag-blocks; 0 keeps the backend's 177 rule unchanged
 
 
+def prepare_path_probe(w3, market, qty, gas_limit, samples=5):
+    """Replay, read-only, the RPC calls of one prepare() attempt on 177, in the same order, and time them.
+
+    rpc_latency() times eth_blockNumber, but from a remote PC a QuoterV2 eth_call costs far more, and
+    prepare() is gated by two limits that depend on those calls:
+      1. the quote window (HSK_QUOTE_WINDOW_SECONDS): the backend's source() makes 3 sequential QuoterV2
+         exact-output calls (each trader's approval cost, the operator's gas), then one parallel round of
+         quotes; replayed as 4 sequential QuoterV2 calls (QUOTE_WINDOW_EXPIRED if too slow);
+      2. the snapshot lag (--snapshot-lag-blocks): from reading the quote head to preflight's last head
+         read there are 2 GasPriceOracle calls, the window, eth_gasPrice, 2 more oracle calls, then
+         preflight's head reads, eth_call and eth_estimateGas (STALE_SNAPSHOT if too many blocks pass).
+         eth_call and eth_estimateGas of settleQuoted are stood in for by two QuoterV2 calls.
+    Each sample starts right after a new head, as prepare_with_retries does in --live. Pass only if every
+    sample fits: window part <= 0.75 x the window, and lag <= the allowed lag - 1. The spare block covers
+    prepare()'s gas re-pricing passes, which reuse the attempt without waiting for a fresh head."""
+    window = float(os.environ.get("HSK_QUOTE_WINDOW_SECONDS", "1.5"))
+    oracle = gas_oracle(w3)
+    window_limit, lag_limit = round(0.75 * window, 3), SNAPSHOT_LAG_BLOCKS - 1
+    rows = []
+    for _ in range(samples):
+        wait_next_head(w3)
+        head = w3.eth.get_block("latest")
+        oracle.functions.getOperatorFee(gas_limit).call(block_identifier=head.number)
+        oracle.functions.getL1Fee(b"\x00" * 1024).call(block_identifier=head.number)
+        started = time.monotonic()
+        for _ in range(4):
+            market.quote(False, qty, head.number)
+        inside = time.monotonic() - started
+        w3.eth.gas_price
+        oracle.functions.getL1FeeUpperBound(4096).call(block_identifier=head.number)
+        oracle.functions.getOperatorFee(gas_limit).call(block_identifier=head.number)
+        w3.eth.get_block("latest")
+        for _ in range(2):
+            market.quote(False, qty, "latest")
+        last = w3.eth.get_block("latest")
+        rows.append(dict(windowSeconds=round(inside, 3), totalSeconds=round(time.monotonic() - started, 3),
+                         lagBlocks=last.number - head.number))
+    worst_window = max(r["windowSeconds"] for r in rows)
+    worst_lag = max(r["lagBlocks"] for r in rows)
+    return dict(samples=rows, quoteWindowSeconds=window, windowLimitSeconds=window_limit,
+                snapshotLagBlocks=SNAPSHOT_LAG_BLOCKS, lagLimitBlocks=lag_limit,
+                worstWindowSeconds=worst_window, worstLagBlocks=worst_lag,
+                ok=worst_window <= window_limit and worst_lag <= lag_limit)
+
+
 def prepare_captured(w3, contract, auth, accept_operator_loss=False):
     """authorized.prepare, keeping the last route comparison so a refusal can say why.
 
@@ -999,7 +1044,15 @@ def run_live(args, check_only):
                   rpcLatency=rpc_latency(w3))
     if result["rpcLatency"]["staleSnapshotRisk"] != "LOW":
         log(f"WARNING rpc latency {result['rpcLatency']}: prepare() may keep failing with STALE_SNAPSHOT")
+    # Run-2 stop rule (pre-registration amendment after run 1): staleSnapshotRisk above times eth_blockNumber
+    # and is kept for comparison only; this probe replays the calls that actually gate prepare().
+    result["preparePathProbe"] = prepare_path_probe(w3, market, worst, args.gas_limit)
     problems = []
+    probe = result["preparePathProbe"]
+    if not probe["ok"]:
+        problems.append(f"PREPARE_PATH_TOO_SLOW window {probe['worstWindowSeconds']} s (limit "
+                        f"{probe['windowLimitSeconds']}), lag {probe['worstLagBlocks']} blocks "
+                        f"(limit {probe['lagLimitBlocks']})")
     if not args.code_hash:
         problems.append(f"CODE_HASH_NOT_PINNED: check the deployment, then pass --code-hash {result['deployment']['codeHash']}")
     if head.baseFeePerGas > int(Decimal(args.max_base_fee_gwei) * GWEI):
