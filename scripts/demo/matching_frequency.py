@@ -42,6 +42,27 @@ def retry(fn, *a, tries=6):
             time.sleep(1.5 * (n + 1))
 
 
+def batched(keys, method, params, pick, store, path, size=50):
+    """JSON-RPC batches of `size`, 8 in flight, cache written after every round (fetch-only change, 12/4)."""
+    import requests
+    def one(chunk):
+        body = [dict(jsonrpc="2.0", id=i, method=method, params=params(k)) for i, k in enumerate(chunk)]
+        for n in range(6):
+            try:
+                out = requests.post(RPC, json=body, timeout=60).json()
+                by_id = {r["id"]: r for r in out}
+                return {k: pick(by_id[i]["result"]) for i, k in enumerate(chunk)}
+            except Exception:
+                time.sleep(1.5 * (n + 1))
+        raise RuntimeError(f"{method} batch failed")
+    chunks = [keys[i:i + size] for i in range(0, len(keys), size)]
+    for r in range(0, len(chunks), 8):
+        with ThreadPoolExecutor(8) as ex:
+            for got in ex.map(one, chunks[r:r + 8]):
+                store.update(got)
+        path.write_text(json.dumps(store))
+
+
 def fetch(w3, cache):
     logs_path, tx_path, blk_path = cache / "logs.json", cache / "senders.json", cache / "blocks.json"
     if logs_path.exists():
@@ -57,18 +78,11 @@ def fetch(w3, cache):
         logs_path.write_text(json.dumps(logs))
     senders = json.loads(tx_path.read_text()) if tx_path.exists() else {}
     need = sorted({lg["tx"] for lg in logs} - senders.keys())
-    if need:
-        with ThreadPoolExecutor(8) as ex:
-            for h, f in zip(need, ex.map(lambda h: retry(lambda: w3.eth.get_transaction(h)["from"]), need)):
-                senders[h] = f.lower()
-        tx_path.write_text(json.dumps(senders))
+    batched(need, "eth_getTransactionByHash", lambda h: [h], lambda r: r["from"].lower(), senders, tx_path)
     blocks = json.loads(blk_path.read_text()) if blk_path.exists() else {}
     need = sorted({str(lg["block"]) for lg in logs} - blocks.keys())
-    if need:
-        with ThreadPoolExecutor(8) as ex:
-            for b, ts in zip(need, ex.map(lambda b: retry(lambda: w3.eth.get_block(int(b))["timestamp"]), need)):
-                blocks[b] = ts
-        blk_path.write_text(json.dumps(blocks))
+    batched(need, "eth_getBlockByNumber", lambda b: [hex(int(b)), False], lambda r: int(r["timestamp"], 16),
+            blocks, blk_path)
     return logs, senders, blocks
 
 
