@@ -1,0 +1,44 @@
+{
+  "evidence": "MAINNET_177_READ_ONLY_RPC_OVERHEAD",
+  "where": "Claude Code cloud container (not the user's PC)",
+  "rpc": "https://mainnet.hsk.xyz",
+  "web3Version": "7.12.0",
+  "startedAt": "2026-12-03T17:48:45.861829+00:00",
+  "note": "One QuoterV2 quoteExactOutputSingle eth_call through web3.py HTTPProvider, with and without cache_allowed_requests. 'requests' lists the calls web3 makes into the provider for one quote (eth_chainId, eth_call, eth_chainId) in both cases; with the cache on, the provider answers eth_chainId from its cache instead of the network, which is what the time difference shows. Measured from the cloud container only; not measured on the user's PC.",
+  "cacheOff": {
+    "requests": [
+      "eth_chainId",
+      "eth_call",
+      "eth_chainId"
+    ],
+    "quoterCallSeconds": [
+      0.926,
+      0.874,
+      0.922,
+      0.876,
+      0.906,
+      0.917,
+      0.908
+    ],
+    "median": 0.908
+  },
+  "cacheOn": {
+    "requests": [
+      "eth_chainId",
+      "eth_call",
+      "eth_chainId"
+    ],
+    "quoterCallSeconds": [
+      0.294,
+      0.294,
+      0.303,
+      0.299,
+      0.292,
+      0.292,
+      0.296
+    ],
+    "median": 0.294
+  },
+  "startBlock": 30986500,
+  "finishedAt": "2026-12-03T17:48:56.756194+00:00"
+}
