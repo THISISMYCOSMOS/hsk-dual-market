@@ -164,3 +164,23 @@ python scripts/demo/latency_gate.py --samples 7 --lag-blocks 8 --window-seconds 
   - 판매자·구매자: 각각 약 0.0002 HSK의 잔돈, 토큰 0
   - 2차 전체에서 운영자 HSK는 2.262766에서 1.251035로 1.011731 줄었다.
   - 그중 0.514 HSK 남짓은 구매자 준비 스왑으로 USDT가 되어 운영자에게 돌아왔다(+40,620 μUSDT). 나머지 약 0.50 HSK는 준비, 정산, 회수 가스와 스왑 비용이다.
+
+## 거부 기록 2건: 사전 등록 (12/4, 메인넷 tx 전)
+
+목적은 배포된 컨트랙트가 메인넷에서 실제로 거부하는 tx 기록을 남기는 것이다. 지금까지 거부는 포크와 133에서만 보였다. 두 건 모두 일부러 만든 조건이다. 발표에서는 "자연 발생한 거부"라고 말하지 않는다.
+
+- 스크립트: `scripts/demo/mainnet_refusal_records.py --live` (운영자 키스토어 필요). 서명자는 메모리에서 새로 만든 키 2개로, 자금도 승인도 없다.
+- 크기 0.5 WHSK. 같은 블록 HSKSwap 견적의 중간값으로 직접 맞교환한다.
+- (a) NoTrade: 두 주문의 `minImprovementAmount`를 1 USDT로 서명한다. 실제 개선은 각 약 120 μUSDT다.
+  - 기대: 수신 status 1. 로그는 `PlanResult(planId, 0)` 하나뿐. `executedPlan`은 false. 토큰 이동 없음.
+- (b) QuoteChanged: benchmarks[0]을 체인 견적 + 1로 넣는다.
+  - 기대: 수신 status 0. 같은 블록 재실행 시 `QuoteChanged()` (`0x6f2abe37`).
+- 포크 리허설(블록 30,986,208, `reports/dual-market/mainnet-refusal-rehearsal-20261204.json`) 결과는 위 기대와 같다.
+  - (a) 416,540 gas, 약 0.209 HSK. (b) 128,437 gas, 약 0.065 HSK. 합계 약 0.274 HSK.
+- 중단 규칙:
+  - eth_call 결과가 기대와 다르면 보내지 않는다. (a)에서 QuoteChanged가 나오면 최대 5번 다시 읽기만 한다.
+  - (a)가 기대와 다르게 끝나면 (b)를 보내지 않는다.
+  - base fee 600 gwei 초과, 건당 최악 비용 0.5 HSK 초과, 운영자 잔액 부족이면 보내지 않는다.
+  - 결과와 상관없이 다시 보내지 않는다. 실행 결과는 성공이든 실패든 이 아래에 덧붙인다.
+- 알려진 위험: 견적을 읽은 뒤 포함 전에 풀에서 스왑이 일어나면 (a)가 QuoteChanged로 끝난다(지난 1시간 스왑 1건). 그러면 그 결과를 그대로 기록하고, 다시 시도하지 않는다.
+- 사용자 승인: 로컬 세션에서 사용자가 승인해야만 실행한다.
