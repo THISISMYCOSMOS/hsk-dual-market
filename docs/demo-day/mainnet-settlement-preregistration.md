@@ -138,3 +138,5 @@ python scripts/demo/latency_gate.py --samples 7 --lag-blocks 8 --window-seconds 
 그래서 2차는 `--snapshot-lag-blocks 8 --quote-window-seconds 8`로 실행한다. 늘어나는 위험은 견적 블록부터 포함까지 최대 약 18초 동안 풀이 움직여 `QuoteChanged`로 되돌려지는 것이다. 이 경우 운영자는 가스만 잃고, 거래자 보호는 바뀌지 않는다. 포크 검증(lag 5, 3블록 채굴)은 같은 코드 경로를 확인한 것이다. lag 8을 따로 검증하지는 않았다.
 
 나머지(크기, 수수료, 예산, 성공 정의, 재시도 1회, 보고 규칙)는 그대로다.
+
+**정정 (2차 실행 전, 17:2xZ).** `--snapshot-lag-blocks`의 입력 상한을 5로 둔 것은 이 세션의 실수였다. 그래서 위에서 정한 lag 8이 스크립트에서 거부되었다. 로컬 세션이 포크 리허설을 하다가 발견했다. 상한만 10으로 올렸고, 다른 값과 규칙은 그대로다.

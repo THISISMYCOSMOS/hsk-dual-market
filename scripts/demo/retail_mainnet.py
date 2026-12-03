@@ -1140,8 +1140,8 @@ def main():
     p.add_argument("--max-funding-hsk", default="2200", help="live: ceiling for --fund-from-operator")
     args = p.parse_args()
     global SNAPSHOT_LAG_BLOCKS
-    if not 0 <= args.snapshot_lag_blocks <= 5:
-        raise SystemExit("--snapshot-lag-blocks must be between 0 and 5")
+    if not 0 <= args.snapshot_lag_blocks <= 10:
+        raise SystemExit("--snapshot-lag-blocks must be between 0 and 10")
     SNAPSHOT_LAG_BLOCKS = args.snapshot_lag_blocks
     if args.quote_window_seconds is not None:
         if not 0 < args.quote_window_seconds <= 10:
