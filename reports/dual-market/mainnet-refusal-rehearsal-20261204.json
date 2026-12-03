@@ -1,0 +1,278 @@
+{
+  "evidence": "MAINNET_177_FORK_REHEARSAL_REFUSAL_RECORDS",
+  "note": "Local Anvil fork of 177; operator impersonated; nothing was sent to mainnet.",
+  "chainId": 177,
+  "rpc": "https://mainnet.hsk.xyz",
+  "forkBlock": 30986208,
+  "forkBaseFeeGwei": "500",
+  "startedAt": "2026-12-03T17:39:12.006592+00:00",
+  "contract": "0xeccf705833986F223C1F2B3a58b28205bab37C08",
+  "operator": "0x0bBD1f8877B6c14BBCfab2901e6E08806657168a",
+  "quoteChangedSelector": "0x6f2abe37",
+  "deployment": {
+    "chainId": 177,
+    "contract": "0xeccf705833986F223C1F2B3a58b28205bab37C08",
+    "codeHash": "0x20a7dea070f41dbc84a0c9cabb47261400c14d9625a6a4e3eeebf3aa91dc1c63",
+    "codeBytes": 11249,
+    "matchesBuild": true,
+    "codeHashPinned": true,
+    "admin": "0x38708a4c3C109E02aBcae61c95e77415235a9027",
+    "feeRecipient": "0x38708a4c3C109E02aBcae61c95e77415235a9027",
+    "operator": "0x0bBD1f8877B6c14BBCfab2901e6E08806657168a",
+    "paused": false
+  },
+  "operatorHSKAtFork": "1.251034608766346815",
+  "cases": {
+    "no_trade": {
+      "case": "no_trade",
+      "expected": "eth_call returns NoTrade (0); receipt status 1 with PlanResult(planId, 0)",
+      "attempts": [
+        {
+          "attempt": 1,
+          "block": 30986208,
+          "baseFeeGwei": "500",
+          "ethCall": {
+            "outcome": "RETURN",
+            "result": 0,
+            "resultName": "NoTrade"
+          },
+          "secondsReadToCall": 6.76,
+          "worstCaseHSK": "0.362154165406040057"
+        }
+      ],
+      "sent": true,
+      "build": {
+        "quoteBlock": 30986208,
+        "quoteBlockHash": "0x56cd69872e8a3b8b5edf863503e0f1190ca30e16d1bd66ca19722d1ecf1ac22a",
+        "sizeWHSK": "0.5",
+        "dexSellQuoteMicroUSDT": 39480,
+        "dexBuyQuoteMicroUSDT": 39720,
+        "directMatchMicroUSDT": 39600,
+        "improvementAtMatchMicroUSDT": {
+          "seller": 120,
+          "buyer": 120
+        },
+        "minImprovementAmountMicroUSDT": 1000000,
+        "benchmarks": [
+          39480,
+          39720
+        ],
+        "benchmarkNote": "benchmarks = on-chain quotes",
+        "planId": "0xf5ca08c648ec581ea75918bb67fcaef858d2920ba93d808560d1722caeff42b8",
+        "executionDeadline": 1796319671,
+        "seller": {
+          "address": "0x4a7d5F5440dc2C27503DbaD3BC2Bc99534dDA0ac",
+          "orderDigest": "0x0749f0be700ae0676210b5eb40be9a1398164aae3453e7073eca04cd80ec900b",
+          "amountInWHSK": 500000000000000000,
+          "minUSDT": 39085
+        },
+        "buyer": {
+          "address": "0x1ef28AA5fE5F63e3e0565f54e29417D3CB585728",
+          "orderDigest": "0x8844e4817cfc3b5169ca41807174b4d2f886b7e6ad6b2273cda4e0a3189b2309",
+          "amountOutWHSK": 500000000000000000,
+          "maxUSDT": 40118
+        },
+        "signersNote": "fresh in-memory keys, unfunded, no approvals; keys are discarded",
+        "calldataBytes": 2180
+      },
+      "gasLimit": 600000,
+      "maxFeePerGasGwei": "600",
+      "priorityFeeGwei": "0.001",
+      "nonce": 5,
+      "ethCallBeforeSend": {
+        "outcome": "RETURN",
+        "result": 0,
+        "resultName": "NoTrade"
+      },
+      "tx": "0x6c4b10b03616810e1dc72f321bebeee4dd633445433daaf36ccc45c51192044e",
+      "sentAt": "2026-12-03T17:39:25.986586+00:00",
+      "status": 1,
+      "block": 30986209,
+      "blocksAfterQuote": 1,
+      "gasUsed": 416540,
+      "effectiveGasPriceGwei": "500.001",
+      "events": [
+        {
+          "event": "PlanResult",
+          "args": {
+            "planId": "0xf5ca08c648ec581ea75918bb67fcaef858d2920ba93d808560d1722caeff42b8",
+            "result": 0
+          }
+        }
+      ],
+      "rawLogs": [
+        {
+          "address": "0xeccf705833986F223C1F2B3a58b28205bab37C08",
+          "topic0": "0x4c05f22423987453e9cf0791a4db38640180be1f1865fa82dfae1b7ffe84fbff"
+        }
+      ],
+      "cost": {
+        "gasUsed": 416540,
+        "baseFeeGwei": "500",
+        "l2HSK": "0.20827",
+        "l1DataFeeHSK": "0.000589320925062617",
+        "l1DataFeeUpperBoundHSK": "0.002154165406040057",
+        "operatorFeeHSK": "0",
+        "totalHSK": "0.208859320925062617",
+        "totalUSDTAtPool": "0.016592"
+      },
+      "blockBaseFeeGwei": "500",
+      "l1Oracle": {
+        "signedTxBytes": "2294",
+        "l1FeeWei": "589320925062617",
+        "l1FeeUpperBoundWei": "2154165406040057",
+        "operatorFeeWei": "0"
+      },
+      "asExpected": true,
+      "executedPlanAfter": false,
+      "fundsAfter": {
+        "seller": {
+          "HSK": 0,
+          "WHSK": 0,
+          "USDT": 0,
+          "whskAllowance": 0,
+          "usdtAllowance": 0
+        },
+        "buyer": {
+          "HSK": 0,
+          "WHSK": 0,
+          "USDT": 0,
+          "whskAllowance": 0,
+          "usdtAllowance": 0
+        },
+        "contract": {
+          "WHSK": 0,
+          "USDT": 0
+        }
+      }
+    },
+    "quote_changed": {
+      "case": "quote_changed",
+      "expected": "eth_call and receipt revert with QuoteChanged() 0x6f2abe37",
+      "attempts": [
+        {
+          "attempt": 1,
+          "block": 30986209,
+          "baseFeeGwei": "500",
+          "ethCall": {
+            "outcome": "REVERT",
+            "selector": "0x6f2abe37",
+            "error": "QuoteChanged"
+          },
+          "secondsReadToCall": 0.06,
+          "worstCaseHSK": "0.362154165406040057"
+        }
+      ],
+      "sent": true,
+      "build": {
+        "quoteBlock": 30986209,
+        "quoteBlockHash": "0x5dd8a849b5923e7048a9772c1491a463b2e6bbbd0a29af25956cdb2349a575a5",
+        "sizeWHSK": "0.5",
+        "dexSellQuoteMicroUSDT": 39480,
+        "dexBuyQuoteMicroUSDT": 39720,
+        "directMatchMicroUSDT": 39600,
+        "improvementAtMatchMicroUSDT": {
+          "seller": 120,
+          "buyer": 120
+        },
+        "minImprovementAmountMicroUSDT": 1000000,
+        "benchmarks": [
+          39481,
+          39720
+        ],
+        "benchmarkNote": "benchmarks[0] = on-chain quote + 1",
+        "planId": "0x2c756a5f6b25788e0504cbe0723afc54d43e18c5d89d17ff4a9850655985a621",
+        "executionDeadline": 1796319682,
+        "seller": {
+          "address": "0x46E1F4e12dAd367358b0f58f6C6d4eE99cDFd340",
+          "orderDigest": "0xebc0fa70d0fe9e9a40a8fc0aa58eb1a94fb30e5e12bee4fc91830c25c9de5b87",
+          "amountInWHSK": 500000000000000000,
+          "minUSDT": 39085
+        },
+        "buyer": {
+          "address": "0x9BDB71bc8D7a5754C79637a4Dc181B27210b2ECf",
+          "orderDigest": "0xf5c7968c0863fd35c1bcacea4a49196209c9e17b5c75d46701d4d56db8b43b28",
+          "amountOutWHSK": 500000000000000000,
+          "maxUSDT": 40118
+        },
+        "signersNote": "fresh in-memory keys, unfunded, no approvals; keys are discarded",
+        "calldataBytes": 2180
+      },
+      "gasLimit": 600000,
+      "maxFeePerGasGwei": "600",
+      "priorityFeeGwei": "0.001",
+      "nonce": 6,
+      "ethCallBeforeSend": {
+        "outcome": "REVERT",
+        "selector": "0x6f2abe37",
+        "error": "QuoteChanged"
+      },
+      "tx": "0x9ab3611f0be56e5d40d19a1038c736a9f3fb3a3f86cff90876f58fd39394d342",
+      "sentAt": "2026-12-03T17:39:29.573639+00:00",
+      "status": 0,
+      "block": 30986210,
+      "blocksAfterQuote": 1,
+      "gasUsed": 128437,
+      "effectiveGasPriceGwei": "500.001",
+      "events": [],
+      "rawLogs": [],
+      "cost": {
+        "gasUsed": 128437,
+        "baseFeeGwei": "500",
+        "l2HSK": "0.0642185",
+        "l1DataFeeHSK": "0.000594853669249927",
+        "l1DataFeeUpperBoundHSK": "0.002154165406040057",
+        "operatorFeeHSK": "0",
+        "totalHSK": "0.064813353669249927",
+        "totalUSDTAtPool": "0.00515"
+      },
+      "blockBaseFeeGwei": "500",
+      "l1Oracle": {
+        "signedTxBytes": "2294",
+        "l1FeeWei": "594853669249927",
+        "l1FeeUpperBoundWei": "2154165406040057",
+        "operatorFeeWei": "0"
+      },
+      "revertOnReplay": {
+        "outcome": "REVERT",
+        "selector": "0x6f2abe37",
+        "error": "QuoteChanged"
+      },
+      "revertReason": "QuoteChanged",
+      "asExpected": true,
+      "executedPlanAfter": false,
+      "fundsAfter": {
+        "seller": {
+          "HSK": 0,
+          "WHSK": 0,
+          "USDT": 0,
+          "whskAllowance": 0,
+          "usdtAllowance": 0
+        },
+        "buyer": {
+          "HSK": 0,
+          "WHSK": 0,
+          "USDT": 0,
+          "whskAllowance": 0,
+          "usdtAllowance": 0
+        },
+        "contract": {
+          "WHSK": 0,
+          "USDT": 0
+        }
+      }
+    }
+  },
+  "noFundsOrApprovalsNeeded": true,
+  "poolActivity": {
+    "rpc": "https://mainnet.hsk.xyz",
+    "toBlock": 30986219,
+    "blocks": 1800,
+    "approxMinutes": 60.0,
+    "swaps": 1,
+    "blocksWithSwap": 1,
+    "shareOfBlocksWithSwap": 0.0006,
+    "note": "(a) reverts QuoteChanged instead of NoTrade if a swap lands between the quote read and inclusion; per block that chance is about shareOfBlocksWithSwap"
+  },
+  "finishedAt": "2026-12-03T17:39:34.890396+00:00"
+}
