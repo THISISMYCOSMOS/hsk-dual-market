@@ -1,0 +1,76 @@
+{
+  "evidence": "MAINNET_177_CHECK",
+  "chainId": 177,
+  "rpc": "https://mainnet.hsk.xyz",
+  "startedAt": "2026-12-03T16:55:47.004386+00:00",
+  "deployment": {
+    "chainId": 177,
+    "contract": "0xeccf705833986F223C1F2B3a58b28205bab37C08",
+    "codeHash": "0x20a7dea070f41dbc84a0c9cabb47261400c14d9625a6a4e3eeebf3aa91dc1c63",
+    "codeBytes": 11249,
+    "matchesBuild": true,
+    "codeHashPinned": true,
+    "admin": "0x38708a4c3C109E02aBcae61c95e77415235a9027",
+    "feeRecipient": "0x38708a4c3C109E02aBcae61c95e77415235a9027",
+    "operator": "0x0bBD1f8877B6c14BBCfab2901e6E08806657168a",
+    "paused": false
+  },
+  "block": 30984913,
+  "baseFeeGwei": "500",
+  "gasPriceGwei": "500.001",
+  "gasPriceCapGwei": "501.001002",
+  "operator": "0x0bBD1f8877B6c14BBCfab2901e6E08806657168a",
+  "operatorHSK": "2.262765624145193157",
+  "trade": {
+    "sizeWHSK": "0.5",
+    "dexSellQuoteUSDT": "0.03948",
+    "dexBuyQuoteUSDT": "0.03972",
+    "spreadUSDT": "0.00024",
+    "spreadPct": "0.6079",
+    "sellerMinUSDT": "0.039085",
+    "buyerMaxUSDT": "0.040118",
+    "feeCapPerOrderUSDT": "0.0001",
+    "buyerUSDTNeeded": "0.040218"
+  },
+  "gasBudget": {
+    "gasLimit": 900000,
+    "worstCaseHSK": "0.456231447596201017",
+    "budgetHSK": "0.5"
+  },
+  "rpcLatency": {
+    "medianRoundTripSeconds": 0.577,
+    "estimatedPrepareWindowSeconds": 8.65,
+    "blockTimeSeconds": 2,
+    "staleSnapshotRisk": "HIGH"
+  },
+  "wallets": {
+    "operator": {
+      "address": "0x0bBD1f8877B6c14BBCfab2901e6E08806657168a",
+      "holdsHSK": "2.262765624145193157",
+      "needsHSK": "0"
+    },
+    "seller": {
+      "address": "0xF0A348cD209D9EEe916Cd6aF9aC7F67932150fFf",
+      "holds": {
+        "HSK": "528752613510488",
+        "WHSK": "0",
+        "USDT": "0"
+      },
+      "needsHSK": "0.629471507386489512"
+    },
+    "buyer": {
+      "address": "0x0AdAA2FF60624D2aCAD636C33f9593B621E146f3",
+      "holds": {
+        "HSK": "514913120810442",
+        "WHSK": "0",
+        "USDT": "0"
+      },
+      "needsUSDT": "0.040218",
+      "needsHSK": "0.713912703040660833"
+    },
+    "totalToSendHSK": "1.343384210427150345"
+  },
+  "problems": [],
+  "finishedAt": "2026-12-03T16:56:24.263264+00:00",
+  "txs": []
+}
