@@ -1,0 +1,359 @@
+{
+  "evidence": "MAINNET_177_FORK_REHEARSAL",
+  "note": "Local Anvil fork; nothing was sent to mainnet.",
+  "chainId": 177,
+  "rpc": "https://mainnet.hsk.xyz",
+  "forkBlock": 30985750,
+  "forkBaseFeeGwei": "500",
+  "startedAt": "2026-12-03T17:23:54.674804+00:00",
+  "market": {
+    "WHSK": "0xB210D2120d57b758EE163cFfb43e73728c471Cf1",
+    "USDT": "0xF1B50eD67A9e2CC94Ad3c477779E2d4cBfFf9029",
+    "pool": "0x4ff515761864e7838B0AdB8b5b2B8B7A068905dC",
+    "router": "0x2c16f75b95Cf1390c328aB70e2CEE7f4b80bD8F3",
+    "quoter": "0x603f70466fDdbE3F238220B9a74FFF419a2BbFDD"
+  },
+  "deployment": {
+    "chainId": 177,
+    "contract": "0x38a024C0b412B9d1db8BC398140D00F5Af3093D4",
+    "codeHash": "0xd1ff67af591a0e94eacfcfcb7a5fa475269fa13f1aabccbc04d288996d8999aa",
+    "codeBytes": 11249,
+    "matchesBuild": true,
+    "codeHashPinned": true,
+    "admin": "0x38708a4c3C109E02aBcae61c95e77415235a9027",
+    "feeRecipient": "0x38708a4c3C109E02aBcae61c95e77415235a9027",
+    "operator": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "paused": false,
+    "deployer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    "deployTx": "0x611d96b91ebeea30ec20f7d5c45ef1b6bf434fee07f8adeff3d190867e5d446d",
+    "deployGasUsed": 2526326,
+    "deployCostAtForkBaseFeeHSK": "1.263163"
+  },
+  "operator": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  "admin": "0x38708a4c3C109E02aBcae61c95e77415235a9027",
+  "feeRecipient": "0x38708a4c3C109E02aBcae61c95e77415235a9027",
+  "buyerFunding": "swap",
+  "acceptOperatorLoss": true,
+  "funderHSK": null,
+  "orderTerms": {
+    "slippageBps": 100,
+    "feeCapPerOrderUSDT": "0.0001",
+    "minSaving": "1 micro-USDT",
+    "gasLimit": 900000,
+    "budgetHSK": "0.5"
+  },
+  "sizes": [
+    {
+      "size": {
+        "sizeWHSK": "0.5",
+        "dexSellQuoteUSDT": "0.03948",
+        "dexBuyQuoteUSDT": "0.03972",
+        "spreadUSDT": "0.00024",
+        "spreadPct": "0.6079",
+        "sellerMinUSDT": "0.039085",
+        "buyerMaxUSDT": "0.040118",
+        "feeCapPerOrderUSDT": "0.0001",
+        "buyerUSDTNeeded": "0.040218"
+      },
+      "fundingGiven": {
+        "sellerHSKGiven": "0.63000026",
+        "buyerHSKGiven": "0.714427616161471275",
+        "how": "anvil_setBalance (fork only)"
+      },
+      "buyerFunding": "HSKSwap router exactInputSingle with native HSK",
+      "quotesAtSigning": {
+        "sellUSDT": "0.03948",
+        "buyUSDT": "0.03972"
+      },
+      "prepare": {
+        "ok": true,
+        "attempts": [
+          {
+            "attempt": 1,
+            "seconds": 1.97,
+            "result": "OK"
+          }
+        ],
+        "refusedWithoutOperatorLossFlag": {
+          "error": "ValueError: NO_BETTER_ROUTE",
+          "comparison": {
+            "block": "30985755",
+            "candidates": [
+              {
+                "kind": "DEX_ONLY",
+                "eligible": false,
+                "reason": "REFERENCE_ONLY",
+                "totalConservativeSavingUSDT": "0",
+                "savings": [
+                  {
+                    "gross": "39480",
+                    "dexGross": "39480",
+                    "conservativeSaving": "0",
+                    "preFeeSaving": null
+                  }
+                ]
+              },
+              {
+                "kind": "DIRECT_MATCH",
+                "eligible": false,
+                "reason": "FEE_CAP_OR_COST_LIMIT",
+                "feeLower": "37869",
+                "feeUpper": "200",
+                "savings": []
+              }
+            ],
+            "operatorCost": null
+          }
+        },
+        "route": "DIRECT_MATCH",
+        "gasEstimate": 744782,
+        "operatorCost": {
+          "gasEstimate": 744782,
+          "estimateWei": "98325819350459388",
+          "pricedWei": "98325819350459388",
+          "budgetWei": "500000000000000000",
+          "baseFeeWei": "131595643415"
+        },
+        "plannedSavings": [
+          {
+            "gross": "39600",
+            "dexGross": "39480",
+            "conservativeSaving": "120",
+            "preFeeSaving": "120",
+            "serviceFee": "0"
+          },
+          {
+            "gross": "39600",
+            "dexGross": "39720",
+            "conservativeSaving": "120",
+            "preFeeSaving": "120",
+            "serviceFee": "0"
+          }
+        ]
+      },
+      "settlementTx": "0x1fcc644006bea2643bbe4a8ee9c7b4f821636666e7f98b3c402458413e455355",
+      "settlementBlock": 30985771,
+      "receiptStatus": 1,
+      "gasUsed": 633581,
+      "gasEstimate": 744782,
+      "quoteBlock": "0x41376840fd506736033b879c0a4742811af991dc190f411dbe772acbabe3c407",
+      "blocksBetweenQuoteAndInclusion": 6,
+      "operatorGas": {
+        "gasUsed": 633581,
+        "referenceGasPriceGwei": "500",
+        "l2AtReferenceHSK": "0.3167905",
+        "l2AtReferenceUSDT": "0.025166",
+        "l1DataFeeHSK": "0.000315752856548858",
+        "operatorFeeHSK": "0",
+        "totalAtReferenceHSK": "0.317106252856548858",
+        "totalAtReferenceUSDT": "0.025191",
+        "effectiveGasPriceGwei": "501.001002",
+        "l2AtEffectivePriceHSK": "0.317424715848162",
+        "usdtConversion": "QuoterV2 exact-output USDT->WHSK for the same amount, at the settlement block"
+      },
+      "route": "DIRECT_MATCH",
+      "seller": {
+        "receivedUSDT": "0.0396",
+        "dexBenchmarkUSDT": "0.03948",
+        "improvementUSDT": "0.00012",
+        "improvementPct": "0.3040",
+        "feeUSDT": "0"
+      },
+      "buyer": {
+        "spentUSDT": "0.0396",
+        "dexBenchmarkUSDT": "0.03972",
+        "improvementUSDT": "0.00012",
+        "improvementPct": "0.3021",
+        "feeUSDT": "0"
+      },
+      "improvementMicroUSDT": {
+        "seller": 120,
+        "buyer": 120
+      },
+      "bothStrictlyBetterThanDex": true,
+      "operatorLossAccepted": {
+        "operatorCostNotChargedMicroUSDT": "7812",
+        "note": "--accept-operator-loss: the operator pays the settlement gas and charges no fee"
+      },
+      "feeTotalUSDT": "0",
+      "operatorNetUSDT": {
+        "feeMinusCostAtReference": "-0.025191",
+        "note": "fee revenue minus (gas x reference price + L1 data fee + operator fee)"
+      },
+      "balances": {
+        "seller": {
+          "before": {
+            "HSK": "80947661895000000",
+            "WHSK": "500000000000000000",
+            "USDT": "0"
+          },
+          "after": {
+            "HSK": "80947661895000000",
+            "WHSK": "0",
+            "USDT": "39600"
+          },
+          "delta": {
+            "HSK": "0",
+            "WHSK": "-500000000000000000",
+            "USDT": "39600"
+          }
+        },
+        "buyer": {
+          "before": {
+            "HSK": "113652227304000000",
+            "WHSK": "0",
+            "USDT": "40620"
+          },
+          "after": {
+            "HSK": "113652227304000000",
+            "WHSK": "500000000000000000",
+            "USDT": "1020"
+          },
+          "delta": {
+            "HSK": "0",
+            "WHSK": "500000000000000000",
+            "USDT": "-39600"
+          }
+        },
+        "feeRecipient": {
+          "before": {
+            "HSK": "678327953249773429",
+            "WHSK": "0",
+            "USDT": "0"
+          },
+          "after": {
+            "HSK": "678327953249773429",
+            "WHSK": "0",
+            "USDT": "0"
+          },
+          "delta": {
+            "HSK": "0",
+            "WHSK": "0",
+            "USDT": "0"
+          }
+        },
+        "operator": {
+          "before": {
+            "HSK": "10000000000000000000000",
+            "WHSK": "0",
+            "USDT": "0"
+          },
+          "after": {
+            "HSK": "9999682575284151838000",
+            "WHSK": "0",
+            "USDT": "0"
+          },
+          "delta": {
+            "HSK": "-317424715848162000",
+            "WHSK": "0",
+            "USDT": "0"
+          }
+        }
+      },
+      "receiptReport": {
+        "status": "Confirmed",
+        "txHash": "0x1fcc644006bea2643bbe4a8ee9c7b4f821636666e7f98b3c402458413e455355",
+        "block": 30985771,
+        "receiptStatus": 1,
+        "gasUsed": 633581,
+        "l2GasWei": "317424715848162000",
+        "fills": {
+          "0x6bece91bc2c2fda0dbd096461826d08a4f1d32406d02f9d2b0505ac9cfc61c1c": {
+            "spent": "500000000000000000",
+            "received": "39600",
+            "feeUSDT": "0",
+            "cumulativeWHSK": "500000000000000000",
+            "benchmarkUSDT": "39480"
+          },
+          "0x1b642a72666be08a523e7f0f77979ca0c48cb7b8bc485a7c39b34a703ff07733": {
+            "spent": "39600",
+            "received": "500000000000000000",
+            "feeUSDT": "0",
+            "cumulativeWHSK": "500000000000000000",
+            "benchmarkUSDT": "39720"
+          }
+        },
+        "realizedSavings": null,
+        "tokenOrder": [
+          "WHSK",
+          "USDT"
+        ],
+        "blockBalancesBefore": [
+          [
+            500000000000000000,
+            0
+          ],
+          [
+            0,
+            40620
+          ]
+        ],
+        "blockBalancesAfter": [
+          [
+            0,
+            39600
+          ],
+          [
+            500000000000000000,
+            1020
+          ]
+        ]
+      },
+      "setupTxs": [
+        {
+          "step": "seller wraps 0.5 HSK to WHSK (deposit)",
+          "sender": "0x8D672b4B0Cb99e5006eb0D7c4c7FF789dF38DB96",
+          "gasLimit": 74820,
+          "valueWei": "500000000000000000",
+          "status": 1,
+          "l1FeeEstimateWei": "83836417672401",
+          "tx": "0xd2fe2796d158d3463992c71af38c58023c16f87dd9b0cba88da770fef5a73d2a",
+          "block": 30985752,
+          "gasUsed": 51856,
+          "effectiveGasPriceWei": "500001000000",
+          "l2FeeHSK": "0.025928051856"
+        },
+        {
+          "step": "seller approves 0.5 WHSK to the settlement contract",
+          "sender": "0x8D672b4B0Cb99e5006eb0D7c4c7FF789dF38DB96",
+          "gasLimit": 67811,
+          "valueWei": "0",
+          "status": 1,
+          "l1FeeEstimateWei": "103871083858064",
+          "tx": "0x931dd4c85b50a674a432b56dce89ab7b60877250ad2ce95cce2c9657b8d1ff65",
+          "block": 30985753,
+          "gasUsed": 46249,
+          "effectiveGasPriceWei": "500001000000",
+          "l2FeeHSK": "0.023124546249"
+        },
+        {
+          "step": "buyer swaps 0.514427216161471275 HSK for at least 0.040218 USDT on HSKSwap (exactInputSingle, native HSK)",
+          "sender": "0x787ed543a0430B0A9C970FAD2FCBC41d120B407f",
+          "gasLimit": 197491,
+          "valueWei": "514427216161471275",
+          "status": 1,
+          "l1FeeEstimateWei": "149404416098206",
+          "tx": "0x8ec9127d82fe6f532801c168a6cde75877f6ed5464fa8d479bb355c167421eeb",
+          "block": 30985754,
+          "gasUsed": 126513,
+          "effectiveGasPriceWei": "500001000000",
+          "l2FeeHSK": "0.063256626513"
+        },
+        {
+          "step": "buyer approves 0.040218 USDT to the settlement contract",
+          "sender": "0x787ed543a0430B0A9C970FAD2FCBC41d120B407f",
+          "gasLimit": 67728,
+          "valueWei": "0",
+          "status": 1,
+          "l1FeeEstimateWei": "100228417278852",
+          "tx": "0x92213510944121ce985c03362f26384fee69bdb9a4f847b9fcf6fae4b0543cff",
+          "block": 30985755,
+          "gasUsed": 46183,
+          "effectiveGasPriceWei": "500001000000",
+          "l2FeeHSK": "0.023091546183"
+        }
+      ]
+    }
+  ],
+  "finishedAt": "2026-12-03T17:24:19.720959+00:00"
+}
