@@ -1,0 +1,1810 @@
+{
+  "retail": {
+    "chainId": 31337,
+    "upstreamBlock": 30592078,
+    "upstreamHash": "0x8e9ec7357cca666d04911b91bb3f5cf0292a7b4e5150a4e6febe30daa1280bda",
+    "executionVenue": "Local Anvil IPC",
+    "costEvidence": "Configured bounds",
+    "cases": [
+      {
+        "id": "case1",
+        "title": "Full direct market match",
+        "buyerQuantity": "1000",
+        "sellerFloor": "0.080",
+        "buyerCeiling": "0.082",
+        "buyerFeeCap": "0.005",
+        "buyerSaving": "0.01",
+        "residual": false,
+        "sellerQuantity": "1000",
+        "markers": {
+          "buyerPriceTyping": {
+            "atSeconds": 1.607
+          },
+          "buyerPriceEntered": {
+            "atSeconds": 2.743
+          },
+          "buyer": {
+            "atSeconds": 3.919,
+            "filename": "case1-buyer.png"
+          },
+          "humanStart": {
+            "atSeconds": 4.663
+          },
+          "marketSelected": {
+            "atSeconds": 5.451
+          },
+          "sellChoice": {
+            "atSeconds": 5.909
+          },
+          "sellSelected": {
+            "atSeconds": 6.697
+          },
+          "priceFocused": {
+            "atSeconds": 8.134
+          },
+          "priceTyping": {
+            "atSeconds": 8.869
+          },
+          "priceEntered": {
+            "atSeconds": 10.207
+          },
+          "humanEnd": {
+            "atSeconds": 11.458
+          },
+          "dexChoice": {
+            "atSeconds": 11.996
+          },
+          "dexSelected": {
+            "atSeconds": 12.587
+          },
+          "seller": {
+            "atSeconds": 13.108,
+            "filename": "case1-seller.png"
+          },
+          "quote": {
+            "atSeconds": 14.516,
+            "filename": "case1-quote.png"
+          },
+          "beforeOrder": {
+            "atSeconds": 16.032
+          },
+          "orderClick": {
+            "atSeconds": 17.089
+          },
+          "confirmed": {
+            "atSeconds": 22.458,
+            "filename": "case1-confirmed.png"
+          }
+        },
+        "preview": {
+          "total": 0.515125,
+          "seller": 0.257562,
+          "buyer": 0.257563,
+          "legs": [
+            {
+              "label": "Direct",
+              "qty": 1000
+            }
+          ],
+          "routeCosts": {
+            "service": 0.0012,
+            "settlement": 0.00007,
+            "network": 0.0003,
+            "approval": 0,
+            "buffer": 0.00002,
+            "other": 0,
+            "total": 0.00159,
+            "benchmark": 0
+          }
+        },
+        "round": {
+          "block": "30592081",
+          "hash": "0x1d54c1f9cde604250e8311a6ee3e496f1060f0f3c7561d89f0e0b3fae2a23a4e",
+          "evidence": "FORK_SIMULATION"
+        },
+        "dexBenchmark": {
+          "kind": "DEX_ONLY",
+          "eligible": false,
+          "reason": "REFERENCE_ONLY",
+          "totalEstimatedSavingsUSDT": "-0.000195",
+          "whsk": "1000",
+          "dexWHSK": "1000",
+          "serviceFeeCapacityUSDT": null,
+          "serviceFeeRequiredUSDT": null,
+          "legs": [],
+          "sides": [
+            {
+              "role": "seller",
+              "dexBenchmarkGrossUSDT": "80.558131",
+              "routeGrossUSDT": "80.558131",
+              "estimatedNetSavingsUSDT": "-0.000195",
+              "signedFeeCapUSDT": null,
+              "signedMinSavingUSDT": null,
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            }
+          ]
+        },
+        "alternatives": [
+          {
+            "kind": "DEX_ONLY",
+            "eligible": false,
+            "reason": "REFERENCE_ONLY",
+            "totalEstimatedSavingsUSDT": "-0.000195",
+            "whsk": "1000",
+            "dexWHSK": "1000",
+            "serviceFeeCapacityUSDT": null,
+            "serviceFeeRequiredUSDT": null,
+            "legs": [],
+            "sides": [
+              {
+                "role": "seller",
+                "dexBenchmarkGrossUSDT": "80.558131",
+                "routeGrossUSDT": "80.558131",
+                "estimatedNetSavingsUSDT": "-0.000195",
+                "signedFeeCapUSDT": null,
+                "signedMinSavingUSDT": null,
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "DIRECT_MATCH",
+            "eligible": true,
+            "reason": null,
+            "totalEstimatedSavingsUSDT": "0.515125",
+            "whsk": "1000",
+            "dexWHSK": "0",
+            "serviceFeeCapacityUSDT": "0.005",
+            "serviceFeeRequiredUSDT": "0.0012",
+            "legs": [
+              {
+                "role": "buyer",
+                "whsk": "1000",
+                "usdt": "80.815888"
+              }
+            ],
+            "sides": [
+              {
+                "role": "seller",
+                "dexBenchmarkGrossUSDT": "80.558131",
+                "routeGrossUSDT": "80.815888",
+                "estimatedNetSavingsUSDT": "0.257562",
+                "signedFeeCapUSDT": "0",
+                "signedMinSavingUSDT": "0.01",
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              },
+              {
+                "role": "buyer",
+                "dexBenchmarkGrossUSDT": "81.074846",
+                "routeGrossUSDT": "80.815888",
+                "estimatedNetSavingsUSDT": "0.257563",
+                "signedFeeCapUSDT": "0.005",
+                "signedMinSavingUSDT": "0.01",
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0.0012",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              }
+            ]
+          }
+        ],
+        "selected": {
+          "kind": "DIRECT_MATCH",
+          "eligible": true,
+          "reason": null,
+          "totalEstimatedSavingsUSDT": "0.515125",
+          "whsk": "1000",
+          "dexWHSK": "0",
+          "serviceFeeCapacityUSDT": "0.005",
+          "serviceFeeRequiredUSDT": "0.0012",
+          "legs": [
+            {
+              "role": "buyer",
+              "whsk": "1000",
+              "usdt": "80.815888"
+            }
+          ],
+          "sides": [
+            {
+              "role": "seller",
+              "dexBenchmarkGrossUSDT": "80.558131",
+              "routeGrossUSDT": "80.815888",
+              "estimatedNetSavingsUSDT": "0.257562",
+              "signedFeeCapUSDT": "0",
+              "signedMinSavingUSDT": "0.01",
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            },
+            {
+              "role": "buyer",
+              "dexBenchmarkGrossUSDT": "81.074846",
+              "routeGrossUSDT": "80.815888",
+              "estimatedNetSavingsUSDT": "0.257563",
+              "signedFeeCapUSDT": "0.005",
+              "signedMinSavingUSDT": "0.01",
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0.0012",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            }
+          ]
+        },
+        "priceUSDTperWHSK": 0.080815888,
+        "midpointUSDTperWHSK": 0.081,
+        "receipt": {
+          "chainId": 31337,
+          "transactionHash": "0x62ea0e09ab6a544f0ab4644fd8698c4a95037f493d331332a04a29f6b03d4a95",
+          "status": 1,
+          "blockNumber": 30592082,
+          "blockHash": "0xc7558ca5b9db973da6c63c39b99cefafd76c45be9acc3cb2e175a40fa71ae4a4",
+          "gasUsed": 535693,
+          "effectiveGasPriceWei": "603532056828",
+          "gasPaidWei": "323307898118361804",
+          "balancesBefore": {
+            "seller": {
+              "WHSK_raw": "10000000000000000000000",
+              "USDT_micro": "0"
+            },
+            "buyer": {
+              "WHSK_raw": "0",
+              "USDT_micro": "1000000000"
+            }
+          },
+          "balancesAfter": {
+            "seller": {
+              "WHSK_raw": "9000000000000000000000",
+              "USDT_micro": "80815888"
+            },
+            "buyer": {
+              "WHSK_raw": "1000000000000000000000",
+              "USDT_micro": "919182912"
+            }
+          },
+          "configuredOperatorCostMicroUSDT": 700,
+          "configuredOperatorProfitMicroUSDT": 500,
+          "participants": [
+            {
+              "role": "seller",
+              "fixedWHSK": "1000",
+              "usdtSpent": null,
+              "usdtReceived": "80.815888",
+              "serviceFeeUSDT": "0",
+              "benchmarkUSDT": "80.558131"
+            },
+            {
+              "role": "buyer",
+              "fixedWHSK": "1000",
+              "usdtSpent": "80.817088",
+              "usdtReceived": null,
+              "serviceFeeUSDT": "0.0012",
+              "benchmarkUSDT": "81.074846"
+            }
+          ],
+          "uiStatus": "Confirmed",
+          "uiLegs": [
+            {
+              "label": "Direct",
+              "qty": 1000
+            }
+          ]
+        },
+        "video": "case1.mp4"
+      },
+      {
+        "id": "case2",
+        "title": "Direct matching with a HSKSwap remainder",
+        "buyerQuantity": "600",
+        "sellerFloor": "0.080",
+        "buyerCeiling": "0.082",
+        "buyerFeeCap": "0.004",
+        "buyerSaving": "0.01",
+        "residual": true,
+        "sellerQuantity": "1000",
+        "markers": {
+          "buyerPriceTyping": {
+            "atSeconds": 3.172
+          },
+          "buyerPriceEntered": {
+            "atSeconds": 4.362
+          },
+          "buyer": {
+            "atSeconds": 5.35,
+            "filename": "case2-buyer.png"
+          },
+          "humanStart": {
+            "atSeconds": 6.216
+          },
+          "marketSelected": {
+            "atSeconds": 7.185
+          },
+          "sellChoice": {
+            "atSeconds": 7.662
+          },
+          "sellSelected": {
+            "atSeconds": 8.453
+          },
+          "priceFocused": {
+            "atSeconds": 9.999
+          },
+          "priceTyping": {
+            "atSeconds": 10.817
+          },
+          "priceEntered": {
+            "atSeconds": 12.196
+          },
+          "humanEnd": {
+            "atSeconds": 13.447
+          },
+          "dexChoice": {
+            "atSeconds": 14.02
+          },
+          "dexSelected": {
+            "atSeconds": 14.586
+          },
+          "seller": {
+            "atSeconds": 15.071,
+            "filename": "case2-seller.png"
+          },
+          "quote": {
+            "atSeconds": 15.72,
+            "filename": "case2-quote.png"
+          },
+          "beforeOrder": {
+            "atSeconds": 16.803
+          },
+          "orderClick": {
+            "atSeconds": 17.857
+          },
+          "confirmed": {
+            "atSeconds": 20.635,
+            "filename": "case2-confirmed.png"
+          }
+        },
+        "preview": {
+          "total": 0.308404,
+          "seller": 0.154202,
+          "buyer": 0.154202,
+          "legs": [
+            {
+              "label": "Direct",
+              "qty": 600
+            },
+            {
+              "label": "DEX",
+              "qty": 400
+            }
+          ],
+          "routeCosts": {
+            "service": 0.0012,
+            "settlement": 0.00007,
+            "network": 0.0003,
+            "approval": 0,
+            "buffer": 0.00002,
+            "other": 0,
+            "total": 0.00159,
+            "benchmark": 0
+          }
+        },
+        "round": {
+          "block": "30592082",
+          "hash": "0xc7558ca5b9db973da6c63c39b99cefafd76c45be9acc3cb2e175a40fa71ae4a4",
+          "evidence": "FORK_SIMULATION"
+        },
+        "dexBenchmark": {
+          "kind": "DEX_ONLY",
+          "eligible": false,
+          "reason": "REFERENCE_ONLY",
+          "totalEstimatedSavingsUSDT": "-0.000195",
+          "whsk": "1000",
+          "dexWHSK": "1000",
+          "serviceFeeCapacityUSDT": null,
+          "serviceFeeRequiredUSDT": null,
+          "legs": [],
+          "sides": [
+            {
+              "role": "seller",
+              "dexBenchmarkGrossUSDT": "80.558131",
+              "routeGrossUSDT": "80.558131",
+              "estimatedNetSavingsUSDT": "-0.000195",
+              "signedFeeCapUSDT": null,
+              "signedMinSavingUSDT": null,
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            }
+          ]
+        },
+        "alternatives": [
+          {
+            "kind": "DEX_ONLY",
+            "eligible": false,
+            "reason": "REFERENCE_ONLY",
+            "totalEstimatedSavingsUSDT": "-0.000195",
+            "whsk": "1000",
+            "dexWHSK": "1000",
+            "serviceFeeCapacityUSDT": null,
+            "serviceFeeRequiredUSDT": null,
+            "legs": [],
+            "sides": [
+              {
+                "role": "seller",
+                "dexBenchmarkGrossUSDT": "80.558131",
+                "routeGrossUSDT": "80.558131",
+                "estimatedNetSavingsUSDT": "-0.000195",
+                "signedFeeCapUSDT": null,
+                "signedMinSavingUSDT": null,
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "HYBRID_MATCH",
+            "eligible": true,
+            "reason": null,
+            "totalEstimatedSavingsUSDT": "0.308404",
+            "whsk": "1000",
+            "dexWHSK": "400",
+            "serviceFeeCapacityUSDT": "0.004",
+            "serviceFeeRequiredUSDT": "0.0012",
+            "legs": [
+              {
+                "role": "buyer",
+                "whsk": "600",
+                "usdt": "48.485563"
+              }
+            ],
+            "sides": [
+              {
+                "role": "seller",
+                "dexBenchmarkGrossUSDT": "80.558131",
+                "routeGrossUSDT": "80.712528",
+                "estimatedNetSavingsUSDT": "0.154202",
+                "signedFeeCapUSDT": "0",
+                "signedMinSavingUSDT": "0.01",
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              },
+              {
+                "role": "buyer",
+                "dexBenchmarkGrossUSDT": "48.64116",
+                "routeGrossUSDT": "48.485563",
+                "estimatedNetSavingsUSDT": "0.154202",
+                "signedFeeCapUSDT": "0.004",
+                "signedMinSavingUSDT": "0.01",
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0.0012",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              }
+            ]
+          }
+        ],
+        "selected": {
+          "kind": "HYBRID_MATCH",
+          "eligible": true,
+          "reason": null,
+          "totalEstimatedSavingsUSDT": "0.308404",
+          "whsk": "1000",
+          "dexWHSK": "400",
+          "serviceFeeCapacityUSDT": "0.004",
+          "serviceFeeRequiredUSDT": "0.0012",
+          "legs": [
+            {
+              "role": "buyer",
+              "whsk": "600",
+              "usdt": "48.485563"
+            }
+          ],
+          "sides": [
+            {
+              "role": "seller",
+              "dexBenchmarkGrossUSDT": "80.558131",
+              "routeGrossUSDT": "80.712528",
+              "estimatedNetSavingsUSDT": "0.154202",
+              "signedFeeCapUSDT": "0",
+              "signedMinSavingUSDT": "0.01",
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            },
+            {
+              "role": "buyer",
+              "dexBenchmarkGrossUSDT": "48.64116",
+              "routeGrossUSDT": "48.485563",
+              "estimatedNetSavingsUSDT": "0.154202",
+              "signedFeeCapUSDT": "0.004",
+              "signedMinSavingUSDT": "0.01",
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0.0012",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            }
+          ]
+        },
+        "priceUSDTperWHSK": 0.08080927166666667,
+        "midpointUSDTperWHSK": 0.081,
+        "receipt": {
+          "chainId": 31337,
+          "transactionHash": "0x03d3a4a60d1b951862574021d4dfc5e7d6fe47dcdbeb6399d1fdf1765cb41f01",
+          "status": 1,
+          "blockNumber": 30592083,
+          "blockHash": "0xe1f290f6d394464066a0730484c964e2db4aa56492ad4faf80f409eab3fdc80a",
+          "gasUsed": 669724,
+          "effectiveGasPriceWei": "603532056828",
+          "gasPaidWei": "404199903227075472",
+          "balancesBefore": {
+            "seller": {
+              "WHSK_raw": "9000000000000000000000",
+              "USDT_micro": "80815888"
+            },
+            "buyer": {
+              "WHSK_raw": "1000000000000000000000",
+              "USDT_micro": "919182912"
+            }
+          },
+          "balancesAfter": {
+            "seller": {
+              "WHSK_raw": "8000000000000000000000",
+              "USDT_micro": "161528416"
+            },
+            "buyer": {
+              "WHSK_raw": "1600000000000000000000",
+              "USDT_micro": "870696149"
+            }
+          },
+          "configuredOperatorCostMicroUSDT": 700,
+          "configuredOperatorProfitMicroUSDT": 500,
+          "participants": [
+            {
+              "role": "seller",
+              "fixedWHSK": "1000",
+              "usdtSpent": null,
+              "usdtReceived": "80.712528",
+              "serviceFeeUSDT": "0",
+              "benchmarkUSDT": "80.558131"
+            },
+            {
+              "role": "buyer",
+              "fixedWHSK": "600",
+              "usdtSpent": "48.486763",
+              "usdtReceived": null,
+              "serviceFeeUSDT": "0.0012",
+              "benchmarkUSDT": "48.64116"
+            }
+          ],
+          "uiStatus": "Confirmed",
+          "uiLegs": [
+            {
+              "label": "Direct",
+              "qty": 600
+            },
+            {
+              "label": "DEX",
+              "qty": 400
+            }
+          ]
+        },
+        "video": "case2.mp4"
+      },
+      {
+        "id": "case3",
+        "title": "Price selection within both signed limits",
+        "buyerQuantity": "1000",
+        "sellerFloor": "0.08070",
+        "buyerCeiling": "0.08180",
+        "buyerFeeCap": "0.0012",
+        "buyerSaving": "0.34",
+        "residual": false,
+        "sellerQuantity": "1000",
+        "markers": {
+          "buyerPriceTyping": {
+            "atSeconds": 1.383
+          },
+          "buyerPriceEntered": {
+            "atSeconds": 3.087
+          },
+          "buyer": {
+            "atSeconds": 4.701,
+            "filename": "case3-buyer.png"
+          },
+          "humanStart": {
+            "atSeconds": 5.637
+          },
+          "marketSelected": {
+            "atSeconds": 6.604
+          },
+          "sellChoice": {
+            "atSeconds": 7.09
+          },
+          "sellSelected": {
+            "atSeconds": 8.046
+          },
+          "priceFocused": {
+            "atSeconds": 9.533
+          },
+          "priceTyping": {
+            "atSeconds": 10.275
+          },
+          "priceEntered": {
+            "atSeconds": 12.164
+          },
+          "humanEnd": {
+            "atSeconds": 13.416
+          },
+          "dexChoice": {
+            "atSeconds": 14.05
+          },
+          "dexSelected": {
+            "atSeconds": 14.629
+          },
+          "seller": {
+            "atSeconds": 15.09,
+            "filename": "case3-seller.png"
+          },
+          "quote": {
+            "atSeconds": 15.7,
+            "filename": "case3-quote.png"
+          },
+          "beforeOrder": {
+            "atSeconds": 16.752
+          },
+          "orderClick": {
+            "atSeconds": 17.805
+          },
+          "confirmed": {
+            "atSeconds": 20.514,
+            "filename": "case3-confirmed.png"
+          }
+        },
+        "preview": {
+          "total": 0.515045,
+          "seller": 0.175045,
+          "buyer": 0.34,
+          "legs": [
+            {
+              "label": "Direct",
+              "qty": 1000
+            }
+          ],
+          "routeCosts": {
+            "service": 0.0012,
+            "settlement": 0.00007,
+            "network": 0.0003,
+            "approval": 0,
+            "buffer": 0.00002,
+            "other": 0,
+            "total": 0.00159,
+            "benchmark": 0
+          }
+        },
+        "round": {
+          "block": "30592083",
+          "hash": "0xe1f290f6d394464066a0730484c964e2db4aa56492ad4faf80f409eab3fdc80a",
+          "evidence": "FORK_SIMULATION"
+        },
+        "dexBenchmark": {
+          "kind": "DEX_ONLY",
+          "eligible": false,
+          "reason": "REFERENCE_ONLY",
+          "totalEstimatedSavingsUSDT": "-0.000195",
+          "whsk": "1000",
+          "dexWHSK": "1000",
+          "serviceFeeCapacityUSDT": null,
+          "serviceFeeRequiredUSDT": null,
+          "legs": [],
+          "sides": [
+            {
+              "role": "seller",
+              "dexBenchmarkGrossUSDT": "80.545756",
+              "routeGrossUSDT": "80.545756",
+              "estimatedNetSavingsUSDT": "-0.000195",
+              "signedFeeCapUSDT": null,
+              "signedMinSavingUSDT": null,
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            }
+          ]
+        },
+        "alternatives": [
+          {
+            "kind": "DEX_ONLY",
+            "eligible": false,
+            "reason": "REFERENCE_ONLY",
+            "totalEstimatedSavingsUSDT": "-0.000195",
+            "whsk": "1000",
+            "dexWHSK": "1000",
+            "serviceFeeCapacityUSDT": null,
+            "serviceFeeRequiredUSDT": null,
+            "legs": [],
+            "sides": [
+              {
+                "role": "seller",
+                "dexBenchmarkGrossUSDT": "80.545756",
+                "routeGrossUSDT": "80.545756",
+                "estimatedNetSavingsUSDT": "-0.000195",
+                "signedFeeCapUSDT": null,
+                "signedMinSavingUSDT": null,
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "DIRECT_MATCH",
+            "eligible": true,
+            "reason": null,
+            "totalEstimatedSavingsUSDT": "0.515045",
+            "whsk": "1000",
+            "dexWHSK": "0",
+            "serviceFeeCapacityUSDT": "0.0012",
+            "serviceFeeRequiredUSDT": "0.0012",
+            "legs": [
+              {
+                "role": "buyer",
+                "whsk": "1000",
+                "usdt": "80.720996"
+              }
+            ],
+            "sides": [
+              {
+                "role": "seller",
+                "dexBenchmarkGrossUSDT": "80.545756",
+                "routeGrossUSDT": "80.720996",
+                "estimatedNetSavingsUSDT": "0.175045",
+                "signedFeeCapUSDT": "0",
+                "signedMinSavingUSDT": "0.01",
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              },
+              {
+                "role": "buyer",
+                "dexBenchmarkGrossUSDT": "81.062391",
+                "routeGrossUSDT": "80.720996",
+                "estimatedNetSavingsUSDT": "0.34",
+                "signedFeeCapUSDT": "0.0012",
+                "signedMinSavingUSDT": "0.34",
+                "costBoundsUSDT": {
+                  "dex_lower": "0",
+                  "l1": "0.00003",
+                  "l2": "0.00012",
+                  "settlement": "0.00003",
+                  "verification": "0.000005",
+                  "approval": "0",
+                  "service": "0.0012",
+                  "other": "0",
+                  "margin": "0.00001"
+                }
+              }
+            ]
+          }
+        ],
+        "selected": {
+          "kind": "DIRECT_MATCH",
+          "eligible": true,
+          "reason": null,
+          "totalEstimatedSavingsUSDT": "0.515045",
+          "whsk": "1000",
+          "dexWHSK": "0",
+          "serviceFeeCapacityUSDT": "0.0012",
+          "serviceFeeRequiredUSDT": "0.0012",
+          "legs": [
+            {
+              "role": "buyer",
+              "whsk": "1000",
+              "usdt": "80.720996"
+            }
+          ],
+          "sides": [
+            {
+              "role": "seller",
+              "dexBenchmarkGrossUSDT": "80.545756",
+              "routeGrossUSDT": "80.720996",
+              "estimatedNetSavingsUSDT": "0.175045",
+              "signedFeeCapUSDT": "0",
+              "signedMinSavingUSDT": "0.01",
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            },
+            {
+              "role": "buyer",
+              "dexBenchmarkGrossUSDT": "81.062391",
+              "routeGrossUSDT": "80.720996",
+              "estimatedNetSavingsUSDT": "0.34",
+              "signedFeeCapUSDT": "0.0012",
+              "signedMinSavingUSDT": "0.34",
+              "costBoundsUSDT": {
+                "dex_lower": "0",
+                "l1": "0.00003",
+                "l2": "0.00012",
+                "settlement": "0.00003",
+                "verification": "0.000005",
+                "approval": "0",
+                "service": "0.0012",
+                "other": "0",
+                "margin": "0.00001"
+              }
+            }
+          ]
+        },
+        "priceUSDTperWHSK": 0.080720996,
+        "midpointUSDTperWHSK": 0.08124999999999999,
+        "receipt": {
+          "chainId": 31337,
+          "transactionHash": "0xf5278c6e89d653d9d0677a8b2d0e654d3eb1ee816dc7e9013f54a01dd283bc66",
+          "status": 1,
+          "blockNumber": 30592084,
+          "blockHash": "0xb063480cc33d7bf0a53aed007ee68cd73fc3de8e8d7b8ad583cbc0386871c5ff",
+          "gasUsed": 484403,
+          "effectiveGasPriceWei": "603532056828",
+          "gasPaidWei": "292352738923653684",
+          "balancesBefore": {
+            "seller": {
+              "WHSK_raw": "8000000000000000000000",
+              "USDT_micro": "161528416"
+            },
+            "buyer": {
+              "WHSK_raw": "1600000000000000000000",
+              "USDT_micro": "870696149"
+            }
+          },
+          "balancesAfter": {
+            "seller": {
+              "WHSK_raw": "7000000000000000000000",
+              "USDT_micro": "242249412"
+            },
+            "buyer": {
+              "WHSK_raw": "2600000000000000000000",
+              "USDT_micro": "789973953"
+            }
+          },
+          "configuredOperatorCostMicroUSDT": 700,
+          "configuredOperatorProfitMicroUSDT": 500,
+          "participants": [
+            {
+              "role": "seller",
+              "fixedWHSK": "1000",
+              "usdtSpent": null,
+              "usdtReceived": "80.720996",
+              "serviceFeeUSDT": "0",
+              "benchmarkUSDT": "80.545756"
+            },
+            {
+              "role": "buyer",
+              "fixedWHSK": "1000",
+              "usdtSpent": "80.722196",
+              "usdtReceived": null,
+              "serviceFeeUSDT": "0.0012",
+              "benchmarkUSDT": "81.062391"
+            }
+          ],
+          "uiStatus": "Confirmed",
+          "uiLegs": [
+            {
+              "label": "Direct",
+              "qty": 1000
+            }
+          ]
+        },
+        "video": "case3.mp4"
+      }
+    ],
+    "failures": []
+  },
+  "institutional": {
+    "health": {
+      "execution": "MOCK",
+      "privateLedger": "MOCK"
+    },
+    "localOrders": [
+      {
+        "case": "immediate",
+        "video": "entry-immediate.mp4",
+        "frames": {
+          "accepted": "entry-immediate-accepted.png"
+        },
+        "timestamps": {
+          "entryStart": 0.002,
+          "sideSelected": 0.755,
+          "sellSelected": 0.755,
+          "quantityEntered": 2.992,
+          "priceTyping": 4.531,
+          "priceEntered": 5.634,
+          "placeClick": 7.569,
+          "accepted": 8.487
+        },
+        "side": "Sell",
+        "market": "HSK / USD",
+        "quantity": "100",
+        "limitPrice": "0.20",
+        "visibleInitialStatus": "Matched",
+        "visibleFilledStatus": "Matched",
+        "orderFingerprint": "8e99e36b5f",
+        "before": {
+          "status": "FILLED",
+          "limitPrice": "0.2",
+          "filledQuantity": "100",
+          "remainingQuantity": "0",
+          "fills": [
+            {
+              "price": "0.21",
+              "quantity": "100",
+              "notional": "21",
+              "timestamp": 1796221692
+            }
+          ]
+        },
+        "after": {
+          "status": "FILLED",
+          "limitPrice": "0.2",
+          "filledQuantity": "100",
+          "remainingQuantity": "0",
+          "fills": [
+            {
+              "price": "0.21",
+              "quantity": "100",
+              "notional": "21",
+              "timestamp": 1796221692
+            }
+          ]
+        },
+        "browserEncryptedPosts": 2
+      },
+      {
+        "case": "pending",
+        "video": "entry-pending.mp4",
+        "frames": {
+          "accepted": "entry-pending-accepted.png"
+        },
+        "timestamps": {
+          "entryStart": 0.005,
+          "sideSelected": 1.024,
+          "quantityEntered": 2.97,
+          "priceTyping": 4.182,
+          "priceEntered": 5.316,
+          "placeClick": 6.718,
+          "accepted": 6.953
+        },
+        "side": "Buy",
+        "market": "HSK / USD",
+        "quantity": "120",
+        "limitPrice": "0.10",
+        "visibleInitialStatus": "Pending",
+        "visibleFilledStatus": null,
+        "orderFingerprint": "053a0fca43",
+        "before": {
+          "status": "OPEN",
+          "limitPrice": "0.1",
+          "filledQuantity": "0",
+          "remainingQuantity": "120",
+          "fills": []
+        },
+        "after": {
+          "status": "OPEN",
+          "limitPrice": "0.1",
+          "filledQuantity": "0",
+          "remainingQuantity": "120",
+          "fills": []
+        },
+        "browserEncryptedPosts": 1,
+        "afterOtherFill": {
+          "status": "OPEN",
+          "limitPrice": "0.1",
+          "filledQuantity": "0",
+          "remainingQuantity": "120",
+          "fills": []
+        }
+      },
+      {
+        "case": "pending-to-filled",
+        "video": "entry-pending-to-filled.mp4",
+        "frames": {
+          "accepted": "entry-pending-to-filled-accepted.png",
+          "filled": "entry-pending-to-filled-filled.png"
+        },
+        "timestamps": {
+          "entryStart": 0.001,
+          "sideSelected": 0.732,
+          "sellSelected": 0.732,
+          "quantityEntered": 2.507,
+          "priceTyping": 3.639,
+          "priceEntered": 4.699,
+          "placeClick": 6.053,
+          "accepted": 6.215,
+          "peerArrival": 7.755,
+          "filledVisible": 9.573,
+          "filledDetails": 9.633
+        },
+        "side": "Sell",
+        "market": "HSK / USD",
+        "quantity": "160",
+        "limitPrice": "0.24",
+        "visibleInitialStatus": "Pending",
+        "visibleFilledStatus": "Matched",
+        "orderFingerprint": "9b3bafc07d",
+        "before": {
+          "status": "OPEN",
+          "limitPrice": "0.24",
+          "filledQuantity": "0",
+          "remainingQuantity": "160",
+          "fills": []
+        },
+        "after": {
+          "status": "FILLED",
+          "limitPrice": "0.24",
+          "filledQuantity": "160",
+          "remainingQuantity": "0",
+          "fills": [
+            {
+              "price": "0.24",
+              "quantity": "160",
+              "notional": "38.4",
+              "timestamp": 1796221714
+            }
+          ]
+        },
+        "browserEncryptedPosts": 2
+      }
+    ],
+    "signedRequests": {
+      "bodyFields": [
+        "ciphertext"
+      ],
+      "count": 9
+    },
+    "unauthorizedRead": "404",
+    "unauthenticatedRead": "401",
+    "externalRequests": 0,
+    "manualSettlements": 0,
+    "case4": {
+      "status": "FILLED",
+      "asset": "WHSK",
+      "route": [
+        {
+          "participant": "Authorized institution",
+          "lots": 60000
+        },
+        {
+          "participant": "Authorized market maker",
+          "lots": 40000
+        }
+      ],
+      "fillLots": 100000,
+      "sellerNetMicroUSDT": 8599997000,
+      "grossMicroUSDT": 8599999667,
+      "costsMicroUSDT": 2667,
+      "serviceFeeMicroUSDT": 667,
+      "improvementMicroUSDT": 599997000,
+      "weightedSettlementPriceUSDT": "0.08599999667",
+      "alternativeNetMicroUSDT": 8149998000,
+      "gainVsSingleMicroUSDT": 449999000,
+      "timestamps": {
+        "encryptedOrderAccepted": 1.3182719589999978,
+        "filledVisible": 1.5307382090000028
+      }
+    },
+    "case5": {
+      "status": "PENDING",
+      "remainingLots": 100,
+      "eligibleLots": 40,
+      "reason": "Allocated orders require an all-or-none authorized fill; 40 of 100 lots available",
+      "orderFingerprint": "fed7b5efa3",
+      "copilot": {
+        "request": "Why is my order pending?",
+        "tool": "get_private_order_status",
+        "state": "AVAILABLE"
+      },
+      "timestamps": {
+        "asked": 0.7187955829999991,
+        "answerVisible": 0.8599020829999936
+      }
+    },
+    "case6": {
+      "status": "FILLED",
+      "asset": "WETH",
+      "remainingLots": 0,
+      "addedLots": 60,
+      "fillLots": 100,
+      "sellerNetMicroUSDT": 8527000,
+      "grossMicroUSDT": 8529667,
+      "costsMicroUSDT": 2667,
+      "serviceFeeMicroUSDT": 667,
+      "improvementMicroUSDT": 527000,
+      "weightedSettlementPriceUSDT": "0.08529667",
+      "orderFingerprint": "fed7b5efa3",
+      "reconciled": true,
+      "timestamps": {
+        "authorizedArrival": 1.5479297920000026,
+        "filledVisible": 2.395588416999999
+      }
+    }
+  },
+  "copilot": {
+    "captureFolder": "chat",
+    "sameConversation": true,
+    "overview": {
+      "video": "overview.mp4",
+      "question": "How is the WHSK pool doing right now?",
+      "markers": {
+        "promptStart": 0.003,
+        "typing": 0.245,
+        "question": 2.783,
+        "send": 3.346,
+        "sent": 3.358,
+        "response": 15.455,
+        "tool": 7.941,
+        "results": 14.091,
+        "firstText": 14.104,
+        "answer": 15.668,
+        "pool": 16.203,
+        "activity": 16.717,
+        "sources": 17.307,
+        "end": 17.676
+      },
+      "frames": {
+        "question": {
+          "file": "overview-question.png"
+        },
+        "answer": {
+          "file": "overview-answer.png"
+        },
+        "pool": {
+          "file": "overview-pool.png"
+        },
+        "activity": {
+          "file": "overview-activity.png"
+        },
+        "sources": {
+          "file": "overview-sources.png"
+        }
+      },
+      "model": "qwen3:1.7b",
+      "answer": "1 WHSK is worth about **0.0804 USDT** in this pool. The pool charges **0.3%** per trade.\n\nIn the past **24 hours**, this pool had **20 buys** and **9 sells** of WHSK.",
+      "modelTools": [
+        "get_pool_state",
+        "get_pool_activity",
+        "get_price_impact"
+      ],
+      "llmCalls": 2,
+      "tokens": 864,
+      "fallback": null,
+      "latencyMs": 11999,
+      "conversationFingerprint": "1c53b9e89c841229",
+      "sources": [
+        {
+          "network": "HashKey Chain Mainnet",
+          "chainId": 177,
+          "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+          "block": "30937843",
+          "observedAt": 1796222821,
+          "fetchedAt": 1796222825,
+          "status": "LIVE",
+          "explorer": "https://hsk.blockscout.com",
+          "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+          "blockExplorer": "https://hsk.blockscout.com/block/30937843"
+        },
+        {
+          "network": "HashKey Chain Mainnet",
+          "chainId": 177,
+          "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+          "block": "30937843",
+          "observedAt": 1796222821,
+          "fetchedAt": 1796222825,
+          "status": "LIVE",
+          "explorer": "https://hsk.blockscout.com",
+          "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+          "blockExplorer": "https://hsk.blockscout.com/block/30937843",
+          "anchorStatus": "CACHED"
+        }
+      ],
+      "results": [
+        {
+          "tool": "get_pool_state",
+          "state": "AVAILABLE",
+          "facts": {
+            "Pair": "WHSK / USDT",
+            "Spot price": "0.080393629285 USDT per WHSK",
+            "Pool fee": "0.3%",
+            "Active liquidity (L)": "1475813786831558685",
+            "Pool WHSK balance": "5206765.309342755890635147 WHSK",
+            "Pool USDT balance": "418525.007762 USDT",
+            "Token order": "WHSK (18) / USDT (6)"
+          },
+          "source": {
+            "network": "HashKey Chain Mainnet",
+            "chainId": 177,
+            "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+            "block": "30937843",
+            "observedAt": 1796222821,
+            "fetchedAt": 1796222825,
+            "status": "LIVE",
+            "explorer": "https://hsk.blockscout.com",
+            "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+            "blockExplorer": "https://hsk.blockscout.com/block/30937843"
+          },
+          "message": "Balances show tokens held by the pool. Active liquidity uses the pool's internal L units.",
+          "data": {
+            "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+            "token0": "0xb210d2120d57b758ee163cffb43e73728c471cf1",
+            "token1": "0xf1b50ed67a9e2cc94ad3c477779e2d4cbfff9029",
+            "fee": 3000,
+            "block_timestamp": 1796222821,
+            "active_liquidity": "1475813786831558685",
+            "sqrt_price_x96": "22464171248930534624545",
+            "tick": -301534,
+            "token_decimals": {
+              "0xb210d2120d57b758ee163cffb43e73728c471cf1": 18,
+              "0xf1b50ed67a9e2cc94ad3c477779e2d4cbfff9029": 6
+            },
+            "token0_balance": "5206765309342755890635147",
+            "token1_balance": "418525007762",
+            "spot_price": "0.0803936292853776068106389102608910550937162153892641415828513212436033485625302813108183253",
+            "fee_rate": "0.003",
+            "balances": {
+              "0xb210d2120d57b758ee163cffb43e73728c471cf1": "5206765.309342755890635147",
+              "0xf1b50ed67a9e2cc94ad3c477779e2d4cbfff9029": "418525.007762"
+            },
+            "block_number": 30937843,
+            "block_hash": "0x0b14743a4a6ae4feb8e1aefab522f219dd8349eba332e6e195cd75f9889d2523",
+            "fetched_at": 1796222825,
+            "data_source": "HashKey Chain Mainnet",
+            "chain_id": 177
+          }
+        },
+        {
+          "tool": "get_pool_activity",
+          "state": "AVAILABLE",
+          "facts": {
+            "Analysis window": "24 hours",
+            "Window start (UTC)": "2026-12-01T14:47:01+00:00",
+            "Window end (UTC)": "2026-12-02T14:47:01+00:00",
+            "Requested blocks": "30894643–30937843",
+            "Verified blocks": "30894643–30937843",
+            "Coverage": "Complete",
+            "Swaps": "29",
+            "WHSK buys": "20",
+            "WHSK sells": "9",
+            "Buy turnover": "246.296858 USDT",
+            "Sell turnover": "158.308973 USDT",
+            "Total turnover": "404.605831 USDT",
+            "Buy share of classified turnover": "60.8733%",
+            "Sell share of classified turnover": "39.1267%",
+            "Last observed swap (UTC)": "2026-12-02T14:44:53+00:00",
+            "Seconds since last observed swap": "128"
+          },
+          "source": {
+            "network": "HashKey Chain Mainnet",
+            "chainId": 177,
+            "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+            "block": "30937843",
+            "observedAt": 1796222821,
+            "fetchedAt": 1796222825,
+            "status": "LIVE",
+            "explorer": "https://hsk.blockscout.com",
+            "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+            "blockExplorer": "https://hsk.blockscout.com/block/30937843",
+            "anchorStatus": "CACHED"
+          },
+          "message": "Buy and sell turnover describe swaps in this pool during the verified interval.",
+          "data": {
+            "hours": 24,
+            "complete": true,
+            "start_block": 30894643,
+            "end_block": 30937843,
+            "covered_end_block": 30937843,
+            "requested_at": 1796136421,
+            "end_timestamp": 1796222821,
+            "swaps": 29,
+            "buys": 20,
+            "sells": 9,
+            "buy_turnover_usdt": "246.296858",
+            "sell_turnover_usdt": "158.308973",
+            "total_turnover_usdt": "404.605831",
+            "last_swap_at": 1796222693,
+            "last_swap_age": 128
+          }
+        },
+        {
+          "tool": "get_price_impact",
+          "state": "AVAILABLE",
+          "facts": {
+            "Direction": "SELL",
+            "Reference spot price": "0.080393629285 USDT per WHSK",
+            "Pool fee": "0.3%",
+            "1000 WHSK · estimated receive": "80.137098 USDT",
+            "1000 WHSK · average price": "0.080137098 USDT per WHSK",
+            "1000 WHSK · deviation incl. fee": "0.319094%",
+            "1000 WHSK · estimated impact excl. fee": "0.019152%",
+            "1000 WHSK · Quoter gas estimate": "82557 gas units",
+            "1000 WHSK · estimated L2 gas cost": "0.041278582557 HSK"
+          },
+          "source": {
+            "network": "HashKey Chain Mainnet",
+            "chainId": 177,
+            "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+            "block": "30937843",
+            "observedAt": 1796222821,
+            "fetchedAt": 1796222825,
+            "status": "LIVE",
+            "explorer": "https://hsk.blockscout.com",
+            "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+            "blockExplorer": "https://hsk.blockscout.com/block/30937843",
+            "anchorStatus": "CACHED"
+          },
+          "message": "Mainnet Quoter amounts include the swap fee. L2 cost estimates multiply Quoter gas units by the current suggested gas price. Fee-adjusted impact is approximate. Gas estimates exclude L1 data, approval and settlement costs.",
+          "data": {
+            "side": "SELL",
+            "quantities": [
+              "1000"
+            ],
+            "quotes": [
+              {
+                "quantity": "1000",
+                "cash_usdt": "80.137098",
+                "average_price": "0.080137098",
+                "fee_included_deviation_pct": "0.319094",
+                "estimated_price_impact_pct": "0.019152",
+                "estimated_price_impact_pct_raw": "0.0191515017050292192421892759247907236692476596055428534166932805591220822343478308840534",
+                "gas_units": "82557",
+                "estimated_l2_gas_hsk": "0.041278582557"
+              }
+            ]
+          }
+        }
+      ],
+      "proposals": {},
+      "events": [
+        {
+          "elapsedMs": 28,
+          "type": "request_started"
+        },
+        {
+          "elapsedMs": 4595,
+          "type": "tool_started",
+          "tool": "get_pool_state",
+          "selectedBy": "model"
+        },
+        {
+          "elapsedMs": 4595,
+          "type": "tool_started",
+          "tool": "get_pool_activity",
+          "selectedBy": "model"
+        },
+        {
+          "elapsedMs": 4595,
+          "type": "tool_started",
+          "tool": "get_price_impact",
+          "selectedBy": "model"
+        },
+        {
+          "elapsedMs": 7447,
+          "type": "tool_completed",
+          "tool": "get_pool_state",
+          "state": "AVAILABLE"
+        },
+        {
+          "elapsedMs": 8794,
+          "type": "tool_completed",
+          "tool": "get_price_impact",
+          "state": "AVAILABLE"
+        },
+        {
+          "elapsedMs": 10745,
+          "type": "tool_completed",
+          "tool": "get_pool_activity",
+          "state": "AVAILABLE"
+        },
+        {
+          "elapsedMs": 10745,
+          "type": "structured_result"
+        },
+        {
+          "elapsedMs": 10745,
+          "type": "source_metadata"
+        },
+        {
+          "elapsedMs": 10745,
+          "type": "source_metadata"
+        },
+        {
+          "elapsedMs": 10758,
+          "type": "text_delta"
+        },
+        {
+          "elapsedMs": 12002,
+          "type": "text_delta"
+        },
+        {
+          "elapsedMs": 12038,
+          "type": "completed"
+        }
+      ]
+    },
+    "quote": {
+      "video": "quote.mp4",
+      "question": "What happens if I sell 1,000 WHSK?",
+      "markers": {
+        "promptStart": 0.002,
+        "typing": 0.244,
+        "question": 2.96,
+        "send": 3.611,
+        "sent": 3.626,
+        "response": 9.591,
+        "tool": 4.965,
+        "results": 8.751,
+        "firstText": 8.751,
+        "answer": 9.797,
+        "quote": 10.305,
+        "sources": 10.857,
+        "end": 11.198
+      },
+      "frames": {
+        "question": {
+          "file": "quote-question.png"
+        },
+        "answer": {
+          "file": "quote-answer.png"
+        },
+        "quote": {
+          "file": "quote-quote.png"
+        },
+        "sources": {
+          "file": "quote-sources.png"
+        }
+      },
+      "model": "qwen3:1.7b",
+      "answer": "You would get about **80.14 USDT** for selling **1,000 WHSK**. The pool fee is included. Network fees are separate.",
+      "modelTools": [
+        "get_price_impact"
+      ],
+      "llmCalls": 2,
+      "tokens": 553,
+      "fallback": null,
+      "latencyMs": 5895,
+      "conversationFingerprint": "1c53b9e89c841229",
+      "sources": [
+        {
+          "network": "HashKey Chain Mainnet",
+          "chainId": 177,
+          "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+          "block": "30937852",
+          "observedAt": 1796222839,
+          "fetchedAt": 1796222840,
+          "status": "LIVE",
+          "explorer": "https://hsk.blockscout.com",
+          "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+          "blockExplorer": "https://hsk.blockscout.com/block/30937852",
+          "anchorStatus": "LIVE"
+        }
+      ],
+      "results": [
+        {
+          "tool": "get_price_impact",
+          "state": "AVAILABLE",
+          "facts": {
+            "Direction": "SELL",
+            "Reference spot price": "0.080393629285 USDT per WHSK",
+            "Pool fee": "0.3%",
+            "1000 WHSK · estimated receive": "80.137098 USDT",
+            "1000 WHSK · average price": "0.080137098 USDT per WHSK",
+            "1000 WHSK · deviation incl. fee": "0.319094%",
+            "1000 WHSK · estimated impact excl. fee": "0.019152%",
+            "1000 WHSK · Quoter gas estimate": "82557 gas units",
+            "1000 WHSK · estimated L2 gas cost": "0.041278582557 HSK"
+          },
+          "source": {
+            "network": "HashKey Chain Mainnet",
+            "chainId": 177,
+            "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+            "block": "30937852",
+            "observedAt": 1796222839,
+            "fetchedAt": 1796222840,
+            "status": "LIVE",
+            "explorer": "https://hsk.blockscout.com",
+            "poolExplorer": "https://hsk.blockscout.com/address/0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+            "blockExplorer": "https://hsk.blockscout.com/block/30937852",
+            "anchorStatus": "LIVE"
+          },
+          "message": "Mainnet Quoter amounts include the swap fee. L2 cost estimates multiply Quoter gas units by the current suggested gas price. Fee-adjusted impact is approximate. Gas estimates exclude L1 data, approval and settlement costs.",
+          "data": {
+            "side": "SELL",
+            "quantities": [
+              "1000"
+            ],
+            "quotes": [
+              {
+                "quantity": "1000",
+                "cash_usdt": "80.137098",
+                "average_price": "0.080137098",
+                "fee_included_deviation_pct": "0.319094",
+                "estimated_price_impact_pct": "0.019152",
+                "estimated_price_impact_pct_raw": "0.0191515017050292192421892759247907236692476596055428534166932805591220822343478308840534",
+                "gas_units": "82557",
+                "estimated_l2_gas_hsk": "0.041278582557"
+              }
+            ]
+          }
+        }
+      ],
+      "proposals": {},
+      "events": [
+        {
+          "elapsedMs": 40,
+          "type": "request_started"
+        },
+        {
+          "elapsedMs": 1354,
+          "type": "tool_started",
+          "tool": "get_price_impact",
+          "selectedBy": "model"
+        },
+        {
+          "elapsedMs": 5140,
+          "type": "tool_completed",
+          "tool": "get_price_impact",
+          "state": "AVAILABLE"
+        },
+        {
+          "elapsedMs": 5140,
+          "type": "structured_result"
+        },
+        {
+          "elapsedMs": 5140,
+          "type": "source_metadata"
+        },
+        {
+          "elapsedMs": 5140,
+          "type": "text_delta"
+        },
+        {
+          "elapsedMs": 5936,
+          "type": "completed"
+        }
+      ]
+    },
+    "draft": {
+      "video": "draft.mp4",
+      "question": "Draft a sell order for 1,000 WHSK, minimum price 0.08 USDT.",
+      "markers": {
+        "promptStart": 0.002,
+        "typing": 0.242,
+        "question": 3.683,
+        "send": 4.226,
+        "sent": 4.236,
+        "response": 5.452,
+        "tool": 5.398,
+        "firstText": 5.416,
+        "answer": 5.663,
+        "review": 6.317,
+        "chooseStart": 7.388,
+        "chooseQuantity": 8.446,
+        "choosePrice": 10.102,
+        "readyToApply": 10.304,
+        "confirmClick": 11.995,
+        "applied": 12.215,
+        "verified": 12.516,
+        "end": 16.717
+      },
+      "frames": {
+        "question": {
+          "file": "draft-question.png"
+        },
+        "answer": {
+          "file": "draft-answer.png"
+        },
+        "review": {
+          "file": "draft-review.png"
+        },
+        "readyToApply": {
+          "file": "draft-readyToApply.png"
+        },
+        "applied": {
+          "file": "draft-applied.png"
+        }
+      },
+      "model": "qwen3:1.7b",
+      "answer": "I prepared the requested order draft. Review the conditions before applying them to the order form.",
+      "modelTools": [],
+      "llmCalls": 1,
+      "tokens": 236,
+      "fallback": "MODEL_TOOL_SELECTION_UNAVAILABLE",
+      "latencyMs": 1172,
+      "conversationFingerprint": "1c53b9e89c841229",
+      "sources": [],
+      "results": [],
+      "proposals": {
+        "side": "SELL",
+        "amount": "1000",
+        "price": "0.08"
+      },
+      "events": [
+        {
+          "elapsedMs": 12,
+          "type": "request_started"
+        },
+        {
+          "elapsedMs": 1172,
+          "type": "tool_started",
+          "tool": "prepare_order",
+          "selectedBy": "server"
+        },
+        {
+          "elapsedMs": 1183,
+          "type": "tool_completed",
+          "tool": "prepare_order",
+          "state": "AVAILABLE"
+        },
+        {
+          "elapsedMs": 1190,
+          "type": "text_delta"
+        },
+        {
+          "elapsedMs": 1190,
+          "type": "completed"
+        }
+      ]
+    },
+    "orderForm": {
+      "before": {
+        "quantity": "750",
+        "minimumPrice": "0.079"
+      },
+      "after": {
+        "quantity": "1,000",
+        "minimumPrice": "0.08"
+      },
+      "orderRegistrationRequests": 0
+    }
+  },
+  "mcp": {
+    "tool": "check_fee_recovery",
+    "operatorCostMicroUSDT": 700,
+    "minimumProfitMicroUSDT": 500,
+    "serviceFeesMicroUSDT": [
+      0,
+      1200
+    ],
+    "result": {
+      "covered": true,
+      "revenue": "1200",
+      "required": "1200"
+    }
+  }
+}
