@@ -290,7 +290,7 @@ def s04_match(sl, log, shot):
         if i == 0:
             person(sl, bx, dy, ic)
             T(sl, bx - 0.2, dy + ic + 0.05, ic + 0.4, 0.3, "B 구매", 12.5, "Bold", INK, align="c")
-            arrow(sl, ax + 0.82, dy + 0.2, bx - 0.15, dy + 0.2, RETAIL, label="예: 1,000 WHSK", lw=1.8)
+            arrow(sl, ax + 0.82, dy + 0.2, bx - 0.15, dy + 0.2, RETAIL, label="설명용 예: 1,000 WHSK", lw=1.8)
             arrow(sl, bx - 0.15, dy + 0.5, ax + 0.82, dy + 0.5, SLATE, label="USDT", lside="below", lw=1.8)
         else:
             hx = x + cw - 2.05
@@ -316,7 +316,7 @@ def s06_chain_check(sl, log, shot):
     nodes = [("사용자 서명", "서명 주문: 한도, 최소 개선, 수수료 상한", RETAIL_T, RETAIL),
              ("최적화 엔진", "한 블록에 고정한 견적으로 계획, 보내기 전 시험 실행", PANEL, INK),
              ("정산 컨트랙트", "견적을 다시 읽고 조건 검사", None, WHITE),
-             ("HSKSwap QuoterV2", "기준 견적 (SwapRouter02는 포크에서만)", PANEL, INK)]
+             ("HSKSwap QuoterV2", "기준 견적 (남는 양 스왑은 포크에서만)", PANEL, INK)]
     gap = 0.42
     nw = (CW - gap * 3) / 4
     for i, (k, v, fill, col) in enumerate(nodes):
@@ -487,7 +487,7 @@ def s14_conclusion(sl, log, shot):
     sy, sh = 1.78, 0.62
     box(sl, L, sy, CW, sh, fill=PANEL)
     T(sl, L + 0.25, sy, 1.4, sh, "증명한 것", 13.5, "Bold", SUB, anchor="ctr")
-    items = ["메인넷 체결 1 · 거부 2", "배포 코드 = 저장소 빌드", "위반 정산 9건 거부(테스트넷 133)", "대화부터 정산까지 데모"]
+    items = ["메인넷 체결 1 · 거부 2", "배포 코드 = 저장소 빌드", "위반 정산 9건 거부(테스트넷 133)", "대화부터 정산까지 데모(테스트넷 133)"]
     from build_deck import text_width
     xx = L + 1.65
     span = (R - 0.2) - xx
