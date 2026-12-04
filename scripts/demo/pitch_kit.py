@@ -31,7 +31,7 @@ WHITE = "FFFFFF"
 # One point colour. Purple marks only the core claim: the contract re-reads the HSKSwap quote
 # inside the settlement tx and settles only when both sides are better. Everything else is
 # navy/slate/grey; green and red stay small (check and cross marks, refusal reasons).
-POINT, POINT_T = "7565DF", "EFEDFC"
+POINT, POINT_T = "5A55E0", "EEEDFC"  # same indigo as docs/demo-day/figures (5d50b37)
 SLATE = "34506E"
 RETAIL, RETAIL_T = SLATE, "EEF2F7"   # retail and institutional sections share the neutral slate
 INST, INST_T = SLATE, "EEF2F7"
@@ -428,8 +428,7 @@ def title(slide, log, text, sub=None, accent=(), accent_color=RETAIL, y=0.5, w=C
 
 
 def footer(slide, log, source, n, dark=False):
-    if source:
-        log.fit(slide, L, 6.95, CW - 0.8, 0.35, source, (10.5, 10, 9.5), color=SUB, what="출처", lnspc=1.15)
+    # No grey source line on screen: sources and caveats live in the speaker notes and pitch-sources.md.
     if n is not None:
         T(slide, R - 0.6, 7.0, 0.6, 0.25, str(n), 10, color=FAINT, align="r")
 
