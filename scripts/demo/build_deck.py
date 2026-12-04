@@ -15,12 +15,16 @@ What it does
   (pack rule "모드 A"). New elements (ledger rows, tiles, step lists) are native
   text boxes / rectangles / hairlines in the pack's tokens. Figures are inserted
   as pictures; a missing figure gets a labelled placeholder ("그림 06 자리").
+- '## 백업 N. 질문' sections become Q&A backup slides after slide 10 ('**본문:**' = main
+  slide that answers first, '**답할 문장**' = notes). Slide 6 is drawn natively as three
+  cards (settled / refused / refused) with real QR codes; slide 10 gets real QR codes.
 - Text that would overflow is first set smaller (not below the pack's body
   minimum), then reduced to first-level bullets with the rest moved into the
   speaker notes. Everything moved is printed and appended to the notes under
   '빌드 로그'.
 
-Only python-pptx (+ Pillow, optional, for text measurement) is needed.
+Needs python-pptx, Pillow and qrcode (`.runtime/venv/bin/pip install "qrcode[pil]==8.0"`).
+The template lives outside the repo (design-diversity pack, MIT); pass --template if it moved.
 """
 from __future__ import annotations
 
@@ -52,8 +56,8 @@ DEFAULT_FIGS = os.path.join(REPO, "docs/demo-day/figures")
 DEFAULT_OUT = os.path.join(REPO, "docs/demo-day/deck/hsk-optimalmarket-draft.pptx")
 
 # Slide -> figure number, used only when the '**그림:**' line has no number.
-FALLBACK_FIGURES = {2: "01", 3: "02", 6: "03", 7: "06", 8: "05"}
-BACKUP_FIGURE = "04"  # Q&A backup slide after the last slide
+FALLBACK_FIGURES = {2: "01", 3: "02", 7: "06", 8: "05"}
+BACKUP_FIGURE = "04"  # figure backup slide (last), unless the copy names another
 
 # ---------------------------------------------------------------- pack tokens
 NAVY = "0A2540"
@@ -94,6 +98,7 @@ ARCHETYPE = {
     8: (12, "04 본문 — 그림 6열 + 해석 6열 (월별 막대 장 자리)"),
     9: (19, "02 본문 · 7:5 패널 — 좌측 단계 목록, 우측 패널에 요청"),
     10: (20, "01 표지 · 네이비 — 마무리"),
+    "bq": (7, "02 본문 · 7:5 패널 — Q&A 백업: 왼쪽 답, 패널에 본문 위치와 근거"),
     "qa": (13, "04 본문 — Q&A 백업, 그림 전폭 (퍼널 장 자리)"),
 }
 
@@ -120,10 +125,13 @@ class SlideCopy:
     figure_line: str = ""
     figure: str | None = None
     evidence: list = field(default_factory=list)
+    backup: int = 0                               # 'N' of '## 백업 N.' (0 = main slide)
+    main_ref: str = ""                            # '**본문:**' of a backup section
 
 
 HEADER_RE = re.compile(r"^\*\*([^*]+?)\*\*(.*)$")
 SECTION_RE = re.compile(r"^##\s+(\d+)\.\s+(.+?)\s*\((\d+)초\)\s*$")
+BACKUP_RE = re.compile(r"^##\s+백업\s+(\d+)\.\s+(.+?)\s*$")
 
 
 def strip_md(s: str) -> str:
@@ -144,6 +152,13 @@ def parse_copy(path: str) -> list[SlideCopy]:
             slides.append(cur)
             block = None
             continue
+        m = BACKUP_RE.match(raw)
+        if m:
+            cur = SlideCopy(100 + int(m.group(1)), f"백업 {m.group(1)}", "0", title=m.group(2).strip(),
+                            backup=int(m.group(1)))
+            slides.append(cur)
+            block = None
+            continue
         if raw.startswith("## "):        # any other h2 ends the slide sections
             cur = None
             continue
@@ -161,7 +176,10 @@ def parse_copy(path: str) -> list[SlideCopy]:
             elif key.startswith("화면 텍스트"):
                 block = "screen"
                 cur.screen_note = rest
-            elif "말할 문장" in key:
+            elif key == "본문":
+                cur.main_ref = strip_md(rest)
+                block = None
+            elif "말할 문장" in key or "답할 문장" in key:
                 block = "speech"
                 if rest:
                     cur.speech.append(strip_md(rest))
@@ -213,7 +231,7 @@ def parse_copy(path: str) -> list[SlideCopy]:
         elif block == "evidence":
             cur.evidence.append(strip_md(raw.strip()))
     for s in slides:
-        if s.figure is None and "없음" not in s.figure_line[:4]:
+        if s.figure is None and not s.backup and "없음" not in s.figure_line[:4]:
             s.figure = FALLBACK_FIGURES.get(s.num)
     return slides
 
@@ -768,11 +786,9 @@ def set_title(slide, shape, title, width, log, max_lines=2):
 
 # ---------------------------------------------------------------- slide builders
 def build_cover(slide, sc, log):
-    # 2 title, 3 subtitle, 22 endpoint label, 56 kicker, 57 top-right meta, quarter labels
-    for shp in list(slide.shapes):
-        if shp.has_text_frame and re.fullmatch(r"Q\d·\d\d", shp.text_frame.text.strip()):
-            remove_shape(slide, shp)
-    remove_shape(slide, shape_by_id(slide, 22))
+    # 2 title, 3 subtitle, 56 kicker, 57 top-right meta. The template's rising line chart and
+    # quarter axis are dropped: a growth curve would claim a trend this project does not have.
+    keep_only(slide, {2, 3, 56, 57})
     title = shape_by_id(slide, 2)
     face, size, spc, lnspc = proto_style(title)
     w = Emu(title.width).inches
@@ -869,7 +885,8 @@ def build_steps_fig(slide, sc, figs, log):
             if label:
                 colm.para([Para([(label, St(7.5, "Regular", ACCENT if i == n - 1 else MUTED,
                                              mono=True, spc=0.6))], lnspc=1.2)], 0.04)
-            colm.para([Para(runs_from_inline(text, St(size)), lnspc=1.38)], 0.1)
+            # +0.12in: LibreOffice/PowerPoint wrap mono runs earlier than the measurement
+            colm.para([Para(runs_from_inline(text, St(size)), lnspc=1.38)], 0.22)
         if colm.fits():
             break
     if size != 11:
@@ -1109,13 +1126,153 @@ def build_panel_groups(slide, sc, log):
     colp.place(slide)
 
 
+_QR_DIR = None
+
+
+def add_qr(slide, url, x, y, size, name=None):
+    """Real QR code (navy modules on white, 2-module quiet zone) as a picture; descr = URL."""
+    global _QR_DIR
+    import qrcode
+    from qrcode.constants import ERROR_CORRECT_M
+    if _QR_DIR is None:
+        _QR_DIR = tempfile.mkdtemp(prefix="deck-qr-")
+    q = qrcode.QRCode(error_correction=ERROR_CORRECT_M, box_size=12, border=2)
+    q.add_data(url)
+    q.make(fit=True)
+    path = os.path.join(_QR_DIR, f"qr-{abs(hash(url))}.png")
+    q.make_image(fill_color="#" + NAVY, back_color="white").save(path)
+    pic = slide.shapes.add_picture(path, Inches(x), Inches(y), Inches(size), Inches(size))
+    pic.name = name or "QR"
+    pic._element.nvPicPr.cNvPr.set("descr", url)
+    return pic
+
+
+CARD_RE = re.compile(r"^(체결|거부)(?:\s*·\s*([A-Za-z]+))?:\s*(.*)$")
+
+
+def build_killer(slide, sc, figs, log):
+    """Slide 6: three native cards (settled / refused / refused) with real QR codes,
+    a one-line strip of testnet numbers, and the small print. Always native: the cards stay
+    editable and the QR codes sit inside the card they belong to. Figure 07 is for documents."""
+    keep_only(slide, {2, 3, 44})
+    set_kicker(shape_by_id(slide, 2), sc)
+    title = shape_by_id(slide, 3)
+    replace_text(title, [sc.title], size=28)
+    set_geom(title, L, 0.84, 8.83, 1.04)
+    foot_top = place_footnote(slide, shape_by_id(slide, 44), sc.small, log, run_index=1)
+    cards, strip = [], None
+    for b in sc.bullets:
+        m = CARD_RE.match(b.text)
+        if m:
+            cards.append((m.group(1), m.group(2), m.group(3), b.children))
+        elif b.text.startswith("띠:"):
+            strip = b.text.split(":", 1)[1].strip()
+        else:
+            log.append("카드도 띠도 아닌 화면 텍스트가 있어 빼고 노트로 옮겼습니다: " + strip_md(b.text))
+    y_strip = foot_top - 0.16
+    if strip:
+        parts = [p.strip() for p in strip.split(" · ")]
+        paras = [Para([(" · ".join(parts), St(10.5, "Regular", MUTED))], lnspc=1.2)]
+        h = paras_height(paras, R - L)
+        y_strip = foot_top - 0.14 - h
+        add_rule(slide, L, y_strip - 0.12, R - L)
+        add_textbox(slide, L, y_strip, R - L, h + 0.04, paras, name="띠")
+    if sc.figure and sc.figure != "07":
+        log.append(f"그림 {sc.figure}은 6번 카드 구성에서 쓰지 않습니다.")
+    n = max(len(cards), 1)
+    gap, pad, qr = 0.18, 0.22, 1.4
+    cw = (R - L - gap * (n - 1)) / n
+    top, bot = TOP, y_strip - 0.3
+    for i, (kind, event, text, children) in enumerate(cards):
+        cx = L + i * (cw + gap)
+        settled = kind == "체결"
+        add_rect(slide, cx, top, cw, bot - top, SURFACE, name=f"카드 {i + 1}")
+        if settled:
+            add_rect(slide, cx, top, cw, 0.05, ACCENT, name=f"카드 {i + 1} 강조선")
+        color = ACCENT if settled else NAVY
+        label = "메인넷  ·  " + ("체결" if settled else "거부") + (f"  ·  {event}" if event else "")
+        y = top + pad + 0.04
+        add_textbox(slide, cx + pad, y, cw - 2 * pad, 0.22,
+                    [Para([(label, St(8, "Regular", ACCENT if settled else MUTED, mono=True, spc=0.4))],
+                          lnspc=1.1)], name=f"카드 {i + 1} 라벨")
+        y += 0.36
+        bm = re.match(r"^\*\*(.+?)\*\*\s*(.*)$", text)
+        big, desc = (bm.group(1), bm.group(2)) if bm else (None, text)
+        if big:
+            paras = [Para([(big, St(28, "SemiBold", color, spc=-0.6))], lnspc=1.0)]
+            h = paras_height(paras, cw - 2 * pad)
+            add_textbox(slide, cx + pad, y, cw - 2 * pad, h + 0.05, paras, name=f"카드 {i + 1} 숫자")
+            y += h + 0.14
+        meta = [c.text for c in children if not c.text.startswith("QR")]
+        urls = [re.search(r"`([^`]+)`", c.text).group(1) for c in children if c.text.startswith("QR")]
+        bottom_h = qr
+        for size in (14, 13, 12, 11.5, 11):
+            paras = [Para(runs_from_inline(desc, St(size, "Regular", NAVY)), lnspc=1.35)]
+            h = paras_height(paras, cw - 2 * pad)
+            if y + h <= bot - pad - bottom_h - 0.12:
+                break
+        else:
+            log.append(f"카드 {i + 1} 설명이 카드를 넘칩니다.")
+        add_textbox(slide, cx + pad, y, cw - 2 * pad, h + 0.05, paras, name=f"카드 {i + 1} 설명")
+        qx, qy = cx + cw - pad - qr, bot - pad - qr
+        if urls:
+            add_qr(slide, urls[0], qx, qy, qr, name=f"QR 카드 {i + 1}")
+        else:
+            log.append(f"카드 {i + 1}에 QR 주소가 없습니다.")
+        mw = cw - 2 * pad - (qr + 0.15 if urls else 0)
+        lines = [p.strip() for m_ in meta for p in strip_md(m_).split(" · ")]
+        mparas = [Para([(ln, St(9.5, "Regular", MUTED, mono=ln.startswith("tx") or ln.startswith("블록")))],
+                       lnspc=1.3) for ln in lines]
+        mh = paras_height(mparas, mw)
+        add_textbox(slide, cx + pad, bot - pad - mh, mw, mh + 0.04, mparas, name=f"카드 {i + 1} tx")
+    return None
+
+
+def build_backup_text(slide, sc, by_num, log):
+    """Q&A backup: question as title, answer ledger left, panel = where the deck answers first + evidence."""
+    keep_only(slide, {2, 3, 16})
+    replace_text(shape_by_id(slide, 3), [f"백업 {sc.backup:02d}  ·  질문"], wrap=False)
+    tshape = shape_by_id(slide, 2)
+    face, size, spc, _ = proto_style(tshape)
+    tsize = size
+    while wrap_count([(sc.title, face, tsize, spc)], 6.83) > 2 and tsize > size - 8:
+        tsize -= 2
+    replace_text(tshape, [sc.title], size=tsize if tsize != size else None)
+    if tsize != size:
+        log.append(f"질문 제목을 {size:.0f}pt에서 {tsize:.0f}pt로 줄였습니다.")
+    place_footnote(slide, shape_by_id(slide, 16), [], log)
+    lines = wrap_count([(sc.title, face, tsize, spc)], 6.83)
+    top = TOP + (0.4 if lines > 1 else 0.0)
+    fit_bullets_column(slide, sc.bullets, L, top, cols_w(7), BOT - top, log,
+                       sizes=(12, 11.5, 11, 10.5, 10))
+    px = PANEL_X + 0.3
+    pw = SLIDE_W - px - 0.45
+    ref = sc.main_ref.strip()
+    main = by_num.get(int(ref)) if ref.isdigit() else None
+    for esize in (10, 9.5, 9):
+        colp = Column(px, TOP, pw, BOT - TOP)
+        colp.para([Para([("본문에서 먼저 답한 곳", St(8, "Regular", ACCENT, mono=True, spc=0.6))], lnspc=1.2)], 0.08)
+        if main:
+            colp.para([Para([(f"{main.num:02d}", St(40, "Light", ACCENT, spc=-1.2))], lnspc=1.0)], 0.06)
+            colp.para([Para(runs_from_inline(main.title, St(12, "SemiBold", NAVY)), lnspc=1.3)], 0.2)
+        colp.rule(0.14)
+        colp.para([Para([("근거", St(8, "Regular", MUTED, mono=True, spc=0.6))], lnspc=1.2)], 0.06)
+        for e in sc.evidence:
+            e = re.sub(r"^-\s*", "", e)
+            colp.para([Para(runs_from_inline(e, St(esize, "Regular", MUTED)), lnspc=1.3)], 0.06)
+        if colp.fits():
+            break
+    else:
+        log.append("백업 패널의 근거가 넘칩니다.")
+    if not main:
+        log.append(f"본문 번호를 찾지 못했습니다: '{sc.main_ref}'")
+    colp.place(slide)
+
+
 def build_closing(slide, sc, log):
-    """Slide 10: closing (navy). Team line -> subtitle, QR line -> meta + QR placeholders."""
-    for shp in list(slide.shapes):
-        if shp.has_text_frame and re.fullmatch(r"Q\d·\d\d", shp.text_frame.text.strip()):
-            remove_shape(slide, shp)
-    remove_shape(slide, shape_by_id(slide, 17))
-    remove_shape(slide, shape_by_id(slide, 18))
+    """Slide 10: closing (navy). Team line -> subtitle, QR line -> meta + real QR codes.
+    Decorative chart shapes are dropped (same reason as the cover)."""
+    keep_only(slide, {2, 3, 46})
     title = shape_by_id(slide, 2)
     replace_text(title, [sc.title])
     team = [b.text for b in sc.bullets if "QR" not in b.text]
@@ -1131,48 +1288,55 @@ def build_closing(slide, sc, log):
         meta_y = 3.3
     meta = shape_by_id(slide, 46)
     if qr:
-        replace_text(meta, [strip_md(qr[0].text)])
-        h = measure_shape_text(meta, [strip_md(qr[0].text)], 6.24) + 0.05
+        meta_text = re.sub(r"https?://", "", strip_md(qr[0].text))
+        replace_text(meta, [meta_text])
+        h = measure_shape_text(meta, [meta_text], 6.24) + 0.05
         set_geom(meta, 0.75, meta_y, 6.24, h)
-        # QR placeholders, one per `code` span
         _, rest = split_label(qr[0].text, 10)
         entries = re.findall(r"([^,`]+?)\s*`([^`]+)`", rest)
-        size = 1.15
-        x = R - len(entries) * size - (len(entries) - 1) * 0.3
+        size = 1.25
+        x = R - len(entries) * size - (len(entries) - 1) * 0.35
         for i, (label, url) in enumerate(entries):
-            qx = x + i * (size + 0.3)
-            add_rect(slide, qx, 1.05, size, size, ON_NAVY_RULE, name=f"QR 자리 {i + 1}")
-            add_textbox(slide, qx, 1.05 + size / 2 - 0.12, size, 0.24,
-                        [Para([("QR 자리", St(8, "Regular", ON_NAVY_MUTED, mono=True))], align="ctr", lnspc=1.0)],
-                        name=f"QR 자리 라벨 {i + 1}")
-            add_textbox(slide, qx - 0.15, 1.05 + size + 0.08, size + 0.3, 0.2,
-                        [Para([(label.strip(" ,:"), St(7.5, "Regular", ON_NAVY_MUTED, mono=True))],
+            qx = x + i * (size + 0.35)
+            add_qr(slide, url, qx, 1.05, size, name=f"QR 마무리 {i + 1}")
+            add_textbox(slide, qx - 0.15, 1.05 + size + 0.1, size + 0.3, 0.22,
+                        [Para([(label.strip(" ,:"), St(9.5, "Regular", ON_NAVY_MUTED))],
                               align="ctr", lnspc=1.1)], name=f"QR 설명 {i + 1}")
-        if entries:
-            log.append("QR 코드는 아직 생성하지 않았습니다(자리 표시 도형 " + str(len(entries))
-                       + "개). 주소는 슬라이드 하단 줄과 노트에 있습니다.")
     else:
         remove_shape(slide, meta)
 
 
-def build_backup(slide, figs, log):
+def build_backup(slide, sc, figs, log):
     keep_only(slide, {2, 3, 29})
-    replace_text(shape_by_id(slide, 3), ["Q&A 백업  —  그림 " + BACKUP_FIGURE], wrap=False)
-    replace_text(shape_by_id(slide, 2), ["크기별 경제성 (Q&A 백업)"])
+    num = (sc.figure if sc and sc.figure else BACKUP_FIGURE)
+    kicker = f"백업 {sc.backup:02d}  ·  질문" if sc else "Q&A 백업"
+    replace_text(shape_by_id(slide, 3), [kicker], wrap=False)
+    replace_text(shape_by_id(slide, 2), [sc.title if sc else "크기별 경제성"])
     foot = shape_by_id(slide, 29)
-    hits = sorted(glob.glob(os.path.join(figs, f"{BACKUP_FIGURE}-*.png")))
-    name = os.path.basename(hits[0]) if hits else f"{BACKUP_FIGURE}-*.png"
-    foot_top = place_footnote(slide, foot, [f"그림 {BACKUP_FIGURE} · docs/demo-day/figures/{name}"],
-                              log, run_index=1)
+    hits = sorted(glob.glob(os.path.join(figs, f"{num}-*.png")))
+    name = os.path.basename(hits[0]) if hits else f"{num}-*.png"
+    small = [strip_md(b.text) for b in sc.bullets] if sc and sc.bullets else []
+    foot_top = place_footnote(slide, foot, small + [f"docs/demo-day/figures/{name}"], log, run_index=1)
     h = min(BOT, foot_top - 0.15) - TOP
     w = h * 16 / 9
-    add_picture_or_placeholder(slide, figs, BACKUP_FIGURE, (SLIDE_W - w) / 2, TOP, w, h, log)
+    add_picture_or_placeholder(slide, figs, num, (SLIDE_W - w) / 2, TOP, w, h, log)
     return name
+
+
+def duplicate_slide(prs, src, keep_ids):
+    """New slide on the same layout carrying deep copies of src's shapes `keep_ids` (text only)."""
+    dst = prs.slides.add_slide(src.slide_layout)
+    for shp in list(dst.shapes):
+        shp._element.getparent().remove(shp._element)
+    for shp in src.shapes:
+        if shp.shape_id in keep_ids:
+            dst.shapes._spTree.append(copy.deepcopy(shp._element))
+    return dst
 
 
 # ---------------------------------------------------------------- template-wide edits
 LAYOUT_FULL = {
-    "GYEOL PAYMENTS  ·  Q3 2026 SHAREHOLDER UPDATE": "HSK OPTIMALMARKET  ·  DEMO DAY DRAFT",
+    "GYEOL PAYMENTS  ·  Q3 2026 SHAREHOLDER UPDATE": "HSK OPTIMALMARKET  ·  DEMO DAY",
 }
 LAYOUT_TOKENS = [("GYEOL", "HSK"), ("PAYMENTS", "OPTIMALMARKET"), ("Q3 2026", "DEMO DAY")]
 
@@ -1208,15 +1372,28 @@ def reorder_slides(prs, order_slides):
 
 # ---------------------------------------------------------------- main
 def build(template, copy_path, figs, out):
+    for path, what in ((template, "템플릿"), (copy_path, "원고")):
+        if not os.path.exists(path):
+            sys.exit(f"{what} 파일이 없습니다: {path}")
     slides = parse_copy(copy_path)
-    if [s.num for s in slides] != list(range(1, len(slides) + 1)) or len(slides) != 10:
-        print(f"경고: 슬라이드 섹션 번호가 1..10이 아닙니다: {[s.num for s in slides]}")
-    by_num = {s.num: s for s in slides}
+    mains = [s for s in slides if not s.backup]
+    backups = sorted((s for s in slides if s.backup), key=lambda s: s.backup)
+    if [s.num for s in mains] != list(range(1, 11)):
+        print(f"경고: 슬라이드 섹션 번호가 1..10이 아닙니다: {[s.num for s in mains]}")
+    by_num = {s.num: s for s in mains}
     prs = Presentation(template)
     tslides = list(prs.slides)
+    text_backups = [b for b in backups if not b.figure]
+    fig_backups = [b for b in backups if b.figure]
+    if len(fig_backups) > 1:
+        print("경고: 그림 백업은 하나만 만듭니다. 나머지: " + ", ".join(b.title for b in fig_backups[1:]))
+    # copy the 7:5 panel archetype before slide 7 edits it
+    dups = [duplicate_slide(prs, tslides[ARCHETYPE["bq"][0] - 1], {2, 3, 16}) for _ in text_backups]
     deck = []      # (slide obj, SlideCopy|None, key)
-    for key in list(range(1, 11)) + ["qa"]:
+    for key in range(1, 11):
         deck.append((tslides[ARCHETYPE[key][0] - 1], by_num.get(key), key))
+    deck += [(d, b, "bq") for d, b in zip(dups, text_backups)]
+    deck.append((tslides[ARCHETYPE["qa"][0] - 1], fig_backups[0] if fig_backups else None, "qa"))
     reorder_slides(prs, [d[0] for d in deck])
     retext_layouts(prs)
     report = []
@@ -1236,7 +1413,7 @@ def build(template, copy_path, figs, out):
         elif key == 5:
             build_divider(slide, sc, total, log)
         elif key == 6:
-            figfile = build_tiles_fig(slide, sc, figs, log)
+            figfile = build_killer(slide, sc, figs, log)
         elif key == 7:
             figfile = build_panel_fig(slide, sc, figs, log)
         elif key == 8:
@@ -1245,21 +1422,25 @@ def build(template, copy_path, figs, out):
             build_panel_groups(slide, sc, log)
         elif key == 10:
             build_closing(slide, sc, log)
+        elif key == "bq":
+            build_backup_text(slide, sc, by_num, log)
         elif key == "qa":
-            figfile = build_backup(slide, figs, log)
+            figfile = build_backup(slide, sc, figs, log)
         header = None
-        if key == "qa":
-            header = ("Q&A 백업 슬라이드. slide-copy.md에 이 장의 섹션은 없습니다. "
-                      "그림 04(크기별 경제성)를 질문이 나올 때만 띄웁니다.")
+        if key in ("bq", "qa") and sc is not None:
+            header = (f"백업 {sc.backup}. 질문: {sc.title}\n"
+                      f"본문 {sc.main_ref}번에서 먼저 답합니다. 질문이 나올 때만 띄웁니다.")
         notes_log = list(log)
         if moved:
             notes_log.append("슬라이드에서 뺀 화면 텍스트(원문):")
             notes_log += moved
         set_notes(slide, build_notes(sc, notes_log, figfile, header))
-        name = f"{key:>2}" if key != "qa" else "QA"
+        name = f"{key:>2}" if isinstance(key, int) else f"B{sc.backup}" if sc else "QA"
         report.append((name, ARCHETYPE[key][1], figfile, log))
+    removed = [line for _, _, _, lg in report for line in lg if "슬라이드에서 빼" in line or "넘칩니다" in line]
+    print(f"슬라이드 {len(deck)}장 (본문 10, 백업 {len(deck) - 10}). 넘침·뺀 문구 {len(removed)}건.")
     cp = prs.core_properties
-    cp.title = "HSK OptimalMarket 데모데이 발표 초안"
+    cp.title = "HSK OptimalMarket 데모데이 발표"
     cp.subject = "Demo day pitch deck (draft, generated by scripts/demo/build_deck.py)"
     cp.author = "HSK OptimalMarket"
     cp.last_modified_by = "build_deck.py"
