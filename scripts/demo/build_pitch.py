@@ -131,9 +131,9 @@ def s05_price(sl, log, shot):
                color=POINT, gain_l="판매자 +120 (약 +0.30%)", gain_r="구매자 +120 (약 +0.30%)", gain_color=POINT)
     # by-size comparison: improvement over trading the same order on HSKSwap alone
     ty = 4.2
-    T(sl, L, ty, 6.5, 0.36, "같은 주문을 HSKSwap에만 냈을 때 대비", 15, "Bold", INK)
+    T(sl, L, ty, 6.5, 0.36, "크기별로 보면", 15, "Bold", INK)
     chip(sl, R, ty + 0.03, "수수료 뒤, 정산 tx 안에서 다시 읽은 HSKSwap 견적 대비", SUB, align="r")
-    cols = [("크기", 2.2), ("환경", 2.0), ("판매자", (CW - 4.2) / 2), ("구매자", (CW - 4.2) / 2)]
+    cols = [("크기", 2.2), ("환경", 2.0), ("판매자: HSKSwap만 쓸 때 대비", (CW - 4.2) / 2), ("구매자: HSKSwap만 쓸 때 대비", (CW - 4.2) / 2)]
     hy = ty + 0.5
     x = L
     for name, w in cols:
