@@ -301,29 +301,22 @@ def s06_chain_check(sl, log, shot):
     checks = [("견적을 다시 읽습니다", "1 μUSDT라도 계획 때와 다르면 정산 전체를 되돌림"),
               ("주문마다 개선을 봅니다", "수수료 뒤에도 서명한 한도가격과 최소 개선 이상"),
               ("모자라면 체결하지 않습니다", "토큰이 움직이지 않음")]
-    box(sl, L, y, lw_, 1.55, fill=WHITE, line=LINE)
+    box(sl, L, y, lw_, 2.0, fill=WHITE, line=LINE)
     for i, (k, desc) in enumerate(checks):
-        yy = y + 0.14 + i * 0.46
-        check(sl, L + 0.25, yy + 0.08, 0.24, POINT)
-        T(sl, L + 0.62, yy, 3.0, 0.4, k, 14, "Bold", INK)
-        T(sl, L + 3.55, yy + 0.03, lw_ - 3.75, 0.4, desc, 12.5, color=SUB)
-    spec = "contracts/src/QuotedRetailSettlement.sol:25"
-    _, lines = read_code(spec)
-    code = "\n".join("`" + ln.strip() + "`" for ln in lines)
-    cy = y + 1.7
-    box(sl, L, cy, lw_, 0.72, fill=PANEL)
-    T(sl, L + 0.25, cy + 0.08, lw_ - 0.5, 0.25, "QuotedRetailSettlement.sol:25", 10.5, "SemiBold", FAINT)
-    log.fit(sl, L + 0.25, cy + 0.33, lw_ - 0.5, 0.35, code, (10.5, 10, 9.5), color=INK, what="6장 코드")
+        yy = y + 0.22 + i * 0.6
+        check(sl, L + 0.25, yy + 0.07, 0.28, POINT)
+        T(sl, L + 0.68, yy, 3.0, 0.42, k, 15, "Bold", INK)
+        T(sl, L + 3.65, yy + 0.04, lw_ - 3.85, 0.42, desc, 13, color=SUB)
     hw = (lw_ - 0.25) / 2
-    by = cy + 0.87
-    box(sl, L, by, hw, 0.6, fill=POINT_T)
-    check(sl, L + 0.2, by + 0.15, 0.3, POINT)
-    T(sl, L + 0.65, by, hw - 0.8, 0.6, "모두 통과하면 양쪽에 정산", 14, "Bold", POINT, anchor="ctr")
-    box(sl, L + hw + 0.25, by, hw, 0.6, fill=BAD_T)
-    cross(sl, L + hw + 0.45, by + 0.15, 0.3)
-    T(sl, L + hw + 0.9, by, hw - 1.0, 0.6, "하나라도 실패하면 체결 없음", 14, "Bold", BAD, anchor="ctr")
+    by = y + 2.2
+    box(sl, L, by, hw, 0.7, fill=POINT_T)
+    check(sl, L + 0.2, by + 0.2, 0.3, POINT)
+    T(sl, L + 0.65, by, hw - 0.8, 0.7, "모두 통과하면 양쪽에 정산", 14.5, "Bold", POINT, anchor="ctr")
+    box(sl, L + hw + 0.25, by, hw, 0.7, fill=BAD_T)
+    cross(sl, L + hw + 0.45, by + 0.2, 0.3)
+    T(sl, L + hw + 0.9, by, hw - 1.0, 0.7, "하나라도 실패하면 체결 없음", 14.5, "Bold", BAD, anchor="ctr")
     nx = L + lw_ + 0.55
-    box(sl, nx - 0.25, y, R - nx + 0.25, by + 0.6 - y, fill=PANEL)
+    box(sl, nx - 0.25, y, R - nx + 0.25, by + 0.7 - y, fill=PANEL)
     chip(sl, nx, y + 0.18, "테스트넷 133", INST)
     big(sl, nx, y + 0.6, 1.9, "22건", "개인 정산 성공", OK, 34)
     big(sl, nx + 1.95, y + 0.6, 1.9, "4 / 4", "위반 정산 거부", BAD, 34)
@@ -337,7 +330,7 @@ def s06_chain_check(sl, log, shot):
         box(sl, xx, yy, wv, 0.32, fill=BAD_T, radius=0.16)
         T(sl, xx, yy, wv, 0.32, "`" + r + "`", 11, "SemiBold", BAD, align="c", anchor="ctr")
         xx += wv + 0.12
-    footer(sl, log, "코드는 빌드 때 contracts/src에서 읽어 넣었습니다. 백엔드는 언제나 settleQuoted로 보냅니다(부록 1).", None)
+    footer(sl, log, "되돌린 tx도 가스는 냅니다. 운영자가 다른 정산 함수를 직접 부르는 경우는 부록 1에 있습니다.", None)
 
 def s12_evidence(sl, log, shot):
     title(sl, log, "메인넷에서 1번 체결하고 2번 거부했습니다", "같은 컨트랙트입니다. 조건은 저희가, 판정은 컨트랙트가 했습니다", accent_color=OK)
@@ -459,7 +452,7 @@ def s12_ai_role(sl, log, shot):
     big(sl, nx + 0.25, by + 0.6, 2.4, "29 / 29", "권한 밖 요청 거부", BAD, 32, 12)
     big(sl, nx + 2.75, by + 0.6, 1.9, "10", "허용 확인", OK, 32, 12)
     T(sl, nx + 0.25, by + 1.6, R - nx - 0.5, 0.8, "모델 앞 규칙 필터가 거부(문장 18종). 도구 11개 중 질문마다 서버가 일부만 엽니다", 12, color=SUB, lnspc=1.25)
-    footer(sl, log, "guardrails.py, copilot.py:14-26, test_copilot_guardrails.py. 테스트넷 133 정산 34건에는 모델 호출이 없었습니다.", None)
+    footer(sl, log, "테스트넷 133 정산 34건에는 모델 호출이 없었습니다.", None)
 
 
 def s14_limits(sl, log, shot):
@@ -506,7 +499,7 @@ def s15_advance(sl, log, shot):
     T(sl, L + 0.3, ay, 2.6, 0.7, "메인넷 파일럿 전에", 14, "Bold", INK, anchor="ctr")
     T(sl, L + 2.9, ay, CW - 3.2, 0.7, "외부 감사 · 운영 키 역할 분리 · 버전 확정", 14, "SemiBold", NAVY, anchor="ctr")
     chip(sl, R, 6.6, "향후", SUB, align="r")
-    footer(sl, log, "roadmap.md. 633,639 gas는 메인넷 정산 1건 실측, 비교한 스왑은 포크의 HSKSwap 스왑 126,525 gas입니다.", None)
+    footer(sl, log, "633,639 gas는 메인넷 정산 1건 실측, 비교한 스왑은 포크의 HSKSwap 스왑 126,525 gas입니다.", None)
 
 def s16_plan(sl, log, shot):
     title(sl, log, "구현 계획: 앞 단계가 끝나야 다음으로", "단계마다 측정할 수 있는 완료 기준이 있습니다(모두 향후)")
@@ -561,7 +554,7 @@ def s17_revenue(sl, log, shot):
         T(sl, rx + 0.25, yy + 0.52, rw - 0.5, 0.3, st, 11.5, "SemiBold", FAINT)
         T(sl, rx + 0.25, yy + 0.85, rw - 0.5, 0.5, v, 12.5, color=SUB)
         yy += 1.6
-    footer(sl, log, "100 WHSK: 사용자 +8,259/+8,260, 수수료 31,373 μUSDT. 1,000 WHSK: 사용자 각 +237,029, 수수료 31,813 μUSDT(mainnet-settlement-rehearsal.md).", None)
+    footer(sl, log, "100 WHSK: 사용자 +8,259/+8,260, 수수료 31,373 μUSDT. 1,000 WHSK: 사용자 각 +237,029, 수수료 31,813 μUSDT.", None)
 
 
 def s18_proposal(sl, log, shot):
