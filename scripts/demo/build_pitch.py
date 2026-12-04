@@ -405,40 +405,39 @@ def s06_chain_check(sl, log, shot):
         xx += wv + 0.12
 
 def s12_evidence(sl, log, shot):
-    title(sl, log, "메인넷에서 1번 체결하고 2번 거부했습니다", "세 tx 모두 한 컨트랙트(0xeccf…7C08)에서 나왔고, 조건은 팀이 만들었습니다", accent_color=OK)
+    title(sl, log, "메인넷 테스트 결과: 1번 체결, 2번 거부",
+          f"세 tx 모두 컨트랙트 `{CONTRACT[:6]}…{CONTRACT[-4:]}`에서 나왔고, 배포 코드 해시는 저장소 빌드와 같습니다", accent_color=OK)
     flow_crumb(sl, "개인", {"정산"})
     fig = "docs/demo-day/figures/explorer/explorer-"
-    # each card says separately whether the tx went through (= the explorer badge) and whether anything traded
-    cards = [("체결", "+120 μUSDT", "판매자와 구매자 모두 HSKSwap 견적보다 나음",
-              ("tx 성공", OK), ("체결 1건", OK), "블록 30,985,843", TX["settled"], OK, fig + "settled.png"),
-             ("거부", "QuoteChanged", "기준 견적을 실제 HSKSwap 견적보다 1\u00a0μUSDT 높게 넣자 정산 전체를 되돌림",
-              ("tx 실패", BAD), ("체결 0건", BAD), "블록 30,987,306", TX["quotechanged"], BAD, fig + "quoteChanged.png"),
-             ("거부", "NoTrade", "개선 약 120 μUSDT가 서명한 최소 1 USDT에 못 미침, 체결 0건",
-              ("tx 성공", OK), ("체결 0건 · 토큰 이동 0", BAD), "블록 30,987,291", TX["notrade"], BAD, fig + "noTrade.png")]
+    # the explorer badge says whether the tx went through; the row under it says whether anything traded
+    cards = [("체결", "+120 μUSDT", "판매자와 구매자 모두 HSKSwap 견적보다 나은 경우 거래 성공",
+              ("tx 성공", OK), ("체결 1건", OK), OK, fig + "settled.png"),
+             ("거부", "QuoteChanged", "기준 견적을 실제 HSKSwap 견적보다 1\u00a0μUSDT 높게 넣으면 정산 자체를 되돌림",
+              ("tx 실패", BAD), ("체결 0건", BAD), BAD, fig + "quoteChanged.png"),
+             ("거부", "NoTrade", "개선액이 약 120\u00a0μUSDT로, 사용자가 정한 최소 1\u00a0USDT에 못 미쳐 체결하지 않음",
+              ("tx 성공", OK), ("체결 0건 · 토큰 이동 0", BAD), BAD, fig + "noTrade.png")]
     cw2 = (CW - 0.6) / 3
-    y = 1.8
+    y, ch = 1.85, 4.55
+    ih = cw2 * 840 / 1920  # explorer crop, 1920x840, full card width
     from build_deck import text_width
-    for i, (kind, val, desc, txs, trade, blk, tx, col, img) in enumerate(cards):
+    for i, (kind, val, desc, txs, trade, col, img) in enumerate(cards):
         x = L + i * (cw2 + 0.3)
-        box(sl, x, y, cw2, 4.3, fill=PANEL)
+        box(sl, x, y, cw2, ch, fill=PANEL)
         T(sl, x + 0.25, y + 0.15, 1.5, 0.3, kind, 13, "Bold", col)
         chip(sl, x + cw2 - 0.25, y + 0.15, "메인넷 177", OK, fill=WHITE, align="r")
         T(sl, x + 0.25, y + 0.45, cw2 - 0.5, 0.5, val, 24, "Bold", POINT)
-        log.fit(sl, x + 0.25, y + 1.0, cw2 - 0.5, 0.78, desc, (12.5, 12, 11.5), color=SUB, what="7장 설명", lnspc=1.25)
-        sx = x + 0.25
-        for t_, c_ in (txs, ("  ·  ", FAINT), trade):
-            w_ = text_width(t_, "Pretendard Bold", 13.5) + 0.03
-            T(sl, sx, y + 1.78, w_ + 0.05, 0.34, t_, 13.5, "Bold", c_)
-            sx += w_
-        T(sl, x + 0.25, y + 2.1, cw2 - 0.5, 0.3, f"{blk}  ·  `{tx[:10]}…{tx[-5:]}`", 11.5, color=SUB)
-        ih = cw2 * 840 / 1920  # explorer crop, 1920x840, full card width where the QR was
-        pic = sl.shapes.add_picture(os.path.join(REPO, img), Inches(x), Inches(y + 2.5), Inches(cw2), Inches(ih))
+        log.fit(sl, x + 0.25, y + 1.0, cw2 - 0.5, 0.82, desc, (12.5, 12, 11.5), color=SUB, what="7장 설명", lnspc=1.25)
+        iy = y + 1.95
+        pic = sl.shapes.add_picture(os.path.join(REPO, img), Inches(x), Inches(iy), Inches(cw2), Inches(ih))
         pic.name = "Explorer " + kind + " " + val
-    by = 6.25
-    box(sl, L, by, CW, 0.6, fill=PANEL)
-    check(sl, L + 0.3, by + 0.17, 0.27, OK)
-    T(sl, L + 0.75, by, 5.2, 0.6, "배포된 코드 해시 = 저장소 빌드", 13.5, "Bold", INK, anchor="ctr")
-    T(sl, L + 5.9, by, CW - 6.2, 0.6, f"`{CODE_HASH[:12]}…{CODE_HASH[-6:]}`  ·  컨트랙트 `{CONTRACT[:10]}…{CONTRACT[-4:]}`", 12, color=SUB, anchor="ctr")
+        pieces = (txs, ("  ·  ", FAINT), trade)
+        ws = [text_width(t_, "Pretendard Bold", 14) + 0.03 for t_, _ in pieces]
+        sx = x + (cw2 - sum(ws)) / 2
+        sy = iy + ih + (y + ch - iy - ih - 0.36) / 2
+        for (t_, c_), w_ in zip(pieces, ws):
+            T(sl, sx, sy, w_ + 0.05, 0.36, t_, 14, "Bold", c_)
+            sx += w_
+
 
 def s12_ai_role(sl, log, shot):
     title(sl, log, "모델에는 서명 키가 없습니다", "모델은 이해와 설명만 맡고, 숫자 · 서명 · 판정은 맡지 않습니다")
