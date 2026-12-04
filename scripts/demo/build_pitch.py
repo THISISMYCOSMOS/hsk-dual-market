@@ -125,20 +125,34 @@ def s03_problem(sl, log, shot):
 
 
 def s05_price(sl, log, shot):
-    title(sl, log, "둘 다 120 μUSDT씩 나아졌습니다", "메인넷 실측 1건 · 0.5 WHSK · 블록 30,985,843 · 단위 μUSDT")
-    price_line(sl, 2.2, 3.4, 8.9, "39,480", "39,600", "39,720",
+    title(sl, log, "HSKSwap만 쓸 때보다 둘 다 나았습니다", "메인넷 실측 1건 · 0.5 WHSK · 블록 30,985,843 · 단위 μUSDT")
+    price_line(sl, 2.2, 2.85, 8.9, "39,480", "39,600", "39,720",
                "판매자가 HSKSwap에서 받을 값", "직접 체결가", "구매자가 HSKSwap에서 낼 값",
                color=POINT, gain_l="판매자 +120 (약 +0.30%)", gain_r="구매자 +120 (약 +0.30%)", gain_color=POINT)
-    by, bh = 4.95, 1.05
-    box(sl, L, by, CW, bh, fill=PANEL)
-    cw3 = CW / 3
-    for i, (k, v) in enumerate([("탐색", "상대 주문과 수량 조합 (최대 7건)"), ("가격", "양쪽 순개선이 같아지게 나누는 규칙"),
-                                ("수수료", "가스 추정치만큼, 서명한 상한 이하")]):
-        x = L + i * cw3
-        if i:
-            line(sl, x, by + 0.2, x, by + bh - 0.2, PANEL_LINE, 1)
-        T(sl, x, by + 0.17, cw3, 0.35, k, 14, "Bold", INK, align="c")
-        T(sl, x, by + 0.55, cw3, 0.35, v, 13, color=SUB, align="c")
+    # by-size comparison: improvement over trading the same order on HSKSwap alone
+    ty = 4.2
+    T(sl, L, ty, 6.5, 0.36, "같은 주문을 HSKSwap에만 냈을 때 대비", 15, "Bold", INK)
+    chip(sl, R, ty + 0.03, "수수료 뒤, 정산 tx 안에서 다시 읽은 HSKSwap 견적 대비", SUB, align="r")
+    cols = [("크기", 2.2), ("환경", 2.0), ("판매자", (CW - 4.2) / 2), ("구매자", (CW - 4.2) / 2)]
+    hy = ty + 0.5
+    x = L
+    for name, w in cols:
+        T(sl, x + 0.25, hy, w - 0.3, 0.32, name, 11.5, "SemiBold", FAINT)
+        x += w
+    rows = [("0.5 WHSK", "메인넷", OK, "+120 μUSDT (0.30%)", "+120 μUSDT (0.30%)"),
+            ("100 WHSK", "포크", SUB, "+8,259 μUSDT (0.10%)", "+8,260 μUSDT (0.10%)"),
+            ("1,000 WHSK", "포크", SUB, "+0.237 USDT (0.30%)", "+0.237 USDT (0.30%)")]
+    y, rh = hy + 0.36, 0.5
+    for i, (size, env, ecol, sv, bv) in enumerate(rows):
+        box(sl, L, y, CW, rh - 0.06, fill=PANEL if i % 2 == 0 else WHITE, line=None if i % 2 == 0 else LINE)
+        x = L
+        for j, (txt, w) in enumerate(zip([size, env, sv, bv], [c[1] for c in cols])):
+            col = ecol if j == 1 else INK
+            wt = "SemiBold" if j == 1 else "Bold"
+            T(sl, x + 0.25, y, w - 0.3, rh - 0.06, txt, 14 if j != 1 else 12.5, wt, col, anchor="ctr")
+            x += w
+        y += rh
+
 
 def s12_demo(sl, log, shot):
     title(sl, log, "대화부터 테스트넷 정산까지, 실제 화면", "데모 영상 100초, 아래 띠는 장면별 실행 환경입니다")
