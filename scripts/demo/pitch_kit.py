@@ -24,7 +24,9 @@ INK = "16283A"        # body text
 SUB = "55677A"        # secondary text
 FAINT = "8796A6"      # captions, sources
 LINE = "D5DDE6"
-PANEL = "F3F6F9"
+PANEL = "EEF2F7"        # neutral panel (with a 1px PANEL_LINE border so it survives a projector)
+PANEL_LINE = "DCE3EC"
+PLUM = "2C2A6E"         # gradient end for dark surfaces (navy -> plum)
 WHITE = "FFFFFF"
 RETAIL, RETAIL_T = "7565DF", "EFEDFC"
 INST, INST_T = "315E89", "E6EEF5"
@@ -84,6 +86,8 @@ def box(slide, x, y, w, h, fill=PANEL, line=None, radius=0.08, dash=False, lw=1.
         shp.fill.fore_color.rgb = RGBColor.from_string(fill)
     else:
         shp.fill.background()
+    if line is None and fill == PANEL:
+        line, lw = PANEL_LINE, 0.75
     if line:
         shp.line.color.rgb = RGBColor.from_string(line)
         shp.line.width = Pt(lw)
@@ -346,41 +350,74 @@ def stacked_bar(slide, x, y, w, h, cat, parts, colors, fmt="#,##0", label_size=1
 
 
 # ------------------------------------------------------------------ page furniture
-# Background theme. PITCH_BG picks one: "white" (solid), "lavender" or "cool" (soft gradients).
+# Background. Body slides are solid white; dark slides (cover, closing) and dark bands use one
+# navy -> plum gradient so the point colours recur. PITCH_BG="lavender"/"cool" rebuilds the
+# rejected options kept in docs/demo-day/deck/bg-options/.
 BG_THEMES = {
-    "white": {"body": (WHITE, None), "dark": (NAVY, None)},
-    "lavender": {"body": ("FFFFFF", "EFEDFB"), "dark": ("0D253C", "2C2A6E")},
-    "cool": {"body": ("FFFFFF", "E9EFF6"), "dark": ("0D253C", "1F3A5C")},
+    "final": {"body": [(0, WHITE)], "dark": [(0, NAVY), (35000, NAVY), (100000, PLUM)]},
+    "white": {"body": [(0, WHITE)], "dark": [(0, NAVY)]},
+    "lavender": {"body": [(0, "FFFFFF"), (100000, "EFEDFB")], "dark": [(0, NAVY), (100000, PLUM)]},
+    "cool": {"body": [(0, "FFFFFF"), (100000, "E9EFF6")], "dark": [(0, NAVY), (100000, "1F3A5C")]},
 }
-BG_THEME = os.environ.get("PITCH_BG", "white")
+BG_THEME = os.environ.get("PITCH_BG", "final")
+SECTION = {"bar": None}   # set per slide by build_pitch: RETAIL, INST or "both" (accent line above the title)
 
 
-def bg(slide, color=WHITE, color2=None, angle=45):
-    """Slide background. WHITE/NAVY map to the active theme's body/dark pair (solid or gradient)."""
+def _fill_xml(parent, stops, angle):
+    """solidFill for one stop, else a linear gradFill (DrawingML angle: 0 = left->right, 45 = top-left->bottom-right)."""
+    if len(stops) == 1:
+        f = etree.SubElement(parent, qn("a:solidFill"))
+        etree.SubElement(f, qn("a:srgbClr"), val=stops[0][1])
+        return
+    g = etree.SubElement(parent, qn("a:gradFill"), rotWithShape="1")
+    lst = etree.SubElement(g, qn("a:gsLst"))
+    for pos, c in stops:
+        gs = etree.SubElement(lst, qn("a:gs"), pos=str(pos))
+        etree.SubElement(gs, qn("a:srgbClr"), val=c)
+    etree.SubElement(g, qn("a:lin"), ang=str(int(angle * 60000)), scaled="0")
+
+
+def bg(slide, color=WHITE, angle=45):
+    """Slide background. WHITE/NAVY map to the active theme's body/dark stops."""
     theme = BG_THEMES[BG_THEME]
-    if color2 is None and color in (WHITE, NAVY):
-        color, color2 = theme["body" if color == WHITE else "dark"]
+    stops = theme["body"] if color == WHITE else theme["dark"] if color == NAVY else [(0, color)]
     cSld = slide._element.find(qn("p:cSld"))
     old = cSld.find(qn("p:bg"))
     if old is not None:
         cSld.remove(old)
     b = etree.Element(qn("p:bg"))
     pr = etree.SubElement(b, qn("p:bgPr"))
-    if color2:
-        g = etree.SubElement(pr, qn("a:gradFill"), rotWithShape="1")
-        lst = etree.SubElement(g, qn("a:gsLst"))
-        for pos, c in ((0, color), (100000, color2)):
-            gs = etree.SubElement(lst, qn("a:gs"), pos=str(pos))
-            etree.SubElement(gs, qn("a:srgbClr"), val=c)
-        etree.SubElement(g, qn("a:lin"), ang=str(int(angle * 60000)), scaled="0")
-    else:
-        f = etree.SubElement(pr, qn("a:solidFill"))
-        etree.SubElement(f, qn("a:srgbClr"), val=color)
+    _fill_xml(pr, stops, angle)
     etree.SubElement(pr, qn("a:effectLst"))
     cSld.insert(0, b)
 
 
+def gbox(slide, x, y, w, h, stops=((0, NAVY), (100000, PLUM)), angle=0, radius=0.08):
+    """Box with a linear gradient fill (default: the dark-surface navy -> plum, left to right)."""
+    shp = box(slide, x, y, w, h, fill=NAVY, radius=radius)
+    spPr = shp._element.spPr
+    old = spPr.find(qn("a:solidFill"))
+    idx = list(spPr).index(old)
+    spPr.remove(old)
+    tmp = etree.Element("tmp")
+    _fill_xml(tmp, list(stops), angle)
+    spPr.insert(idx, tmp[0])
+    return shp
+
+
+def section_bar(slide, y):
+    bar = SECTION["bar"]
+    if not bar:
+        return
+    if bar == "both":
+        gbox(slide, L, y, 0.9, 0.055, ((0, RETAIL), (100000, INST)), radius=0)
+    else:
+        box(slide, L, y, 0.9, 0.055, fill=bar, radius=0)
+
+
 def title(slide, log, text, sub=None, accent=(), accent_color=RETAIL, y=0.5, w=CW, dark=False):
+    if not dark:
+        section_bar(slide, y - 0.2)
     log.fit(slide, L, y, w, 0.62, text, (30, 28, 26), "Bold", WHITE if dark else NAVY, what="제목",
             accents=accent, accent_color=accent_color, lnspc=1.1)
     if sub:
@@ -389,7 +426,7 @@ def title(slide, log, text, sub=None, accent=(), accent_color=RETAIL, y=0.5, w=C
 
 def footer(slide, log, source, n, dark=False):
     if source:
-        log.fit(slide, L, 6.95, CW - 0.8, 0.35, source, (10, 9.5, 9), color=FAINT, what="출처", lnspc=1.15)
+        log.fit(slide, L, 6.95, CW - 0.8, 0.35, source, (10.5, 10, 9.5), color=SUB, what="출처", lnspc=1.15)
     if n is not None:
         T(slide, R - 0.6, 7.0, 0.6, 0.25, str(n), 10, color=FAINT, align="r")
 

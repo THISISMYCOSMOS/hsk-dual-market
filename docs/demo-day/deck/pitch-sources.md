@@ -81,3 +81,17 @@
 | 7, 부록 2 | 133 정산 34건에 모델 호출 없음 | 테스트넷 133 | faq-v2.md:347 | pitch-prep.md:176 |
 | 15 | 파일럿 잴 숫자 4개 | 향후 | roadmap.md 2-5 | matching-frequency-preregistration.md:90 |
 | 11 | 영상 장면별 환경 | 로컬·테스트넷 133 | reports/optimarket-demo-133/Timeline.md 표의 Environment 열 | capture/timeline.json |
+
+## Fable 3차 검토 뒤 새로 쓴 사실
+
+| 장 | 값 | 환경 | 출처 1 | 출처 2 |
+|---|---|---|---|---|
+| 12 | 배포 코드 해시 `0x20a7dea0…dc1c63`, `matchesBuild: true`, `codeHashPinned: true` | 메인넷 | reports/dual-market/mainnet-settlement-live-20261204-attempt2.json:9-12 | docs/demo-day/mainnet-settlement-preregistration.md(배포 확인 절차) |
+| 12 | NoTrade tx status 1, 로그 PlanResult(planId, 0) 1건, Transfer 0건, 개선 118·119 μUSDT | 메인넷 | MP:194, MP:197, MP:199 | slide-copy.md:399-425(같은 tx의 탐색기 로그 캡처) |
+| 12 | NoTrade 서명자는 자금 없는 새 키라 잔고가 아니라 로그가 증거 | 메인넷 | MP:199 | slide-copy.md:411 |
+| 6 | 주문 경로 네 곳: EIP-712 서명, 고정 견적과 eth_call, settleQuoted, QuoterV2(SwapRouter02는 혼합 정산·포크) | 코드 | docs/demo-day/appendix/tech.md:43-66 | contracts/src/QuotedRetailSettlement.sol:16-31 |
+| 6, 부록 1 | `settle`을 직접 불러도 개선 검사는 남고, 백엔드는 언제나 `settleQuoted` | 코드 | tech.md T5(:266, SOL:80-81, QRS:16-31) | tech.md:352 |
+| 부록 1 | 기준을 TWAP이 아니라 QuoterV2로 하는 이유 | 코드 | tech.md T7(:278, MKT:56-69) | backend/app/market_data/provider.py:136 |
+| 10 | 자금 목표 상태값 FEASIBLE/SHORTFALL과 부족액 | 모의 원장 | backend/app/institutional/book.py:300 | backend/app/institutional/service.py:413 |
+
+12장에서 "탐색기 소스 검증"이라는 말은 쓰지 않습니다. 저장소에서 그 근거 문서를 찾지 못했고, 대신 배포 코드 해시가 저장소 빌드와 같다는 기록으로 말합니다.
