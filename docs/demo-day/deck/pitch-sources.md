@@ -29,9 +29,9 @@
 
 | 장 | 값 | 환경 | 출처 1 | 출처 2 |
 |---|---|---|---|---|
-| 3 | 0.64%(0.514 USDT), 0.98%, 4.44% | 메인넷 읽기 | reports/dual-market/mainnet-177-price-impact-20261203.json | docs/demo-day/pitch-prep.md:97-99, 리허설 문서의 0.641% 재측정 |
-| 3 | 견적 블록 30,942,140 / 30,942,145 | 메인넷 읽기 | 같은 JSON | figure-brief.md:22 |
-| 3 | 풀 수수료 0.30% | 메인넷 | contracts/src/Market.sol `POOL_FEE = 3000` | figure-brief.md:18 |
+| 2 | 0.64%(0.514 USDT), 0.98%, 4.44% | 메인넷 읽기 | reports/dual-market/mainnet-177-price-impact-20261203.json | docs/demo-day/pitch-prep.md:97-99, 리허설 문서의 0.641% 재측정 |
+| 2 | 견적 블록 30,942,140 / 30,942,145 | 메인넷 읽기 | 같은 JSON | figure-brief.md:22 |
+| 2 | 풀 수수료 0.30% | 메인넷 | contracts/src/Market.sol `POOL_FEE = 3000` | figure-brief.md:18 |
 | 5 | 39,480 / 39,600 / 39,720 μUSDT, 각 +120 | 메인넷 | tx 0x908cfb25e08486ff1a763aa0dd5f25e1007cf25834d205ef233d2dbe2f8a03f3 OrderFilled 이벤트 | mainnet-settlement-preregistration.md 2차 실행 절 |
 | 5 | 블록 30,985,843, 0.5 WHSK, 수수료 0, 가스 0.3178 HSK ≈ 0.025 USDT | 메인넷 | Blockscout tx | 같은 문서 |
 | 6, 17 | 개인 정산 22건, 위반 거부 4건 | 테스트넷 133 | reports/dual-market 133 trade-01..20 + 2건(직접 셈) | README.md:27-31 |
@@ -75,8 +75,8 @@
 
 | 장 | 값 | 환경 | 출처 1 | 출처 2 |
 |---|---|---|---|---|
-| 3 | 1,000 WHSK 차이 0.514 USDT | 메인넷 읽기 | reports/dual-market/mainnet-177-price-impact-20261203.json | pitch-prep.md:97 |
-| 8 | 100,000 WHSK 4.44%를 기관 문제 근거로 | 메인넷 읽기 | 같은 JSON | 3장과 같은 값 |
+| 2 | 1,000 WHSK 차이 0.514 USDT | 메인넷 읽기 | reports/dual-market/mainnet-177-price-impact-20261203.json | pitch-prep.md:97 |
+| 8 | 100,000 WHSK 4.44%를 기관 문제 근거로 | 메인넷 읽기 | 같은 JSON | 2장과 같은 값 |
 | 14 | 견적 네 번 계산, 633,639 gas | 메인넷 | roadmap.md:177 | faq-v2.md:129-131 |
 | 7, 부록 2 | 133 정산 34건에 모델 호출 없음 | 테스트넷 133 | faq-v2.md:347 | pitch-prep.md:176 |
 | 15 | 파일럿 잴 숫자 4개 | 향후 | roadmap.md 2-5 | matching-frequency-preregistration.md:90 |
