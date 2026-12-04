@@ -408,21 +408,29 @@ def s12_evidence(sl, log, shot):
     title(sl, log, "메인넷에서 1번 체결하고 2번 거부했습니다", "세 tx 모두 한 컨트랙트(0xeccf…7C08)에서 나왔고, 조건은 팀이 만들었습니다", accent_color=OK)
     flow_crumb(sl, "개인", {"정산"})
     fig = "docs/demo-day/figures/explorer/explorer-"
-    cards = [("체결", "+120 μUSDT", "판매자와 구매자 모두 HSKSwap 견적보다 나음", "블록 30,985,843 · status 1", TX["settled"], OK, fig + "settled.png"),
-             ("거부", "QuoteChanged", "기준 견적을 1 μUSDT 높게 넣자 정산 전체를 되돌림", "블록 30,987,306 · status 0", TX["quotechanged"], BAD, fig + "quoteChanged.png"),
+    # each card says separately whether the tx went through (= the explorer badge) and whether anything traded
+    cards = [("체결", "+120 μUSDT", "판매자와 구매자 모두 HSKSwap 견적보다 나음",
+              ("tx 성공", OK), ("체결 1건", OK), "블록 30,985,843", TX["settled"], OK, fig + "settled.png"),
+             ("거부", "QuoteChanged", "기준 견적을 실제 HSKSwap 견적보다 1\u00a0μUSDT 높게 넣자 정산 전체를 되돌림",
+              ("tx 실패", BAD), ("체결 0건", BAD), "블록 30,987,306", TX["quotechanged"], BAD, fig + "quoteChanged.png"),
              ("거부", "NoTrade", "개선 약 120 μUSDT가 서명한 최소 1 USDT에 못 미침, 체결 0건",
-              "블록 30,987,291 · status 1 · 토큰 이동 0", TX["notrade"], BAD, fig + "noTrade.png")]
+              ("tx 성공", OK), ("체결 0건 · 토큰 이동 0", BAD), "블록 30,987,291", TX["notrade"], BAD, fig + "noTrade.png")]
     cw2 = (CW - 0.6) / 3
     y = 1.8
-    for i, (kind, val, desc, meta, tx, col, img) in enumerate(cards):
+    from build_deck import text_width
+    for i, (kind, val, desc, txs, trade, blk, tx, col, img) in enumerate(cards):
         x = L + i * (cw2 + 0.3)
         box(sl, x, y, cw2, 4.3, fill=PANEL)
         T(sl, x + 0.25, y + 0.15, 1.5, 0.3, kind, 13, "Bold", col)
         chip(sl, x + cw2 - 0.25, y + 0.15, "메인넷 177", OK, fill=WHITE, align="r")
         T(sl, x + 0.25, y + 0.45, cw2 - 0.5, 0.5, val, 24, "Bold", POINT)
         log.fit(sl, x + 0.25, y + 1.0, cw2 - 0.5, 0.78, desc, (12.5, 12, 11.5), color=SUB, what="7장 설명", lnspc=1.25)
-        T(sl, x + 0.25, y + 1.8, cw2 - 0.5, 0.3, meta, 12, "SemiBold", INK)
-        T(sl, x + 0.25, y + 2.08, cw2 - 0.5, 0.3, f"`{tx[:10]}…{tx[-5:]}`", 11.5, color=SUB)
+        sx = x + 0.25
+        for t_, c_ in (txs, ("  ·  ", FAINT), trade):
+            w_ = text_width(t_, "Pretendard Bold", 13.5) + 0.03
+            T(sl, sx, y + 1.78, w_ + 0.05, 0.34, t_, 13.5, "Bold", c_)
+            sx += w_
+        T(sl, x + 0.25, y + 2.1, cw2 - 0.5, 0.3, f"{blk}  ·  `{tx[:10]}…{tx[-5:]}`", 11.5, color=SUB)
         ih = cw2 * 840 / 1920  # explorer crop, 1920x840, full card width where the QR was
         pic = sl.shapes.add_picture(os.path.join(REPO, img), Inches(x), Inches(y + 2.5), Inches(cw2), Inches(ih))
         pic.name = "Explorer " + kind + " " + val
