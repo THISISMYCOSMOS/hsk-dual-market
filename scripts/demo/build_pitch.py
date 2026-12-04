@@ -123,7 +123,7 @@ def s05_price(sl, log, shot):
                gain_l="판매자 +120 (약 +0.30%)", gain_r="구매자 +120 (약 +0.30%)")
     box(sl, L, 5.2, CW, 1.2, fill=PANEL)
     for i, (k, v) in enumerate([("탐색", "상대 주문과 수량 조합 (최대 7건)"), ("가격", "양쪽 순개선이 같아지게 나누는 규칙"),
-                                ("수수료", "운영 가스만 회수, 서명한 상한 이하")]):
+                                ("수수료", "가스 추정치만큼, 서명한 상한 이하")]):
         x = L + 0.3 + i * (CW - 0.6) / 3
         T(sl, x, 5.35, 3.6, 0.35, k, 14, "Bold", RETAIL)
         T(sl, x, 5.72, 3.7, 0.5, v, 13, color=SUB)
@@ -132,9 +132,9 @@ def s05_price(sl, log, shot):
 def s12_demo(sl, log, shot):
     title(sl, log, "대화에서 온체인 정산까지, 실제 화면입니다", "데모 영상 100초. 아래 띠는 장면마다의 실행 환경입니다")
     y = 1.85
-    shots = [("docs/media/02-copilot-pool.png", "대화형 AI: 메인넷 풀 조회", "로컬 앱 · 메인넷 읽기", RETAIL, None),
+    shots = [("docs/media/02-copilot-pool.png", "대화형 AI: 메인넷 풀 조회", "로컬 모의 엔진 · 풀만 메인넷 읽기", RETAIL, None),
              ("docs/media/01-receipt-133.png", "개인 정산 영수증", "테스트넷 133", RETAIL, (0.205, 0.02, 0.975, 0.79)),
-             ("docs/media/08-institution-receipt.png", "기관 정산 영수증", "테스트넷 133", INST, (0.205, 0.30, 0.975, 0.98))]
+             ("docs/media/08-institution-receipt.png", "기관 정산 영수증(이전 tx)", "테스트넷 133", INST, (0.205, 0.30, 0.975, 0.98))]
     sw = (CW - 0.5) / 3
     for i, (path, cap, env, col, crop) in enumerate(shots):
         x = L + i * (sw + 0.25)
@@ -156,7 +156,7 @@ def s12_demo(sl, log, shot):
             T(sl, x - 0.4, ty + 0.46, w + 0.8, 0.3, lab, 10.5, "SemiBold", col, align="c")
         if a in (0, 33.6, 63.3, 77.1):
             T(sl, x, ty - 0.3, 0.8, 0.25, f"{int(a // 60)}:{int(a % 60):02d}", 10, color=FAINT)
-    env = [(0, 33.6, "로컬 앱 · 메인넷 읽기", RETAIL_T, RETAIL), (33.6, 63.3, "테스트넷 133", INST_T, INST),
+    env = [(0, 33.6, "로컬 모의 엔진 · 풀만 메인넷", RETAIL_T, RETAIL), (33.6, 63.3, "테스트넷 133", INST_T, INST),
            (63.3, 77.1, "로컬 기관 주문장", RETAIL_T, RETAIL), (77.1, 100.1, "테스트넷 133", INST_T, INST)]
     ey = ty + 0.85
     T(sl, L, ey - 0.02, 0.7, 0.4, "환경", 11, "Bold", SUB, anchor="ctr")
@@ -368,7 +368,7 @@ def s08_inst_problem(sl, log, shot):
     title(sl, log, "기관에게는 가격만큼 정보와 조건이 중요합니다", "큰 주문은 공개 풀에서 비싸고, 드러나면 불리하며, 지켜야 할 조건이 많습니다", accent_color=INST)
     y, h = 1.9, 2.85
     cw2 = (CW - 0.6) / 3
-    cards = [(pool, "공개 풀은 큰 주문에 비쌉니다", "WHSK 100,000개를 HSKSwap에서 사고팔면 사는 값과 파는 값의 차이가 4.44%입니다", "메인넷 견적"),
+    cards = [(pool, "공개 풀은 큰 주문에 비쌉니다", "WHSK 100,000개(약 8천 USDT)만 사고팔아도 사는 값과 파는 값의 차이가 4.44%입니다. 풀이 얇습니다", "메인넷 견적"),
              (lock, "주문이 드러나면 불리합니다", "수량, 한도가격, 보유 자산이 보이면 상대가 먼저 움직입니다", "가설"),
              (building, "지켜야 할 조건이 많습니다", "허용 상대, 단가 한도, 만기, 보유 하한, 상품별 전송·환매 제한", None)]
     for i, (icon, head, body, env) in enumerate(cards):
@@ -455,16 +455,16 @@ def s12_ai_role(sl, log, shot):
     nx = L + lw_ + 0.4
     box(sl, nx, by, R - nx, 2.5, fill=WHITE, line=LINE)
     chip(sl, nx + 0.25, by + 0.2, "로컬 테스트", SUB)
-    big(sl, nx + 0.25, by + 0.6, 2.4, "29 / 29", "서명·전송 요청 거부 (문장 18종)", OK, 32, 12)
+    big(sl, nx + 0.25, by + 0.6, 2.4, "29 / 29", "권한 밖 요청 거부", BAD, 32, 12)
     big(sl, nx + 2.75, by + 0.6, 1.9, "10", "허용 확인", OK, 32, 12)
-    T(sl, nx + 0.25, by + 1.85, R - nx - 0.5, 0.5, "도구 11개 중 질문마다 서버가 일부만 엽니다", 12, color=SUB)
-    footer(sl, log, "backend/app/agent/tools.py:47, backend/tests/test_copilot_guardrails.py. 테스트넷 133 정산 34건에는 모델 호출이 없었습니다.", None)
+    T(sl, nx + 0.25, by + 1.6, R - nx - 0.5, 0.8, "모델 앞 규칙 필터가 거부(문장 18종). 도구 11개 중 질문마다 서버가 일부만 엽니다", 12, color=SUB, lnspc=1.25)
+    footer(sl, log, "backend/app/agent/guardrails.py, copilot.py:14-26, backend/tests/test_copilot_guardrails.py. 테스트넷 133 정산 34건에는 모델 호출이 없었습니다.", None)
 
 
 def s14_limits(sl, log, shot):
     title(sl, log, "아직 증명하지 못한 것: 수요와 소액 경제성", "분석 규칙을 먼저 커밋하고 10개월 HSKSwap 기록을 본 결과입니다")
     y = 1.9
-    chip(sl, L, y, "메인넷 10개월 · 사전 등록 분석", OK)
+    chip(sl, L, y, "메인넷 10개월 · 사전 등록 분석 · 봇 추정 주소 제외 표본", OK)
     cw2 = (CW - 0.9) / 4
     nums = [("666 WHSK", "5분 안에 맞출 수 있던 물량", "10개월 합계, 상한", RETAIL),
             ("0.41 USDT", "가스 뺀 절감", "10개월 합계, 상한", RETAIL),
@@ -475,10 +475,10 @@ def s14_limits(sl, log, shot):
         box(sl, x, y + 0.45, cw2, 1.6, fill=PANEL)
         big(sl, x + 0.22, y + 0.62, cw2 - 0.3, v, lab, col, 24, 13, sub)
     box(sl, L, 4.4, CW, 0.85, fill=RETAIL_T)
-    T(sl, L + 0.3, 4.4, CW - 0.6, 0.85, "운영자가 손해 보지 않으려면 한 건에 약 65 WHSK가 필요한데(포크 추정), 10개월 동안 맞출 수 있던 물량이 모두 합쳐 666 WHSK였습니다.",
+    T(sl, L + 0.3, 4.4, CW - 0.6, 0.85, "운영자가 손해 보지 않으려면 한 건에 약 65 WHSK가 필요한데(포크 추정), 봇으로 보이는 주소를 빼면 10개월 동안 맞출 수 있던 물량이 모두 합쳐 666 WHSK였습니다.",
       14.5, "SemiBold", NAVY, anchor="ctr")
     T(sl, L, 5.55, CW, 0.5, "빈도는 실제 주문으로만 알 수 있습니다. 그래서 지금 필요한 것은 사전 등록 파일럿입니다.", 15, "Bold", INK)
-    footer(sl, log, "모두 스왑 기록에서 낸 추정 상한이지 실제 주문 매칭 실적이 아닙니다. 666 WHSK 중 591이 한 쌍의 주소에서 나왔습니다.", None)
+    footer(sl, log, "스왑 50건 이상 주소를 뺀 표본(666 중 591이 한 쌍). 봇 포함 전체는 5분 창 37,150 WHSK, 순 절감 −232.9 USDT. 모두 추정 상한.", None)
 
 
 def s15_advance(sl, log, shot):
@@ -505,7 +505,7 @@ def s15_advance(sl, log, shot):
     T(sl, L + 0.3, ay, 2.6, 0.7, "메인넷 파일럿 전에", 14, "Bold", INK, anchor="ctr")
     T(sl, L + 2.9, ay, CW - 3.2, 0.7, "외부 감사 · 운영 키 역할 분리 · 버전 확정", 14, "SemiBold", NAVY, anchor="ctr")
     chip(sl, R, 6.6, "향후", SUB, align="r")
-    footer(sl, log, "docs/demo-day/appendix/roadmap.md. 633,639 gas는 메인넷 정산 1건 실측입니다.", None)
+    footer(sl, log, "roadmap.md. 633,639 gas는 메인넷 정산 1건 실측, 비교한 스왑은 포크의 HSKSwap 스왑 126,525 gas입니다.", None)
 
 def s16_plan(sl, log, shot):
     title(sl, log, "구현 계획: 세 단계, 앞 단계가 끝나야 다음으로", "각 단계는 측정할 수 있는 완료 기준으로 닫습니다")
@@ -537,7 +537,7 @@ def s16_plan(sl, log, shot):
     footer(sl, log, "", None)
 
 def s17_revenue(sl, log, shot):
-    title(sl, log, "수익 모델: 사용자가 얻은 개선분 안에서만 받습니다", "지금은 운영 가스만 회수합니다. 요율은 파일럿 결과를 보고 정합니다. 매출 실적은 없습니다")
+    title(sl, log, "수익 모델: 사용자가 얻은 개선분 안에서만 받습니다", "지금은 가스 추정치만큼만 받습니다. 요율은 파일럿 결과를 보고 정합니다. 매출 실적은 없습니다")
     y = 1.9
     lw_ = 7.0
     T(sl, L, y, lw_, 0.35, "크기별 개선액 나누기: 사용자 몫과 수수료", 14, "Bold", INK)
@@ -684,11 +684,11 @@ SLIDES = [
     ], "backend/app/agent/orchestrator.py, backend/app/institutional/book.py, contracts/src/InstitutionalSettlement.sol, appendix/roadmap.md")),
     ("A3", qa_page("부록 3. 사업성과 계획", [
         ("사람 주문이 거의 없는데 왜 만들었습니까?",
-         "맞습니다. 10개월 상한은 666 WHSK, 가스 뺀 절감 0.41 USDT였고(666 중 591이 한 쌍), 최근 7일 스왑 668건 중 643건이 한 주소였습니다(사전 등록 아님). 빈도는 실제 주문으로만 알 수 있습니다."),
+         "맞습니다. 봇 추정 주소를 뺀 10개월 상한은 666 WHSK, 가스 뺀 절감 0.41 USDT였고(666 중 591이 한 쌍, 봇 포함 전체는 순 절감 −232.9 USDT), 최근 7일 스왑 668건 중 643건이 한 주소였습니다(사전 등록 아님). 빈도는 실제 주문으로만 알 수 있습니다."),
         ("주문이 작으면 어떻게 됩니까?",
          "가스가 개선보다 큽니다(0.5 WHSK 운영자 −0.025 USDT, 메인넷). 포크에서는 100 WHSK부터 사용자와 운영자 모두 이득이었습니다. 손익분기 추정 약 65 WHSK, 백엔드 최소 크기 80 WHSK입니다."),
         ("수익 모델이 없는 것 아닙니까?",
-         "구조는 정했습니다. 개선분 안에서 서명 상한 이하로 받고, 수수료 뒤에도 HSKSwap보다 나아야 체결합니다. 요율은 미정이고 지금은 가스만 회수합니다. 파일럿의 개선 분포를 보고 정합니다."),
+         "구조는 정했습니다. 개선분 안에서 서명 상한 이하로 받고, 수수료 뒤에도 HSKSwap보다 나아야 체결합니다. 요율은 미정이고 지금은 가스 추정치만큼만 받습니다. 파일럿의 개선 분포를 보고 정합니다."),
         ("다음에 무엇을 어떤 순서로 합니까?",
          "날짜 없이 순서만 정했습니다. 워커 정산 연결과 가스 추정, 그다음 버전 확정·키 분리·감사, 그다음 사전 등록 파일럿, 마지막이 요율과 LP 배분입니다."),
         ("파일럿은 어떻게 하고, 결과가 나쁘면?",
