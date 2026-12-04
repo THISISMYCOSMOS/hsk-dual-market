@@ -186,7 +186,7 @@ def s12_demo(sl, log, shot):
         else:
             T(sl, x - 0.45, ty + sh + 0.01, w + 0.9, 0.26, lab, 11, "SemiBold", col, align="c")
     env = [(0, 33.6, "로컬 모의 엔진 · 풀만 메인넷", PANEL, SUB), (33.6, 63.3, "테스트넷 133", "D5DEE8", INK),
-           (63.3, 77.1, "로컬 기관 주문장", PANEL, SUB), (77.1, 100.1, "테스트넷 133", "D5DEE8", INK)]
+           (63.3, 77.1, "로컬 주문장", PANEL, SUB), (77.1, 100.1, "테스트넷 133", "D5DEE8", INK)]
     ey = ty + sh + 0.32
     T(sl, vx - 1.0, ey, 0.9, 0.34, "환경", 11.5, "Bold", SUB, align="r", anchor="ctr")
     for a, b, lab, fill, col in env:
@@ -234,13 +234,15 @@ def s08_inst(sl, log, shot):
     T(sl, ix, y + 1.88, iw, 0.4, "기관 최적화 엔진", 15, "Bold", WHITE, align="c")
     T(sl, ix, y + 2.26, iw, 0.35, "상대 조합 (최대 4곳) · 한도 사이 가격", 12.5, color="DCE6F0", align="c")
     py = y + 2.85
-    box(sl, ix, py, iw, 1.75, fill=WHITE)
+    box(sl, ix, py, iw, 1.85, fill=WHITE)
     T(sl, ix + 0.2, py + 0.12, iw - 1.5, 0.35, "가격: 두 한도 사이 여유를 똑같이", 14, "Bold", INK)
     chip(sl, ix + iw - 0.2, py + 0.14, "가상 주문", SUB, align="r")
     price_line(sl, ix + 1.25, py + 1.15, iw - 2.5, "2,990", "3,000", "3,010", "A 최소", "체결 단가", "B 최대", color=INST)
     # boundary: only settlement values cross
     gx0, gx1 = L + ow, L + ow + 0.9
-    line(sl, (gx0 + gx1) / 2, y, (gx0 + gx1) / 2, y + h, INST, 1.25, dash=True)
+    mx_ = (gx0 + gx1) / 2
+    line(sl, mx_, y, mx_, y + 1.45, INST, 1.25, dash=True)
+    line(sl, mx_, y + 3.1, mx_, y + h, INST, 1.25, dash=True)
     arrow(sl, ix + iw + 0.05, y + 2.25, gx1 + 0.05, y + 2.25, INST, dash=True, lw=1.5)
     T(sl, gx0 - 0.05, y + 1.55, 1.0, 0.6, "정산할\n값만", 11.5, "SemiBold", INST, align="c")
     T(sl, gx0 - 0.05, y + 2.4, 1.0, 0.6, "연결은\n향후", 11.5, "SemiBold", INST, align="c")
@@ -270,7 +272,7 @@ def s08_inst(sl, log, shot):
 # ====================================================================== 12-minute structure (old deck + plan)
 def s04_match(sl, log, shot):
     title(sl, log, "둘 다 나을 때만 직접 체결합니다", "각자의 HSKSwap 견적보다 낫지 않으면 실행하지 않습니다")
-    cw, gap, y, h = (CW - 0.35) / 2, 0.35, 1.9, 3.35
+    cw, gap, y, h = (CW - 0.35) / 2, 0.35, 1.9, 3.55
     specs = [("Direct", "반대 주문이 수량까지 맞을 때", "한 tx에서 직접 교환해 둘 다 풀 수수료와 가격 영향을 피합니다.", "메인넷 1건", OK),
              ("Hybrid", "반대 주문이 일부만 맞을 때", "겹치는 만큼 직접, 남는 양만 같은 tx에서 HSKSwap으로 보냅니다.", "메인넷 포크에서만", SUB)]
     for i, (name, when, what, env, ecol) in enumerate(specs):
@@ -300,11 +302,11 @@ def s04_match(sl, log, shot):
             T(sl, ax + 1.0, dy - 0.22, 1.8, 0.3, "예: 600 WHSK", 11.5, "SemiBold", RETAIL)
             arrow(sl, ax + 0.82, dy + 0.6, hx - 0.12, dy + 0.94, DEX)
             T(sl, ax + 1.0, dy + 0.9, 1.6, 0.3, "남은 400", 11.5, "SemiBold", DEX)
-        T(sl, x + 0.3, y + 2.6, cw - 0.6, 0.6, what, 14, color=SUB, anchor="ctr")
+        T(sl, x + 0.3, y + 2.75, cw - 0.6, 0.6, what, 14, color=SUB, anchor="ctr")
     sy = y + h + 0.3
-    box(sl, L, sy, CW, 0.8, fill=POINT_T)
-    pool(sl, L + 0.3, sy + 0.18, 0.42)
-    T(sl, L + 0.95, sy, CW - 1.25, 0.8, "둘 다 낫지 않으면 체결하지 않고, 손해 대신 HSKSwap 견적을 보여 줍니다", 15, "Bold", POINT, anchor="ctr")
+    box(sl, L, sy, CW, 0.85, fill=POINT_T)
+    pool(sl, L + 0.3, sy + 0.2, 0.44)
+    T(sl, L + 0.95, sy, CW - 1.25, 0.85, "둘 다 낫지 않으면 체결하지 않고, 손해 대신 HSKSwap 견적을 보여 줍니다", 15, "Bold", POINT, anchor="ctr")
 
 
 def s06_chain_check(sl, log, shot):
@@ -349,11 +351,11 @@ def s06_chain_check(sl, log, shot):
     nx = L + lw_ + 0.55
     box(sl, nx - 0.25, y, R - nx + 0.25, by + 0.75 - y, fill=PANEL)
     chip(sl, nx, y + 0.2, "테스트넷 133", INST)
-    big(sl, nx, y + 0.7, 1.9, "22건", "개인 정산 성공", OK, 36)
-    big(sl, nx + 1.95, y + 0.7, 1.9, "4 / 4", "위반 정산 거부", BAD, 36)
+    big(sl, nx, y + 0.6, 1.9, "22건", "개인 정산 성공", OK, 36)
+    big(sl, nx + 1.95, y + 0.6, 1.9, "4 / 4", "위반 정산 거부", BAD, 36)
     from build_deck import text_width
-    T(sl, nx, y + 1.95, 3.6, 0.3, "거부 사유", 12.5, "Bold", INK)
-    xx, yy = nx, y + 2.32
+    T(sl, nx, y + 1.75, 3.6, 0.3, "거부 사유", 12.5, "Bold", INK)
+    xx, yy = nx, y + 2.1
     for r in ["QuoteChanged", "InvalidSignature", "InactiveOrder", "FeeLimit"]:
         wv = text_width(r, "Geist Mono", 11) + 0.3
         if xx + wv > R - 0.1:
@@ -496,7 +498,7 @@ def s14_conclusion(sl, log, shot):
         T(sl, xx + 0.34, sy, wv, sh, t, 12.5, "SemiBold", INK, anchor="ctr")
         xx += wv + pad
     # next steps: the emphasised block
-    y0, h0 = sy + sh + 0.25, 3.7
+    y0, h0 = sy + sh + 0.25, 3.5
     nw = 7.25
     box(sl, L, y0, nw, h0, fill=WHITE, line=POINT, lw=2)
     T(sl, L + 0.35, y0 + 0.22, 4, 0.45, "다음 단계", 19, "Bold", POINT)
@@ -505,7 +507,7 @@ def s14_conclusion(sl, log, shot):
               ("2", "감사 뒤 사전 등록 파일럿", "잴 숫자와 중단 규칙을 첫 주문 전에 공개"),
               ("3", "확장", "공식 권한을 얻은 뒤에만 기관 인프라 연결")]
     for i, (n, name, done) in enumerate(stages):
-        yy = y0 + 0.9 + i * 0.92
+        yy = y0 + 0.88 + i * 0.86
         node(sl, L + 0.62, yy + 0.27, 0.25, POINT, n, size=13)
         T(sl, L + 1.1, yy, nw - 1.4, 0.38, name, 16, "Bold", INK)
         T(sl, L + 1.1, yy + 0.4, nw - 1.4, 0.34, "완료 기준: " + done, 13, color=SUB)
@@ -517,14 +519,14 @@ def s14_conclusion(sl, log, shot):
     asks = [("HSKSwap 팀", "LP 몫 배분 함께 설계", False),
             ("HashKey Chain", "소규모 사전 등록 파일럿", False),
             ("HTP · HSP · OTC Marketplace", "공식 연동 조건 논의 (향후)", True)]
-    top, bot = y0 + 0.85, y0 + h0 - 0.25
-    bh_ = (bot - top - 0.2 * 2) / 3
+    top, bot = y0 + 0.8, y0 + h0 - 0.22
+    bh_ = (bot - top - 0.15 * 2) / 3
     for i, (who, ask, fut) in enumerate(asks):
-        yy = top + i * (bh_ + 0.2)
+        yy = top + i * (bh_ + 0.15)
         box(sl, ax + 0.25, yy, aw - 0.5, bh_, fill=WHITE, line=LINE if fut else None, dash=fut)
-        T(sl, ax + 0.45, yy + 0.1, aw - 0.9, 0.3, who, 12, "SemiBold", SUB)
-        log.fit(sl, ax + 0.45, yy + 0.4, aw - 0.9, bh_ - 0.45, ask, (15, 14.5, 14), "Bold", INK, what=f"요청 {i}", lnspc=1.15)
-    gy = y0 + h0 + 0.25
+        T(sl, ax + 0.45, yy + 0.08, aw - 0.9, 0.3, who, 12, "SemiBold", SUB)
+        log.fit(sl, ax + 0.45, yy + 0.36, aw - 0.9, bh_ - 0.4, ask, (15, 14.5, 14), "Bold", INK, what=f"요청 {i}", lnspc=1.15)
+    gy = y0 + h0 + 0.2
     gbox(sl, L, gy, CW, 0.6)
     T(sl, L, gy, CW, 0.6, "HashKey 인프라를 대체하지 않고 그 위에서 실행을 최적화하는 계층  ·  결과는 좋든 나쁘든 전부 공개합니다",
       14, "SemiBold", WHITE, align="c", anchor="ctr")
