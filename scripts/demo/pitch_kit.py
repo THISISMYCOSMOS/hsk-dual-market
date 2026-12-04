@@ -346,15 +346,36 @@ def stacked_bar(slide, x, y, w, h, cat, parts, colors, fmt="#,##0", label_size=1
 
 
 # ------------------------------------------------------------------ page furniture
-def bg(slide, color=WHITE):
+# Background theme. PITCH_BG picks one: "white" (solid), "lavender" or "cool" (soft gradients).
+BG_THEMES = {
+    "white": {"body": (WHITE, None), "dark": (NAVY, None)},
+    "lavender": {"body": ("FFFFFF", "EFEDFB"), "dark": ("0D253C", "2C2A6E")},
+    "cool": {"body": ("FFFFFF", "E9EFF6"), "dark": ("0D253C", "1F3A5C")},
+}
+BG_THEME = os.environ.get("PITCH_BG", "white")
+
+
+def bg(slide, color=WHITE, color2=None, angle=45):
+    """Slide background. WHITE/NAVY map to the active theme's body/dark pair (solid or gradient)."""
+    theme = BG_THEMES[BG_THEME]
+    if color2 is None and color in (WHITE, NAVY):
+        color, color2 = theme["body" if color == WHITE else "dark"]
     cSld = slide._element.find(qn("p:cSld"))
     old = cSld.find(qn("p:bg"))
     if old is not None:
         cSld.remove(old)
     b = etree.Element(qn("p:bg"))
     pr = etree.SubElement(b, qn("p:bgPr"))
-    f = etree.SubElement(pr, qn("a:solidFill"))
-    etree.SubElement(f, qn("a:srgbClr"), val=color)
+    if color2:
+        g = etree.SubElement(pr, qn("a:gradFill"), rotWithShape="1")
+        lst = etree.SubElement(g, qn("a:gsLst"))
+        for pos, c in ((0, color), (100000, color2)):
+            gs = etree.SubElement(lst, qn("a:gs"), pos=str(pos))
+            etree.SubElement(gs, qn("a:srgbClr"), val=c)
+        etree.SubElement(g, qn("a:lin"), ang=str(int(angle * 60000)), scaled="0")
+    else:
+        f = etree.SubElement(pr, qn("a:solidFill"))
+        etree.SubElement(f, qn("a:srgbClr"), val=color)
     etree.SubElement(pr, qn("a:effectLst"))
     cSld.insert(0, b)
 
