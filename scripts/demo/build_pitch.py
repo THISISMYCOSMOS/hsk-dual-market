@@ -263,9 +263,9 @@ def s08_inst(sl, log, shot):
     for j, (k, v) in enumerate([("암호화 저장", "AES-256-GCM, 변조 감지"), ("접근 권한", "기관마다 자기 주문만 조회")]):
         bx_ = ix + j * (hw + 0.25)
         box(sl, bx_, y + 0.75, hw, 0.9, fill=WHITE)
-        T(sl, bx_ + 0.2 + (0.3 if j == 0 else 0), y + 0.83, hw - 0.4, 0.35, k, 14, "Bold", INK)
-        T(sl, bx_ + 0.2 + (0.3 if j == 0 else 0), y + 1.2, hw - 0.4, 0.35, v, 12.5, color=SUB)
-    step_badge(sl, ix + 0.3, y + 1.0, 1)
+        T(sl, bx_ + 0.2 + (0.42 if j == 0 else 0), y + 0.83, hw - 0.4, 0.35, k, 14, "Bold", INK)
+        T(sl, bx_ + 0.2 + (0.42 if j == 0 else 0), y + 1.2, hw - 0.4, 0.35, v, 12.5, color=SUB)
+    step_badge(sl, ix + 0.36, y + 1.0, 1)
     box(sl, ix, y + 1.82, iw, 0.85, fill=INST)
     step_badge(sl, ix + 0.35, y + 2.245, 3, WHITE, INST)
     T(sl, ix, y + 1.88, iw, 0.4, "기관 최적화 엔진", 15, "Bold", WHITE, align="c")
@@ -289,18 +289,18 @@ def s08_inst(sl, log, shot):
     box(sl, cx, y, cw2, h, fill=WHITE, line=SLATE, lw=1.5)
     T(sl, cx + 0.25, y + 0.2, cw2 - 1.6, 0.4, "온체인 · 기관 정산", 15, "Bold", SLATE)
     chip(sl, cx + cw2 - 0.2, y + 0.22, "테스트넷 133", OK, align="r")
-    box(sl, cx + 0.25, y + 0.7, cw2 - 0.5, 0.48, fill=PANEL)
-    step_badge(sl, cx + 0.5, y + 0.94, 2)
-    T(sl, cx + 0.8, y + 0.7, cw2 - 1.1, 0.48, "기관이 한도를 위임 서명", 13, "SemiBold", INK, anchor="ctr")
-    box(sl, cx + 0.25, y + 1.3, cw2 - 0.5, 0.88, fill=NAVY)
-    step_badge(sl, cx + 0.5, y + 1.52, 4, WHITE, NAVY)
-    T(sl, cx + 0.8, y + 1.37, cw2 - 1.1, 0.3, "컨트랙트가 검사 후 정산", 12, "SemiBold", "AFC0D2")
-    T(sl, cx + 0.45, y + 1.7, cw2 - 0.7, 0.45, "위임 서명 · 단가 한도 · 수량 · 허용 상대 · 만료", 13, "SemiBold", WHITE, lnspc=1.2)
-    big(sl, cx + 0.25, y + 2.3, 2.0, "12건", "기관 정산 성공", OK, 34)
-    big(sl, cx + 2.3, y + 2.3, 1.9, "5 / 5", "위반 정산 거부", BAD, 34)
-    T(sl, cx + 0.25, y + 3.42, cw2 - 0.5, 0.3, "거부 사유", 12, "Bold", INK)
+    box(sl, cx + 0.25, y + 0.66, cw2 - 0.5, 0.44, fill=PANEL)
+    step_badge(sl, cx + 0.5, y + 0.88, 2)
+    T(sl, cx + 0.8, y + 0.66, cw2 - 1.1, 0.44, "기관이 한도를 위임 서명", 13, "SemiBold", INK, anchor="ctr")
+    box(sl, cx + 0.25, y + 1.2, cw2 - 0.5, 0.8, fill=NAVY)
+    step_badge(sl, cx + 0.5, y + 1.41, 4, WHITE, NAVY)
+    T(sl, cx + 0.8, y + 1.26, cw2 - 1.1, 0.3, "컨트랙트가 검사 후 정산", 12, "SemiBold", "AFC0D2")
+    T(sl, cx + 0.45, y + 1.58, cw2 - 0.7, 0.4, "위임 서명 · 단가 한도 · 수량 · 허용 상대 · 만료", 13, "SemiBold", WHITE, lnspc=1.2)
+    big(sl, cx + 0.25, y + 2.1, 2.0, "12건", "기관 정산 성공", OK, 32)
+    big(sl, cx + 2.3, y + 2.1, 1.9, "5 / 5", "위반 정산 거부", BAD, 32)
+    T(sl, cx + 0.25, y + 3.12, cw2 - 0.5, 0.3, "거부 사유", 12, "Bold", INK)
     from build_deck import text_width
-    xx, yy = cx + 0.25, y + 3.75
+    xx, yy = cx + 0.25, y + 3.45
     for r in ["Expired", "CounterpartyNotPermitted", "LimitPriceBreached", "Unauthorized", "InvalidBatch"]:
         wv = text_width(r, "Geist Mono", 11) + 0.28
         if xx + wv > R - 0.2:
