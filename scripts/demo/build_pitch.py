@@ -28,7 +28,7 @@ NOTES = os.path.join(REPO, "docs/demo-day/deck/pitch-notes.md")
 REPO_URL = "https://github.com/THISISMYCOSMOS/hsk-optimal-market"
 CONTRACT = "0xeccf705833986F223C1F2B3a58b28205bab37C08"
 CONTRACT_URL = f"https://hsk.blockscout.com/address/{CONTRACT}"
-TX_SETTLED = "0x908cfb25"  # full hashes are in pitch-sources.md and the QR codes
+TX_SETTLED = "0x908cfb25"  # full hashes are in pitch-sources.md and the slide 7 notes
 TX = {
     "settled": "0x908cfb25e08486ff1a763aa0dd5f25e1007cf25834d205ef233d2dbe2f8a03f3",
     "quotechanged": "0x2d26e2572eb1d26e153aef8672ad9d76b477bcd43d07ab587cb116062bcb51e2",
@@ -407,23 +407,25 @@ def s06_chain_check(sl, log, shot):
 def s12_evidence(sl, log, shot):
     title(sl, log, "메인넷에서 1번 체결하고 2번 거부했습니다", "세 tx 모두 한 컨트랙트(0xeccf…7C08)에서 나왔고, 조건은 팀이 만들었습니다", accent_color=OK)
     flow_crumb(sl, "개인", {"정산"})
-    cards = [("체결", "+120 μUSDT", "판매자와 구매자 모두 HSKSwap 견적보다 나음", "블록 30,985,843 · status 1", TX["settled"], OK, PANEL),
-             ("거부", "QuoteChanged", "기준 견적을 1 μUSDT 높게 넣자 정산 전체를 되돌림", "블록 30,987,306 · status 0", TX["quotechanged"], BAD, PANEL),
-             ("거부", "NoTrade", "개선 약 120 μUSDT가 서명한 최소 1 USDT에 못 미침. tx는 성공, 체결 0건 기록",
-              "블록 30,987,291 · status 1 · 토큰 이동 0", TX["notrade"], BAD, PANEL)]
+    fig = "docs/demo-day/figures/explorer/explorer-"
+    cards = [("체결", "+120 μUSDT", "판매자와 구매자 모두 HSKSwap 견적보다 나음", "블록 30,985,843 · status 1", TX["settled"], OK, fig + "settled.png"),
+             ("거부", "QuoteChanged", "기준 견적을 1 μUSDT 높게 넣자 정산 전체를 되돌림", "블록 30,987,306 · status 0", TX["quotechanged"], BAD, fig + "quoteChanged.png"),
+             ("거부", "NoTrade", "개선 약 120 μUSDT가 서명한 최소 1 USDT에 못 미침, 체결 0건",
+              "블록 30,987,291 · status 1 · 토큰 이동 0", TX["notrade"], BAD, fig + "noTrade.png")]
     cw2 = (CW - 0.6) / 3
     y = 1.8
-    for i, (kind, val, desc, meta, tx, col, tint) in enumerate(cards):
+    for i, (kind, val, desc, meta, tx, col, img) in enumerate(cards):
         x = L + i * (cw2 + 0.3)
-        box(sl, x, y, cw2, 4.3, fill=tint)
+        box(sl, x, y, cw2, 4.3, fill=PANEL)
         T(sl, x + 0.25, y + 0.15, 1.5, 0.3, kind, 13, "Bold", col)
         chip(sl, x + cw2 - 0.25, y + 0.15, "메인넷 177", OK, fill=WHITE, align="r")
         T(sl, x + 0.25, y + 0.45, cw2 - 0.5, 0.5, val, 24, "Bold", POINT)
         log.fit(sl, x + 0.25, y + 1.0, cw2 - 0.5, 0.78, desc, (12.5, 12, 11.5), color=SUB, what="7장 설명", lnspc=1.25)
         T(sl, x + 0.25, y + 1.8, cw2 - 0.5, 0.3, meta, 12, "SemiBold", INK)
         T(sl, x + 0.25, y + 2.08, cw2 - 0.5, 0.3, f"`{tx[:10]}…{tx[-5:]}`", 11.5, color=SUB)
-        box(sl, x + cw2 / 2 - 0.88, y + 2.42, 1.76, 1.76, fill=WHITE, radius=0.06)
-        add_qr(sl, TX_URL + tx, x + cw2 / 2 - 0.8, y + 2.5, 1.6)
+        ih = cw2 * 840 / 1920  # explorer crop, 1920x840, full card width where the QR was
+        pic = sl.shapes.add_picture(os.path.join(REPO, img), Inches(x), Inches(y + 2.5), Inches(cw2), Inches(ih))
+        pic.name = "Explorer " + kind + " " + val
     by = 6.25
     box(sl, L, by, CW, 0.6, fill=PANEL)
     check(sl, L + 0.3, by + 0.17, 0.27, OK)
@@ -644,7 +646,7 @@ SLIDES = [
         ("운영자가 악의적이면?",
          "체결을 거절할 수는 있어도, 서명한 한도 · 최소 개선 · 수수료 상한을 넘겨 더 받아 갈 수는 없습니다. 견적 고정 없이 정산을 직접 부르는 경로에서도 정산 순간 HSKSwap 견적 대비 개선 검사는 컨트랙트에 남습니다."),
         ("직접 확인할 수 있습니까?",
-         "네. 메인넷 세 tx는 7장 QR, 컨트랙트 0xeccf…7C08은 마지막 장 QR로 Blockscout에서 봅니다. 배포 코드 해시는 저장소 빌드와 같습니다(immutable 값과 메타데이터를 뺀 비교). 세 tx는 팀 지갑끼리 보낸 시연입니다."),
+         "네. 마지막 장 QR이 컨트랙트 0xeccf…7C08의 Blockscout 화면이고, 7장 세 tx가 그 거래 목록에 있습니다. 배포 코드 해시는 저장소 빌드와 같습니다(immutable 값과 메타데이터를 뺀 비교). 세 tx는 팀 지갑끼리 보낸 시연입니다."),
         ("CoW Protocol, UniswapX 같은 인텐트 방식과 무엇이 다릅니까?",
          "사용자가 조건에 서명하고 다른 쪽이 체결하는 점은 같습니다. 저희가 더하는 것은 정산 tx 안에서 HSKSwap 견적을 다시 읽어 양쪽 개선을 컨트랙트가 검사하는 것, 그리고 대화형 에이전트와 기관 위임 정산을 한 플랫폼에 둔 것입니다."),
     ])),

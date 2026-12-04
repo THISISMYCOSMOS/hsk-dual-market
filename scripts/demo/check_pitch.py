@@ -104,13 +104,19 @@ def main():
         got = sorted(decode_qr(p) for p in pics)
         if sid == CLOSING:
             exp = sorted([REPO_URL, CONTRACT_URL])
-        elif sid == EVIDENCE:
-            exp = sorted(TX_URL + t for t in TX.values())
         else:
             exp = []
         if got != exp:
             det.append(f"{sid}: {got} != {exp}")
     check("QR 디코딩 일치", not det, det)
+
+    # slide 7: three explorer crops instead of QR, tx links in the notes
+    ev = slides[ids.index(EVIDENCE)]
+    names = sorted(sh.name for sh in ev.shapes if sh.shape_type == 13 and sh.name.startswith("Explorer"))
+    note7 = ev.notes_slide.notes_text_frame.text
+    det = [f"이미지 {len(names)}개"] if len(names) != 3 else []
+    det += [f"노트에 링크 없음: {t[:10]}" for t in TX.values() if TX_URL + t not in note7]
+    check("7장 탐색기 캡처 3개, 노트에 tx 링크 3개", not det, det)
 
     # banned
     allt = [(ids[i], t) for i, s in enumerate(slides) for t in texts(s)]
