@@ -25,8 +25,12 @@ PP = os.path.join(REPO, "docs/demo-day/pitch-prep.md")
 FAQ = os.path.join(REPO, "docs/demo-day/faq-v2.md")
 SETTLED_TX = "0x908cfb25e08486ff1a763aa0dd5f25e1007cf25834d205ef233d2dbe2f8a03f3"
 SETTLED_BLOCK = 30985843
-TITLES = ["표지", "누가 왜 손해 보나", "약속을 검사로", "모델에는 열쇠가 없다", "데모", "증거",
-          "HSKSwap과의 관계", "수익과 한계", "다음 단계와 요청", "팀과 마무리"]
+TITLES = ["표지", "누가 왜 손해 보나", "한눈에 보기", "약속을 검사로", "모델에는 키가 없다",
+          "주문 하나가 지나가는 길", "데모", "증거", "체결 기록", "거부 기록 QuoteChanged",
+          "거부 기록 NoTrade", "테스트넷과 테스트", "HSKSwap과의 관계", "수익 구조", "수요",
+          "다음 단계와 요청", "팀과 마무리"]
+CORE = {"표지", "누가 왜 손해 보나", "약속을 검사로", "모델에는 키가 없다", "데모", "증거",
+        "HSKSwap과의 관계", "수익 구조", "수요", "다음 단계와 요청", "팀과 마무리"}
 HYPE = ["혁신적", "획기적", "완벽", "최초", "압도적", "게임 체인저", "차세대", "원활", "강력한"]
 SYLL_PER_SEC = 4.5
 
@@ -185,6 +189,7 @@ def main():
     mains = [s for s in slides if not s.backup]
     backups = sorted((s for s in slides if s.backup), key=lambda s: s.backup)
     by = {s.num: s for s in mains}
+    byname = {s.section: s for s in mains}
     allsc = mains + backups
     deck = load_pptx(a.pptx)
 
@@ -221,7 +226,7 @@ def main():
     check("A3 포크·133 값에 꼬리표", not bad, bad)
 
     # A4 three mainnet txs
-    s6 = by[6]
+    s6 = byname["증거"]
     s6_text = "\n".join(screen_lines(s6))
     rr = json.load(open(RR))
     want = {SETTLED_TX: (SETTLED_BLOCK, 1)}
@@ -247,7 +252,7 @@ def main():
     check("A4 6번 메인넷 tx 세 건", not det, det)
 
     # A5 no 133 refusal tx in the cards
-    cards = [strip_md(t) for b in s6.bullets if not b.text.startswith("띠:") for t in flat_bullets([b])]
+    cards = [strip_md(t) for b in s6.bullets if re.match(r"^(체결|거부):", b.text) for t in flat_bullets([b])]
     check("A5 6번 카드에 133 거부 tx 없음", not any("7c4b" in c.lower() for c in cards))
 
     # A6 disclaimers on slide 6, no '자연 발생'
@@ -279,11 +284,11 @@ def main():
     check("A8 '월 약 50 USDT'·7일 숫자 없음", not det, det)
 
     # A9 team line
-    s10 = by[10]
+    s10 = byname["팀과 마무리"]
     team = strip_md(s10.bullets[0].text) if s10.bullets else ""
     det = [] if team == "박성준, 정유진" else [f"팀 줄: '{team}'"]
     if any("역할" in l for l in screen_lines(s10) + speech_lines(s10)):
-        det.append("10번에 '역할'")
+        det.append("마무리 장에 '역할'")
     check("A9 팀 줄은 두 이름뿐", not det, det)
 
     # A10 top-5 mapping table
@@ -313,8 +318,8 @@ def main():
     check("A10 5문항 대응표", not det, det)
 
     # A12 rate undecided on slide 8
-    s8 = " ".join(screen_lines(by[8]))
-    check("A12 8번 요율 미정", "요율" in s8 and "미정" in s8)
+    s8 = " ".join(screen_lines(byname["수익 구조"]))
+    check("A12 수익 구조 장 요율 미정", "요율" in s8 and "미정" in s8)
 
     # A13 partnership / audit / AWS claims
     pat = re.compile(r"제휴|협의 중|파트너|감사 완료|AWS")
@@ -323,40 +328,44 @@ def main():
 
     # B14 order
     det = []
-    if [s.num for s in mains] != list(range(1, 11)):
+    if [s.num for s in mains] != list(range(1, len(TITLES) + 1)):
         det.append(f"번호 {[s.num for s in mains]}")
     if [s.section for s in mains] != TITLES:
         det.append(f"섹션 제목 {[s.section for s in mains]}")
-    check("B14 본문 10장 순서", not det, det)
+    tiers = {s.section: s.tier for s in mains}
+    det += [f"{k} 구분 '{v}'" for k, v in tiers.items() if v != ("핵심" if k in CORE else "선택")]
+    check(f"B14 본문 {len(TITLES)}장 순서, 핵심 {len(CORE)}장", not det, det)
 
     # B15 / B16 timing
-    det, total, rows_t = [], 0.0, []
+    det, total, full, rows_t = [], 0.0, 0.0, []
     for sc in mains:
         allot = int(sc.seconds)
-        if sc.num == 5:
+        if sc.section == "데모":
             ends = re.findall(r"–(\d+):(\d+)", " ".join(sc.speech))
             secs = max(int(mn) * 60 + int(sx) for mn, sx in ends) if ends else 0
         else:
             secs = sum(syllables(l) for l in speech_lines(sc)) / SYLL_PER_SEC
-        total += secs
-        rows_t.append(f"{sc.num:>2} {sc.section}: {secs:5.1f}초 / 배정 {allot}초")
+        full += secs
+        if sc.tier == "핵심":
+            total += secs
+        rows_t.append(f"{sc.num:>2} {sc.section} [{sc.tier}]: {secs:5.1f}초 / 배정 {allot}초")
         if secs > allot + 0.05:
             det.append(f"{sc.num}번 {secs:.1f}초 > 배정 {allot}초")
         if not speech_lines(sc):
             det.append(f"{sc.num}번 대본 없음")
-    check(f"B15 본문 대본 합계 {total:.1f}초 ≤ 300초", total <= 300, [])
+    check(f"B15 핵심 대본 합계 {total:.1f}초 ≤ 300초 (전체 {full:.1f}초)", total <= 300, [])
     check("B16 슬라이드별 배정 시간 이내", not det, det + rows_t)
 
     # B18 slide 9 opens with the pilot
-    first = sentences(" ".join(speech_lines(by[9])))[:1]
-    check("B18 9번 첫 문장이 파일럿 요청", bool(first) and "파일럿" in first[0], first)
+    first = sentences(" ".join(speech_lines(byname["다음 단계와 요청"])))[:1]
+    check("B18 다음 단계 장 첫 문장이 파일럿 요청", bool(first) and "파일럿" in first[0], first)
 
     # B21 backups in the deck
     det = []
-    if len(deck) < 16:
+    if len(deck) < len(mains) + len(backups):
         det.append(f"pptx {len(deck)}장")
     for b in backups:
-        if not any(b.title in " ".join(d["texts"]) for d in deck[10:]):
+        if not any(b.title in " ".join(d["texts"]) for d in deck[len(mains):]):
             det.append(f"백업 {b.backup} 제목이 pptx에 없음")
         if not b.title.endswith("?"):
             det.append(f"백업 {b.backup} 제목이 질문이 아님")
@@ -367,7 +376,8 @@ def main():
     check("B21 백업 6장 이상, 제목이 질문", not det, det)
 
     # C25 placeholders
-    pat = re.compile(r"\[[^\]]*\]|○○|자리|TODO|TBD|(?<!주문 )초안(?![·과])")  # '주문 초안' is the feature
+    # `[i]` is an array index in the code panel, not a placeholder
+    pat = re.compile(r"\[(?![a-z]\])[^\]]*\]|○○|자리|TODO|TBD|(?<!주문 )초안(?![·과])")  # '주문 초안' is the feature
     det = [f"{sc.section}: {l[:60]}" for sc in allsc for l in screen_lines(sc) + speech_lines(sc) if pat.search(l)]
     for i, d in enumerate(deck):
         for t in d["texts"]:
@@ -378,14 +388,15 @@ def main():
     # C26 real QR codes that decode to the right URLs
     det = []
     try:
-        got6 = sorted(decode_qr(p) for p in deck[5]["pics"] if p.name.startswith("QR"))
+        i6, i10 = mains.index(s6), mains.index(s10)
+        got6 = sorted(decode_qr(p) for p in deck[i6]["pics"] if p.name.startswith("QR"))
         exp6 = sorted(f"https://hsk.blockscout.com/tx/{tx}" for tx in want)
         if got6 != exp6:
-            det.append(f"6번 QR 디코딩 {got6}")
-        got10 = sorted(decode_qr(p) for p in deck[9]["pics"] if p.name.startswith("QR"))
+            det.append(f"증거 장 QR 디코딩 {got6}")
+        got10 = sorted(decode_qr(p) for p in deck[i10]["pics"] if p.name.startswith("QR"))
         exp10 = sorted(re.findall(r"`(https?://[^`]+)`", " ".join(t for t in flat_bullets(s10.bullets))))
         if got10 != exp10 or len(exp10) != 2:
-            det.append(f"10번 QR 디코딩 {got10} (기대 {exp10})")
+            det.append(f"마무리 장 QR 디코딩 {got10} (기대 {exp10})")
     except ImportError as e:
         det.append(f"QR 디코더 없음: {e}")
     check("C26 QR 디코딩 일치", not det, det)
@@ -417,11 +428,11 @@ def main():
     det, contrast = [], 0
     for sc in allsc:
         for l in screen_lines(sc) + speech_lines(sc):
-            if sc.num == 5:
+            if sc.section == "데모":
                 l = l.split(" — ")[-1]          # parser joins table cells with ' — '
             if "—" in l or "!" in l or re.search(r"[\U0001F300-\U0001FAFF☀-➿]", l):
                 det.append(f"{sc.section}: {l[:60]}")
-            if "?" in l and sc.num != 5:
+            if "?" in l and sc.section != "데모":
                 det.append(f"{sc.section} 물음표: {l[:60]}")
             contrast += len(re.findall(r"아니라", l))
     if contrast > 2:
@@ -432,7 +443,7 @@ def main():
     det = []
     for sc in allsc:
         for l in speech_lines(sc):
-            if sc.num == 5:
+            if sc.section == "데모":
                 l = l.split(" — ")[-1]
             for sent in sentences(l):
                 sy = syllables(sent)
@@ -446,14 +457,23 @@ def main():
     for sc in allsc:
         n = sum(1 for t in flat_bullets(sc.bullets) if not re.match(r"^(QR|tx )", strip_md(t)))
         n -= sum(1 for b in sc.bullets if b.children and len(strip_md(b.text)) <= 12 and "." not in b.text)
-        if sc.num == 6:
+        if sc.layout == "evidence":
             n = len(sc.bullets)
         if n > 6:
             det.append(f"{sc.section}: {n}줄")
     check("D32 화면 본문 6줄 이하", not det, det)
 
+    # F40 no ornaments made of text on screen (kicker labels, step tags, glyphs)
+    pat = re.compile(r"STEP|[①-⑳]|[→⇒▶►※★☆✓✔]|^\s*\d{2}\s")
+    det = []
+    for i, d in enumerate(deck):
+        for t in d["texts"]:
+            if pat.search(t):
+                det.append(f"pptx {i + 1}장: {t[:50]}")
+    check("F40 글자 장식 없음(STEP, 원 숫자, 화살표 기호)", not det, det)
+
     # D33 repeated facts in the script
-    spoken = " ".join(l for sc in mains for l in speech_lines(sc))
+    spoken = " ".join(l for sc in mains if sc.tier == "핵심" for l in speech_lines(sc))
     det = [f"'{k}' {spoken.count(k)}회" for k in ("516", "QuoterV2·SwapRouter02") if spoken.count(k) > 1]
     if spoken.count("환경은 셋") > 1:
         det.append("환경 셋 설명 반복")
