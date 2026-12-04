@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc">
+<title id="title">체결과 거부</title><desc id="desc">같은 메인넷 컨트랙트가 한 번은 체결하고, 두 번은 거부했습니다. 세 tx 모두 0xeccf…7C08 한 컨트랙트에서 나왔습니다.</desc>
+<rect width="1920" height="1080" fill="white"/>
+<g font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans CJK KR, sans-serif">
+<text x="96" y="82" font-size="30" fill="#6B7280" font-weight="600" text-anchor="start">체결과 거부</text>
+<text x="96" y="158" font-size="44" fill="#1F2937" font-weight="700" text-anchor="start">같은 메인넷 컨트랙트가 한 번은 체결하고,</text>
+<text x="96" y="220" font-size="44" fill="#1F2937" font-weight="700" text-anchor="start">두 번은 거부했습니다.</text>
+<text x="96" y="273" font-size="26" fill="#6B7280" font-weight="400" text-anchor="start">세 tx 모두 0xeccf…7C08 한 컨트랙트에서 나왔습니다.</text>
+<rect x="0" y="316" width="640" height="592" rx="12" fill="white" stroke="#5A55E0" stroke-width="3"/>
+<rect x="72" y="342" width="116" height="42" rx="21" fill="white" stroke="#5A55E0" stroke-width="2"/>
+<text x="130" y="372" font-size="23" fill="#5A55E0" font-weight="600" text-anchor="middle">메인넷</text>
+<rect x="640" y="316" width="640" height="592" rx="12" fill="white" stroke="#D1D5DB" stroke-width="2"/>
+<rect x="712" y="342" width="116" height="42" rx="21" fill="white" stroke="#6B7280" stroke-width="2"/>
+<text x="770" y="372" font-size="23" fill="#6B7280" font-weight="600" text-anchor="middle">메인넷</text>
+<rect x="1280" y="316" width="640" height="592" rx="12" fill="white" stroke="#D1D5DB" stroke-width="2"/>
+<rect x="1352" y="342" width="116" height="42" rx="21" fill="white" stroke="#6B7280" stroke-width="2"/>
+<text x="1410" y="372" font-size="23" fill="#6B7280" font-weight="600" text-anchor="middle">메인넷</text>
+<text x="72" y="438" font-size="36" fill="#5A55E0" font-weight="700" text-anchor="start">체결</text>
+<text x="712" y="438" font-size="28" fill="#4B5563" font-weight="700" text-anchor="start">거부: 견적이 1 μUSDT 다름</text>
+<text font-size="28" fill="#4B5563" font-weight="700"><tspan x="1352" y="431">거부: 개선이 서명한 </tspan><tspan x="1352" y="472">최소보다 작음</tspan></text>
+<text x="130" y="518" font-size="20" fill="#6B7280" font-weight="600" text-anchor="middle">판매자</text>
+<text x="130" y="565" font-size="31" fill="#5A55E0" font-weight="700" text-anchor="middle">39,480</text>
+<path d="M 130 580 V 608" fill="none" stroke="#5A55E0" stroke-width="3"/>
+<text x="320" y="518" font-size="20" fill="#6B7280" font-weight="600" text-anchor="middle">실제 체결</text>
+<text x="320" y="565" font-size="31" fill="#5A55E0" font-weight="700" text-anchor="middle">39,600</text>
+<path d="M 320 580 V 608" fill="none" stroke="#5A55E0" stroke-width="3"/>
+<text x="510" y="518" font-size="20" fill="#6B7280" font-weight="600" text-anchor="middle">구매자</text>
+<text x="510" y="565" font-size="31" fill="#5A55E0" font-weight="700" text-anchor="middle">39,720</text>
+<path d="M 510 580 V 608" fill="none" stroke="#5A55E0" stroke-width="3"/>
+<path d="M 98 594 H 542" fill="none" stroke="#D1D5DB" stroke-width="3"/>
+<text x="320" y="638" font-size="23" fill="#5A55E0" font-weight="400" text-anchor="middle">μUSDT</text>
+<path d="M 130 660 V 678 H 307 V 660" fill="none" stroke="#5A55E0" stroke-width="3"/>
+<path d="M 333 660 V 678 H 510 V 660" fill="none" stroke="#5A55E0" stroke-width="3"/>
+<text x="218" y="716" font-size="23" fill="#5A55E0" font-weight="700" text-anchor="middle">+120 μUSDT</text>
+<text x="422" y="716" font-size="23" fill="#5A55E0" font-weight="700" text-anchor="middle">+120 μUSDT</text>
+<text font-size="26" fill="#4B5563" font-weight="400"><tspan x="712" y="532">기준 견적을 체인 값보다 </tspan><tspan x="712" y="568">1 μUSDT 높게 넣음 </tspan><tspan x="712" y="604">→ 컨트랙트가 다시 읽은 </tspan><tspan x="712" y="640">견적과 다름 </tspan><tspan x="712" y="676">→ QuoteChanged, </tspan><tspan x="712" y="712">정산 전체 되돌림(status 0)</tspan></text>
+<text font-size="25" fill="#4B5563" font-weight="400"><tspan x="1352" y="536">실제 개선 각 약 120 μUSDT </tspan><tspan x="1352" y="582">&lt; 서명한 최소 개선 1 USDT </tspan><tspan x="1352" y="628">→ NoTrade, 토큰 이동 없음</tspan><tspan x="1352" y="674">(status 1, 로그 PlanResult 1건)</tspan></text>
+<text font-size="22" fill="#6B7280" font-weight="400"><tspan x="72" y="772">tx 0x908c…a03f3 · </tspan><tspan x="72" y="810">블록 30,985,843 · </tspan><tspan x="72" y="848">OrderFilled 2건</tspan></text>
+<text font-size="22" fill="#6B7280" font-weight="400"><tspan x="712" y="772">tx 0x2d26…51e2 · </tspan><tspan x="712" y="810">블록 30,987,306</tspan></text>
+<text font-size="22" fill="#6B7280" font-weight="400"><tspan x="1352" y="772">tx 0x802e…87d8 · </tspan><tspan x="1352" y="810">블록 30,987,291</tspan></text>
+<text x="96" y="968" font-size="24" fill="#6B7280" font-weight="400" text-anchor="start">세 tx 모두 팀이 만든 조건입니다. 제출 마감 뒤, 0.5 WHSK. 거부 두 건의 서명자는 자금 없는 새 키입니다.</text>
+<text x="96" y="1074" font-size="18" fill="#6B7280" font-weight="400" text-anchor="start">출처: docs/demo-day/mainnet-settlement-preregistration.md 2차 실행 절·거부 기록 실행 결과 절, reports/dual-market/mainnet-refusal-records-live-20261204.json.</text>
+</g></svg>
