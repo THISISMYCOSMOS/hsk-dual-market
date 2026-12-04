@@ -405,38 +405,25 @@ def s06_chain_check(sl, log, shot):
         xx += wv + 0.12
 
 def s12_evidence(sl, log, shot):
-    title(sl, log, "메인넷 테스트 결과: 1번 체결, 2번 거부",
-          f"세 tx 모두 컨트랙트 `{CONTRACT[:6]}…{CONTRACT[-4:]}`에서 나왔고, 배포 코드 해시는 저장소 빌드와 같습니다", accent_color=OK)
+    # layout and wording from the team's draft; only "순절감액이 120" was corrected to "개선액이 약 120" (118/119 μUSDT, before gas)
+    title(sl, log, "메인넷 테스트 결과", f"{CODE_HASH[:12]}…{CODE_HASH[-6:]}  ·  컨트랙트 {CONTRACT[:10]}…{CONTRACT[-4:]}", accent_color=OK)
     flow_crumb(sl, "개인", {"정산"})
     fig = "docs/demo-day/figures/explorer/explorer-"
-    # the explorer badge says whether the tx went through; the row under it says whether anything traded
-    cards = [("체결", "+120 μUSDT", "판매자와 구매자 모두 HSKSwap 견적보다 나은 경우 거래 성공",
-              ("tx 성공", OK), ("체결 1건", OK), OK, fig + "settled.png"),
-             ("거부", "QuoteChanged", "기준 견적을 실제 HSKSwap 견적보다 1\u00a0μUSDT 높게 넣으면 정산 자체를 되돌림",
-              ("tx 실패", BAD), ("체결 0건", BAD), BAD, fig + "quoteChanged.png"),
-             ("거부", "NoTrade", "개선액이 약 120\u00a0μUSDT로, 사용자가 정한 최소 1\u00a0USDT에 못 미쳐 체결하지 않음",
-              ("tx 성공", OK), ("체결 0건 · 토큰 이동 0", BAD), BAD, fig + "noTrade.png")]
+    cards = [("체결", "+120 μUSDT", "판매자와 구매자 모두 HSKSwap 견적보다 나은 경우 거래 성공", OK, fig + "settled.png"),
+             ("거부", "QuoteChanged", "기준 견적을 1\u00a0μUSDT 높게 넣으면 정산 자체를 되돌린다", BAD, fig + "quoteChanged.png"),
+             ("거부", "NoTrade", "개선액이 약 120\u00a0μUSDT로 사용자 조건인 최소 1\u00a0USDT에 못 미쳐서 체결 실패", BAD, fig + "noTrade.png")]
     cw2 = (CW - 0.6) / 3
-    y, ch = 1.85, 4.55
+    y, ch = 1.8, 4.3
     ih = cw2 * 840 / 1920  # explorer crop, 1920x840, full card width
-    from build_deck import text_width
-    for i, (kind, val, desc, txs, trade, col, img) in enumerate(cards):
+    for i, (kind, val, desc, col, img) in enumerate(cards):
         x = L + i * (cw2 + 0.3)
         box(sl, x, y, cw2, ch, fill=PANEL)
         T(sl, x + 0.25, y + 0.15, 1.5, 0.3, kind, 13, "Bold", col)
         chip(sl, x + cw2 - 0.25, y + 0.15, "메인넷 177", OK, fill=WHITE, align="r")
         T(sl, x + 0.25, y + 0.45, cw2 - 0.5, 0.5, val, 24, "Bold", POINT)
-        log.fit(sl, x + 0.25, y + 1.0, cw2 - 0.5, 0.82, desc, (12.5, 12, 11.5), color=SUB, what="7장 설명", lnspc=1.25)
-        iy = y + 1.95
-        pic = sl.shapes.add_picture(os.path.join(REPO, img), Inches(x), Inches(iy), Inches(cw2), Inches(ih))
+        log.fit(sl, x + 0.25, y + 1.0, cw2 - 0.5, 0.68, desc, (12.5, 12, 11.5), color=SUB, what="7장 설명", lnspc=1.25)
+        pic = sl.shapes.add_picture(os.path.join(REPO, img), Inches(x), Inches(y + 1.71), Inches(cw2), Inches(ih))
         pic.name = "Explorer " + kind + " " + val
-        pieces = (txs, ("  ·  ", FAINT), trade)
-        ws = [text_width(t_, "Pretendard Bold", 14) + 0.03 for t_, _ in pieces]
-        sx = x + (cw2 - sum(ws)) / 2
-        sy = iy + ih + (y + ch - iy - ih - 0.36) / 2
-        for (t_, c_), w_ in zip(pieces, ws):
-            T(sl, sx, sy, w_ + 0.05, 0.36, t_, 14, "Bold", c_)
-            sx += w_
 
 
 def s12_ai_role(sl, log, shot):
