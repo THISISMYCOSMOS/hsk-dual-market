@@ -61,7 +61,7 @@ def main():
     notes = load_notes(NOTES)
     main_ids = [i for i in ids if not i.startswith("A")]
     app_ids = [i for i in ids if i.startswith("A")]
-    DEMO, EVIDENCE, CLOSING = "10", "11", "15"
+    DEMO, EVIDENCE, CLOSING = "10", "07", "14"
     miss = [i for i in main_ids if not notes.get(i)]
     check("본편 모든 장에 발표자 노트", not miss, miss)
 
