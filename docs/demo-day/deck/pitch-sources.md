@@ -116,5 +116,8 @@
 | 5 | 크기별 개선: 0.5 WHSK +120/+120 μUSDT(0.30%), 100 WHSK +8,259/+8,260 μUSDT(0.10%), 1,000 WHSK +0.237/+0.237 USDT(0.30%) | 0.5는 메인넷, 100·1,000은 포크 | docs/demo-day/mainnet-settlement-rehearsal.md:120-128 | 수수료 뒤, 컨트랙트가 정산 블록에서 다시 읽은 HSKSwap 견적 대비(OrderFilled benchmarkUSDT). 견적 절대값은 쓰지 않음 |
 | 11 | 세 tx 모두 한 컨트랙트 0xeccf…7C08, 조건은 팀이 만듦 | 메인넷 | 그림 07(docs/demo-day/figures/07-settled-vs-refused.svg, 5d50b37) | refusal JSON과 대조됨 |
 | 12 | 가스 약 5배의 비교 기준: 메인넷 정산 633,639 gas 대 포크 HSKSwap 스왑 126,525 gas | 메인넷 · 포크 | mainnet-settlement-rehearsal.md:154, faq-v2.md:129-131 | 크기·환경이 달라 "같은 규모"라고 말하지 않음 |
-| 14 | 위반 정산 9건 모두 거부 = 개인 4 + 기관 5 | 테스트넷 133 | 6·8장 행과 같음 | |
+| 14 | 위반 정산 9건 모두 거부 = 개인 4 + 기관 5 | 테스트넷 133 | 6·8장 행과 같음 | || 5 | 일부 매칭(1,000 대 600 WHSK, 600 직접 + 400 같은 tx 풀): 판매자 +154,998 μUSDT(0.19%), 구매자 +154,996 μUSDT(0.32%), 수수료 0 | 포크(블록 30,592,078) | reports/dual-market/retail-authorized-fork.json:174-193 | docs/demo-day/pitch-prep.md:133 |
+| 11, 부록 1 | 거부 가스는 운영자 부담: QuoteChanged 129,417 gas(약 0.0051 USDT), NoTrade 420,400 gas(약 0.0166 USDT) | 메인넷 | reports/dual-market/mainnet-refusal-records-live-20261204.json:113-138, 237-249 | 같은 JSON의 cost.totalUSDTAtPool |
+| 부록 1 | 30분 표본에서 스왑 있던 블록 900개 중 6개(0.67%), 6블록 지연이면 되돌림 약 4%(추정) | 메인넷 읽기 | 같은 JSON :36-44 | 1-(1-0.0067)^6 ≈ 3.9% |
+| 부록 3 | 5분 안에 맞출 수 있던 물량은 봇 포함 거래량의 0.91%(37,150 WHSK, 상한) | 메인넷 기록 | docs/demo-day/matching-frequency-preregistration.md:62-82 | 표본 A |
 
