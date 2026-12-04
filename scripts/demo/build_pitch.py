@@ -105,7 +105,7 @@ def s03_problem(sl, log, shot):
     bar_chart(sl, x1 - 0.1, y0 + 0.85, 5.95, 3.05, ["1,000 WHSK", "10,000 WHSK", "100,000 WHSK"],
               [0.64, 0.98, 4.44], RETAIL, fmt='0.00"%"', vmax=5.4)
     footer(sl, log, "HSKSwap QuoterV2 읽기 전용 견적, 체인 177. 매도 견적 블록 30,942,140, 매수 견적 블록 30,942,145(5블록 차). "
-           "차이 전체가 절감액은 아닙니다. 가스와 서비스 비용을 빼야 합니다.", 3)
+           "차이 전체가 절감액은 아닙니다. 가스와 서비스 비용을 빼야 합니다.", None)
 
 
 def s04_modes(sl, log, shot):
@@ -150,7 +150,7 @@ def s04_modes(sl, log, shot):
             T(sl, x + 1.2, dy + 1.05, 1.6, 0.3, "남은 400", 11, "SemiBold", DEX)
         T(sl, x + 0.25, y + 3.55, cw - 0.5, 0.8, what, 13, color=SUB)
     chip(sl, L, 6.6, "수량은 설명용 예시", SUB)
-    footer(sl, log, "", 4)
+    footer(sl, log, "", None)
 
 
 def s05_ai(sl, log, shot):
@@ -169,7 +169,7 @@ def s05_ai(sl, log, shot):
                "판매자가 HSKSwap에서 받을 값", "직접 체결가", "구매자가 HSKSwap에서 낼 값",
                gain_l="판매자 +120 (약 +0.30%)", gain_r="구매자 +120 (약 +0.30%)")
     T(sl, L, 5.75, CW, 0.7, "가운데에서 만나 두 사람이 똑같이 120씩 나아졌습니다. 이 건의 서비스 수수료는 0이었습니다.", 14, "SemiBold", INK, align="c")
-    footer(sl, log, "tx 0x908cfb25…a03f3. 운영자 가스 0.3178 HSK(약 0.025 USDT)가 두 사람의 개선 합계보다 컸습니다. 제출 마감 뒤 팀 지갑끼리 한 거래입니다.", 5)
+    footer(sl, log, "tx 0x908cfb25…a03f3. 운영자 가스 0.3178 HSK(약 0.025 USDT)가 두 사람의 개선 합계보다 컸습니다. 제출 마감 뒤 팀 지갑끼리 한 거래입니다.", None)
 
 
 def s06_retail_verify(sl, log, shot):
@@ -208,7 +208,7 @@ def s06_retail_verify(sl, log, shot):
     chip(sl, nx, 4.0, "메인넷 177", OK)
     big(sl, nx, 4.4, 1.8, "1건", "정산 성공", OK, 34)
     big(sl, nx + 1.85, 4.4, 1.8, "2건", "일부러 깬 조건 거부", BAD, 34)
-    footer(sl, log, "이 보장은 직접·혼합 정산 경로의 것입니다. 일반 HSKSwap 경로에는 적용되지 않습니다. 되돌린 tx도 가스는 냅니다.", 6)
+    footer(sl, log, "이 보장은 직접·혼합 정산 경로의 것입니다. 일반 HSKSwap 경로에는 적용되지 않습니다. 되돌린 tx도 가스는 냅니다.", None)
 
 
 def s12_demo(sl, log, shot):
@@ -238,7 +238,7 @@ def s12_demo(sl, log, shot):
             T(sl, x - 0.4, ty + 0.46, w + 0.8, 0.3, lab, 10.5, "SemiBold", col, align="c")
         T(sl, x, ty - 0.3, 0.8, 0.25, f"{int(a // 60)}:{int(a % 60):02d}", 10, color=FAINT)
     footer(sl, log, "로컬 앱은 메인넷 HSKSwap을 읽기만 합니다. 정산은 테스트넷 133에서 팀 테스트 키로 운영 스크립트가 보냈습니다. "
-           "영상 뒤 메인넷 정산 tx를 Blockscout에서 엽니다.", 12)
+           "영상 뒤 메인넷 정산 tx를 Blockscout에서 엽니다.", None)
 
 
 def s15_ecosystem(sl, log, shot):
@@ -263,7 +263,7 @@ def s15_ecosystem(sl, log, shot):
     T(sl, L, 5.95, CW, 0.6, "HashKey Chain  ·  정산과 기록", 14, "SemiBold", NAVY, align="c", anchor="ctr")
     line(sl, lx + bw / 2, yy + bh + 0.02, lx + bw / 2, 5.93, RETAIL, 1.5, tail="triangle")
     line(sl, rx + bw / 2, yy + bh + 0.02, rx + bw / 2, 5.93, INST, 1.5, dash=True, tail="triangle")
-    footer(sl, log, "실선은 지금 쓰는 연결, 점선은 아직 없는 연결입니다. 직접 매칭은 LP 수수료를 줄일 수 있어, 새 주문 유입과 LP 배분을 함께 검증해야 합니다.", 15)
+    footer(sl, log, "실선은 지금 쓰는 연결, 점선은 아직 없는 연결입니다. 직접 매칭은 LP 수수료를 줄일 수 있어, 새 주문 유입과 LP 배분을 함께 검증해야 합니다.", None)
 
 
 def s16_roadmap(sl, log, shot):
@@ -283,7 +283,7 @@ def s16_roadmap(sl, log, shot):
         T(sl, x, y + 1.75, bw, 1.2, body, 13, color=SUB, lnspc=1.35)
     box(sl, L, 5.3, CW, 1.15, fill=RETAIL_T)
     T(sl, L + 0.35, 5.3, CW - 0.7, 1.15, "파일럿에서 잴 숫자와 기준은 첫 주문 전에 공개하고, 결과는 그대로 공개합니다.", 17, "Bold", NAVY, anchor="ctr")
-    footer(sl, log, "", 16)
+    footer(sl, log, "", None)
 
 
 def s17_closing(sl, log, shot):
@@ -325,7 +325,7 @@ def s07_inst_market(sl, log, shot):
     T(sl, x2 + 1.0, py + 0.3, pw - 1.2, 0.4, "실행 조건", 19, "Bold", INK)
     T(sl, x2 + 1.0, py + 0.8, pw - 1.2, 1.5, "허용 상대, 한도, 만기, 보유 하한, 상품별 전송·환매 제한을\n모두 지켜야 합니다", 14, color=SUB, lnspc=1.35)
     footer(sl, log, "HashKey 2026 중간 실적(HKEX 공시 2026-08-27), FY2025 실적(2026-03-27), PR Newswire(2025-03-23, 2025-06-27). "
-           "개인 거래와 달리 기준은 HSKSwap 견적이 아니라 기관이 승인한 조건입니다.", 7)
+           "개인 거래와 달리 기준은 HSKSwap 견적이 아니라 기관이 승인한 조건입니다.", None)
 
 
 def s08_architecture(sl, log, shot):
@@ -369,7 +369,7 @@ def s08_architecture(sl, log, shot):
     box(sl, cx + 0.25, oy + 2.98, cw2 - 0.5, 0.75, fill=OK_T)
     T(sl, cx + 0.25, oy + 2.98, cw2 - 0.5, 0.75, "자산 교환 정산", 14, "Bold", OK, align="c", anchor="ctr")
     footer(sl, log, "암호화·권한·조합은 기관 전용 서비스(모의 원장)에 구현·테스트되어 있습니다. 테스트넷 133 정산은 별도의 앱 주문장 경로이고, "
-           "그 주문장은 암호화하지 않습니다. KYC·적격성·수탁 확인은 공식 연동 때 필요합니다.", 8)
+           "그 주문장은 암호화하지 않습니다. KYC·적격성·수탁 확인은 공식 연동 때 필요합니다.", None)
 
 
 def s09_block(sl, log, shot):
@@ -393,7 +393,7 @@ def s09_block(sl, log, shot):
     price_line(sl, 2.3, 4.95, 8.7, "2,990", "3,000 USDT", "3,010", "A의 최소 단가", "체결 단가", "B의 최대 단가",
                color=INST, gain_l="A: 한도보다 +1,000 USDT", gain_r="B: 한도보다 −1,000 USDT", gain_color=OK)
     footer(sl, log, "한도 대비 차이이지 시장 대비 절감이 아닙니다. 가격 규칙은 엔진(모의 원장)에서 1 WETH로 실행해 3,000.000000 USDT를 확인했습니다. "
-           "테스트넷 133 실제 정산은 USD/HKD 테스트 토큰이었고, 먼저 들어온 호가 가격 7.80에 체결됐습니다.", 9)
+           "테스트넷 133 실제 정산은 USD/HKD 테스트 토큰이었고, 먼저 들어온 호가 가격 7.80에 체결됐습니다.", None)
 
 
 def s10_treasury(sl, log, shot):
@@ -429,7 +429,7 @@ def s10_treasury(sl, log, shot):
         x += w
     T(sl, L, by + 0.82, CW, 0.5, "지금 구현: 목표 금액과 기한을 넣으면, 등록한 매도 주문으로 채울 수 있는지와 부족액을 모의 계산합니다.", 12.5, color=SUB)
     footer(sl, log, "보유액과 계획은 가상입니다. GF Token 상환, RWA 연동, 실제 지급은 구현하지 않았습니다(향후). "
-           "GF Token은 GF Securities(HK)의 토큰화 증권으로 전문투자자 대상입니다.", 10)
+           "GF Token은 GF Securities(HK)의 토큰화 증권으로 전문투자자 대상입니다.", None)
 
 
 def s11_inst_verify(sl, log, shot):
@@ -458,7 +458,7 @@ def s11_inst_verify(sl, log, shot):
         box(sl, xx, yy, wv, 0.32, fill=BAD_T, radius=0.16)
         T(sl, xx, yy, wv, 0.32, "`" + r + "`", 11, "SemiBold", BAD, align="c", anchor="ctr")
         xx += wv + 0.12
-    footer(sl, log, "기관 컨트랙트는 테스트넷 133에만 배포했습니다. 시험에서는 스크립트 하나가 운영자·기관·상대 키를 모두 썼고, 실제 기관 고객·HTP·RWA 거래는 없습니다.", 11)
+    footer(sl, log, "기관 컨트랙트는 테스트넷 133에만 배포했습니다. 시험에서는 스크립트 하나가 운영자·기관·상대 키를 모두 썼고, 실제 기관 고객·HTP·RWA 거래는 없습니다.", None)
 
 
 def s13_economics(sl, log, shot):
@@ -486,7 +486,7 @@ def s13_economics(sl, log, shot):
         T(sl, px + 1.5, yy, 1.9, 0.4, v, 15, "Bold", c, anchor="ctr")
     T(sl, px + 0.1, 5.7, 3.3, 0.8, "손익분기 추정 약 65 WHSK(포크)", 12, "SemiBold", INK)
     footer(sl, log, "100 WHSK: 사용자 +8,259/+8,260, 수수료 31,373 μUSDT. 1,000 WHSK: 사용자 각 +237,029, 수수료 31,813 μUSDT. "
-           "백엔드가 지금 받아 주는 최소 크기는 80 WHSK입니다(첫 가스 추정 때문).", 13)
+           "백엔드가 지금 받아 주는 최소 크기는 80 WHSK입니다(첫 가스 추정 때문).", None)
 
 
 def s14_demand(sl, log, shot):
@@ -510,7 +510,7 @@ def s14_demand(sl, log, shot):
     box(sl, L, 5.95, CW, 0.7, fill=RETAIL_T)
     T(sl, L + 0.3, 5.95, CW - 0.6, 0.7, "운영자가 손해 보지 않으려면 한 건에 약 65 WHSK가 필요한데, 10개월 동안 맞출 수 있던 물량이 모두 합쳐 666 WHSK였습니다.",
       14, "SemiBold", NAVY, anchor="ctr")
-    footer(sl, log, "모두 스왑 기록에서 낸 추정 상한이지 실제 주문 매칭 실적이 아닙니다. 666 WHSK 중 591이 한 쌍의 주소에서 나왔습니다. 65 WHSK는 포크 측정에서 낸 추정입니다.", 14)
+    footer(sl, log, "모두 스왑 기록에서 낸 추정 상한이지 실제 주문 매칭 실적이 아닙니다. 666 WHSK 중 591이 한 쌍의 주소에서 나왔습니다. 65 WHSK는 포크 측정에서 낸 추정입니다.", None)
 
 
 def b_evidence(sl, log, shot):
@@ -560,6 +560,39 @@ def qa(question, rows, source="", shots=()):
             for path, cap, crop in shots:
                 shot(sl, path, 8.3, sy, R - 8.3, sh - 0.1, cap, crop)
                 sy += sh
+        footer(sl, log, source, None)
+    return fn
+
+
+def qa_page(page_title, items, source=""):
+    """Appendix page: several questions per page. items = [(question, answer)], two columns, top to bottom."""
+    def fn(sl, log, shot):
+        title(sl, log, page_title, None, accent_color=INST)
+        T(sl, L, 0.2, 3, 0.25, "부록 · 예상 질문", 10.5, "SemiBold", FAINT)
+        cols = 2
+        gap = 0.45
+        cw = (CW - gap) / cols
+        per = (len(items) + 1) // 2
+        top, bottom = 1.45, 6.8
+        for c in range(cols):
+            chunk = items[c * per:(c + 1) * per]
+            if not chunk:
+                continue
+            x = L + c * (cw + gap)
+            size = 13
+            while size > 10.5:
+                hs = [need_h(q, cw, size, "Bold", lnspc=1.2) + need_h(a, cw, size - 0.5, lnspc=1.25) + 0.32 for q, a in chunk]
+                if sum(hs) <= bottom - top:
+                    break
+                size -= 0.5
+            y = top
+            for (q, a), hh in zip(chunk, hs):
+                line(sl, x, y, x + cw, y, LINE, 0.75)
+                qh = need_h(q, cw, size, "Bold", lnspc=1.2)
+                T(sl, x, y + 0.1, cw, qh, q, size, "Bold", INST, lnspc=1.2)
+                log.fit(sl, x, y + 0.1 + qh + 0.04, cw, hh - qh - 0.2, a, (size - 0.5, size - 1, 10), color=INK,
+                        what=f"Q '{q[:12]}'", lnspc=1.25)
+                y += hh
         footer(sl, log, source, None)
     return fn
 
@@ -642,6 +675,9 @@ SLIDES = [
 
 
 # ====================================================================== build
+NO_PAGE_NUM = {"01", "END"}  # cover and closing (dark slides) carry no page number
+
+
 def load_notes(path):
     notes, cur = {}, None
     if not os.path.exists(path):
@@ -669,8 +705,8 @@ def build(out, preview=None):
         bg(sl)
         before = len(log.items)
         fn(sl, log, shot)
-        if not sid.startswith("Q"):
-            pass
+        if sid not in NO_PAGE_NUM:
+            T(sl, R - 0.6, 7.0, 0.6, 0.25, str(i + 1), 10, color=FAINT, align="r")
         sl.notes_slide.notes_text_frame.text = notes.get(sid, "")
         for msg in log.items[before:]:
             print(f"[{sid}] {msg}")
