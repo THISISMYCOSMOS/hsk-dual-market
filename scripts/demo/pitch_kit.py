@@ -28,8 +28,13 @@ PANEL = "EEF2F7"        # neutral panel (with a 1px PANEL_LINE border so it surv
 PANEL_LINE = "DCE3EC"
 PLUM = "2C2A6E"         # gradient end for dark surfaces (navy -> plum)
 WHITE = "FFFFFF"
-RETAIL, RETAIL_T = "7565DF", "EFEDFC"
-INST, INST_T = "315E89", "E6EEF5"
+# One point colour. Purple marks only the core claim: the contract re-reads the HSKSwap quote
+# inside the settlement tx and settles only when both sides are better. Everything else is
+# navy/slate/grey; green and red stay small (check and cross marks, refusal reasons).
+POINT, POINT_T = "7565DF", "EFEDFC"
+SLATE = "34506E"
+RETAIL, RETAIL_T = SLATE, "EEF2F7"   # retail and institutional sections share the neutral slate
+INST, INST_T = SLATE, "EEF2F7"
 OK, OK_T = "168579", "E2F3EF"
 BAD, BAD_T = "C2453D", "FBEAE8"
 DEX = "8796A6"        # HSKSwap / existing route, neutral grey
@@ -156,6 +161,7 @@ def chip(slide, x, y, text, color=SUB, fill=WHITE, size=10.5, h=0.3, align="l"):
         x -= w
     elif align == "c":
         x -= w / 2
+    color = color if color == POINT else SUB   # environment chips are metadata: always quiet
     box(slide, x, y, w, h, fill=fill, line=color, radius=h / 2, lw=0.9)
     T(slide, x, y, w, h, text, size, "SemiBold", color, align="c", anchor="ctr")
     return w
@@ -163,6 +169,7 @@ def chip(slide, x, y, text, color=SUB, fill=WHITE, size=10.5, h=0.3, align="l"):
 
 def big(slide, x, y, w, value, label, color=OK, vsize=40, lsize=13, sub=None):
     vh = vsize * 1.25 / 72
+    color = color if color == POINT else INK      # big numbers are ink unless they carry the core claim
     T(slide, x, y, w, vh, value, vsize, "Bold", color)
     T(slide, x, y + vh + 0.02, w, 0.5, label, lsize, "SemiBold", INK)
     if sub:
@@ -406,13 +413,9 @@ def gbox(slide, x, y, w, h, stops=((0, NAVY), (100000, PLUM)), angle=0, radius=0
 
 
 def section_bar(slide, y):
-    bar = SECTION["bar"]
-    if not bar:
+    if not SECTION["bar"]:
         return
-    if bar == "both":
-        gbox(slide, L, y, 0.9, 0.055, ((0, RETAIL), (100000, INST)), radius=0)
-    else:
-        box(slide, L, y, 0.9, 0.055, fill=bar, radius=0)
+    box(slide, L, y, 0.9, 0.055, fill=POINT, radius=0)
 
 
 def title(slide, log, text, sub=None, accent=(), accent_color=RETAIL, y=0.5, w=CW, dark=False):

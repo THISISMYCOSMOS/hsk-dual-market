@@ -80,8 +80,9 @@ def s02_overview(sl, log, shot):
         T(sl, x + 1.05, 3.48, colw - 1.3, 0.45, eng, 20, "Bold", INK)
         T(sl, x + 1.05, 3.98, colw - 1.3, 0.7, how, 13, color=SUB)
         arrow(sl, x + colw / 2, 4.75, x + colw / 2, 5.08, col)
-        box(sl, x, 5.1, colw, 0.82, fill=WHITE, line=col, lw=1.5)
-        T(sl, x + 0.25, 5.16, colw - 0.5, 0.35, con, 14, "Bold", col)
+        key = POINT if i == 0 else col
+        box(sl, x, 5.1, colw, 0.82, fill=POINT_T if i == 0 else WHITE, line=key, lw=1.5)
+        T(sl, x + 0.25, 5.16, colw - 0.5, 0.35, con, 14, "Bold", key)
         T(sl, x + 0.25, 5.5, colw - 0.5, 0.35, conb, 12.5, color=SUB)
         arrow(sl, x + colw / 2, 5.94, x + colw / 2, 6.22, SUB)
     gbox(sl, L, 6.25, CW, 0.55)
@@ -120,7 +121,7 @@ def s05_price(sl, log, shot):
     chip(sl, L, 2.0, "메인넷 실측 · μUSDT", OK)
     price_line(sl, 2.2, 3.7, 8.9, "39,480", "39,600", "39,720",
                "판매자가 HSKSwap에서 받을 값", "직접 체결가", "구매자가 HSKSwap에서 낼 값",
-               gain_l="판매자 +120 (약 +0.30%)", gain_r="구매자 +120 (약 +0.30%)")
+               color=POINT, gain_l="판매자 +120 (약 +0.30%)", gain_r="구매자 +120 (약 +0.30%)", gain_color=POINT)
     box(sl, L, 5.2, CW, 1.2, fill=PANEL)
     for i, (k, v) in enumerate([("탐색", "상대 주문과 수량 조합 (최대 7건)"), ("가격", "양쪽 순개선이 같아지게 나누는 규칙"),
                                 ("수수료", "가스 추정치만큼, 서명한 상한 이하")]):
@@ -156,8 +157,8 @@ def s12_demo(sl, log, shot):
             T(sl, x - 0.4, ty + 0.46, w + 0.8, 0.3, lab, 10.5, "SemiBold", col, align="c")
         if a in (0, 33.6, 63.3, 77.1):
             T(sl, x, ty - 0.3, 0.8, 0.25, f"{int(a // 60)}:{int(a % 60):02d}", 10, color=FAINT)
-    env = [(0, 33.6, "로컬 모의 엔진 · 풀만 메인넷", RETAIL_T, RETAIL), (33.6, 63.3, "테스트넷 133", INST_T, INST),
-           (63.3, 77.1, "로컬 기관 주문장", RETAIL_T, RETAIL), (77.1, 100.1, "테스트넷 133", INST_T, INST)]
+    env = [(0, 33.6, "로컬 모의 엔진 · 풀만 메인넷", PANEL, SUB), (33.6, 63.3, "테스트넷 133", "D5DEE8", INK),
+           (63.3, 77.1, "로컬 기관 주문장", PANEL, SUB), (77.1, 100.1, "테스트넷 133", "D5DEE8", INK)]
     ey = ty + 0.85
     T(sl, L, ey - 0.02, 0.7, 0.4, "환경", 11, "Bold", SUB, anchor="ctr")
     for a, b, lab, fill, col in env:
@@ -215,15 +216,15 @@ def s08_architecture(sl, log, shot):
     T(sl, bx - 0.1, oy + 3.75, 1.15, 0.5, "연결은\n향후", 10.5, "SemiBold", INST, align="c")
     # on-chain
     cx, cw2 = bx + 1.4, R - (bx + 1.4)
-    box(sl, cx, oy, cw2, oh, fill=WHITE, line=OK, lw=1.5)
-    T(sl, cx + 0.25, oy + 0.2, cw2 - 0.5, 0.4, "온체인", 15, "Bold", OK)
+    box(sl, cx, oy, cw2, oh, fill=WHITE, line=SLATE, lw=1.5)
+    T(sl, cx + 0.25, oy + 0.2, cw2 - 0.5, 0.4, "온체인", 15, "Bold", SLATE)
     chip(sl, cx + cw2 - 0.2, oy + 0.22, "테스트넷 133", OK, align="r")
     box(sl, cx + 0.25, oy + 0.8, cw2 - 0.5, 1.75, fill=NAVY)
     T(sl, cx + 0.45, oy + 0.92, cw2 - 0.9, 0.4, "기관 정산 컨트랙트", 15, "Bold", WHITE)
     T(sl, cx + 0.45, oy + 1.35, cw2 - 0.9, 1.1, "위임 서명 · 단가 한도\n수량 · 허용 상대 · 만료", 13, color="DCE6F0", lnspc=1.35)
-    arrow(sl, cx + cw2 / 2, oy + 2.57, cx + cw2 / 2, oy + 2.95, OK)
-    box(sl, cx + 0.25, oy + 2.98, cw2 - 0.5, 0.75, fill=OK_T)
-    T(sl, cx + 0.25, oy + 2.98, cw2 - 0.5, 0.75, "자산 교환 정산", 14, "Bold", OK, align="c", anchor="ctr")
+    arrow(sl, cx + cw2 / 2, oy + 2.57, cx + cw2 / 2, oy + 2.95, SLATE)
+    box(sl, cx + 0.25, oy + 2.98, cw2 - 0.5, 0.75, fill=PANEL)
+    T(sl, cx + 0.25, oy + 2.98, cw2 - 0.5, 0.75, "자산 교환 정산", 14, "Bold", INK, align="c", anchor="ctr")
     footer(sl, log, "암호화·권한·조합은 모의 원장에 구현·테스트. 테스트넷 133 정산은 암호화하지 않는 별도 주문장 경로입니다.", None)
 
 
@@ -254,7 +255,7 @@ def s04_match(sl, log, shot):
             person(sl, bx, dy, 0.55)
             T(sl, bx - 0.25, dy + 0.6, 1.05, 0.3, "B 구매", 12, "Bold", INK, align="c")
             arrow(sl, ax + 0.7, dy + 0.18, bx - 0.15, dy + 0.18, RETAIL, label="1,000 WHSK", lw=1.8)
-            arrow(sl, bx - 0.15, dy + 0.43, ax + 0.7, dy + 0.43, OK, label="USDT", lside="below", lw=1.8)
+            arrow(sl, bx - 0.15, dy + 0.43, ax + 0.7, dy + 0.43, SLATE, label="USDT", lside="below", lw=1.8)
         else:
             hx = x + cw - 2.0
             person(sl, hx, dy - 0.2, 0.5)
@@ -267,9 +268,9 @@ def s04_match(sl, log, shot):
             T(sl, ax + 0.95, dy + 0.82, 1.6, 0.3, "남은 400", 11, "SemiBold", DEX)
         T(sl, x + 0.3, y + 2.65, cw - 0.6, 0.8, what, 13, color=SUB)
     sy = 5.7
-    box(sl, L, sy, CW, 0.8, fill=PANEL)
+    box(sl, L, sy, CW, 0.8, fill=POINT_T)
     pool(sl, L + 0.3, sy + 0.18, 0.42)
-    T(sl, L + 0.95, sy, 2.6, 0.8, "둘 다 낫지 않으면", 15, "Bold", INK, anchor="ctr")
+    T(sl, L + 0.95, sy, 2.6, 0.8, "둘 다 낫지 않으면", 15, "Bold", POINT, anchor="ctr")
     T(sl, L + 3.4, sy, CW - 3.6, 0.8, "실행하지 않습니다. HSKSwap 견적만 보여 주고, 사용자가 HSKSwap에서 직접 거래합니다.", 13.5, color=SUB, anchor="ctr")
     chip(sl, R, 6.6, "수량은 설명용 예시", SUB, align="r")
     footer(sl, log, "", None)
@@ -303,7 +304,7 @@ def s06_chain_check(sl, log, shot):
     box(sl, L, y, lw_, 1.55, fill=WHITE, line=LINE)
     for i, (k, desc) in enumerate(checks):
         yy = y + 0.14 + i * 0.46
-        check(sl, L + 0.25, yy + 0.08, 0.24, RETAIL)
+        check(sl, L + 0.25, yy + 0.08, 0.24, POINT)
         T(sl, L + 0.62, yy, 3.0, 0.4, k, 14, "Bold", INK)
         T(sl, L + 3.55, yy + 0.03, lw_ - 3.75, 0.4, desc, 12.5, color=SUB)
     spec = "contracts/src/QuotedRetailSettlement.sol:25"
@@ -315,9 +316,9 @@ def s06_chain_check(sl, log, shot):
     log.fit(sl, L + 0.25, cy + 0.33, lw_ - 0.5, 0.35, code, (10.5, 10, 9.5), color=INK, what="6장 코드")
     hw = (lw_ - 0.25) / 2
     by = cy + 0.87
-    box(sl, L, by, hw, 0.6, fill=OK_T)
-    check(sl, L + 0.2, by + 0.15, 0.3)
-    T(sl, L + 0.65, by, hw - 0.8, 0.6, "모두 통과하면 양쪽에 정산", 14, "Bold", OK, anchor="ctr")
+    box(sl, L, by, hw, 0.6, fill=POINT_T)
+    check(sl, L + 0.2, by + 0.15, 0.3, POINT)
+    T(sl, L + 0.65, by, hw - 0.8, 0.6, "모두 통과하면 양쪽에 정산", 14, "Bold", POINT, anchor="ctr")
     box(sl, L + hw + 0.25, by, hw, 0.6, fill=BAD_T)
     cross(sl, L + hw + 0.45, by + 0.15, 0.3)
     T(sl, L + hw + 0.9, by, hw - 1.0, 0.6, "하나라도 실패하면 체결 없음", 14, "Bold", BAD, anchor="ctr")
@@ -340,10 +341,10 @@ def s06_chain_check(sl, log, shot):
 
 def s12_evidence(sl, log, shot):
     title(sl, log, "같은 메인넷 컨트랙트가 한 번 체결하고, 두 번 거부했습니다", "조건은 저희가 만들었지만, 판정은 체인이 했습니다. QR로 바로 확인할 수 있습니다", accent_color=OK)
-    cards = [("체결", "+120 μUSDT", "판매자와 구매자 모두 HSKSwap 견적보다 나음", "블록 30,985,843 · status 1", TX["settled"], OK, OK_T),
-             ("거부", "QuoteChanged", "기준 견적을 1 μUSDT 높게 넣자 정산 전체를 되돌림", "블록 30,987,306 · status 0", TX["quotechanged"], BAD, BAD_T),
+    cards = [("체결", "+120 μUSDT", "판매자와 구매자 모두 HSKSwap 견적보다 나음", "블록 30,985,843 · status 1", TX["settled"], OK, PANEL),
+             ("거부", "QuoteChanged", "기준 견적을 1 μUSDT 높게 넣자 정산 전체를 되돌림", "블록 30,987,306 · status 0", TX["quotechanged"], BAD, PANEL),
              ("거부", "NoTrade", "개선 약 120 μUSDT가 서명한 최소 1 USDT에 못 미침. tx는 성공, 로그는 PlanResult(planId, 0)",
-              "블록 30,987,291 · status 1 · Transfer 0건", TX["notrade"], BAD, BAD_T)]
+              "블록 30,987,291 · status 1 · Transfer 0건", TX["notrade"], BAD, PANEL)]
     cw2 = (CW - 0.6) / 3
     y = 1.8
     for i, (kind, val, desc, meta, tx, col, tint) in enumerate(cards):
@@ -351,7 +352,7 @@ def s12_evidence(sl, log, shot):
         box(sl, x, y, cw2, 4.0, fill=tint)
         T(sl, x + 0.25, y + 0.15, 1.5, 0.3, kind, 13, "Bold", col)
         chip(sl, x + cw2 - 0.25, y + 0.15, "메인넷 177", OK, fill=WHITE, align="r")
-        T(sl, x + 0.25, y + 0.45, cw2 - 0.5, 0.5, val, 24, "Bold", INK)
+        T(sl, x + 0.25, y + 0.45, cw2 - 0.5, 0.5, val, 24, "Bold", POINT)
         log.fit(sl, x + 0.25, y + 1.0, cw2 - 0.5, 0.78, desc, (12.5, 12, 11.5), color=SUB, what="12장 설명", lnspc=1.25)
         T(sl, x + 0.25, y + 1.8, cw2 - 0.5, 0.3, meta, 12, "SemiBold", INK)
         T(sl, x + 0.25, y + 2.08, cw2 - 0.5, 0.3, f"`{tx[:10]}…{tx[-5:]}`", 11.5, color=SUB)
@@ -431,14 +432,14 @@ def s12_ai_role(sl, log, shot):
              ("언어 모델 · 로컬", "의도 이해, 읽기 도구로 시장 조회, 계획 설명", RETAIL_T, RETAIL),
              ("최적화 엔진", "상대·수량 조합, 가격 규칙, 수수료. 보내기 전 eth_call", NAVY, WHITE),
              ("사용자 서명", "한도, 최소 개선, 수수료 상한, 만료", RETAIL_T, RETAIL),
-             ("컨트랙트", "견적 재확인과 조건 검사, 정산 또는 거부", WHITE, OK)]
+             ("컨트랙트", "견적 재확인과 조건 검사, 정산 또는 거부", WHITE, POINT)]
     n = len(steps)
     gap = 0.32
     bw = (CW - gap * (n - 1)) / n
     y, h = 1.95, 1.75
     for i, (k, v, fill, col) in enumerate(steps):
         x = L + i * (bw + gap)
-        box(sl, x, y, bw, h, fill=fill, line=OK if fill == WHITE else None, lw=1.5)
+        box(sl, x, y, bw, h, fill=fill, line=POINT if fill == WHITE else None, lw=1.5)
         T(sl, x + 0.18, y + 0.18, bw - 0.36, 0.4, k, 14.5, "Bold", WHITE if fill == NAVY else col)
         T(sl, x + 0.18, y + 0.62, bw - 0.36, 1.05, v, 12.5, color="DCE6F0" if fill == NAVY else SUB, lnspc=1.3)
         if i < n - 1:
@@ -544,7 +545,7 @@ def s17_revenue(sl, log, shot):
     chip(sl, L, y + 0.42, "메인넷 포크", SUB)
     stacked_bars(sl, L - 0.1, y + 0.75, lw_ + 0.1, 2.2, ["100 WHSK", "1,000 WHSK"],
                  [("사용자 개선(양쪽 합)", [34.49, 93.71]), ("서비스 수수료", [65.51, 6.29])],
-                 [OK, RETAIL], fmt='0"%";;;', label_size=12.5)
+                 [POINT, "AAB6C3"], fmt='0"%";;;', label_size=12.5)
     T(sl, L, y + 3.05, lw_, 0.65, "수수료는 사용자가 서명한 상한 이하이고, 수수료를 빼고도 HSKSwap보다 나아야 체결합니다. 크기가 커질수록 사용자 몫이 커집니다.",
       13, color=SUB, lnspc=1.3)
     T(sl, L, y + 3.85, lw_, 0.35, "운영자 손익(가스 뒤): 100 WHSK +0.0044 USDT, 1,000 WHSK +0.0035 USDT", 12.5, "SemiBold", INK)
@@ -568,15 +569,15 @@ def s18_proposal(sl, log, shot):
     # one line: not commercial yet, proven vs not yet
     hy = 1.8
     hw = (CW - 0.25) / 2
-    box(sl, L, hy, hw, 0.62, fill=OK_T)
-    T(sl, L + 0.25, hy, hw - 0.5, 0.62, "증명: 메인넷 체결 1 · 거부 2, 테스트넷 133 거부 9", 13.5, "SemiBold", OK, anchor="ctr")
-    box(sl, L + hw + 0.25, hy, hw, 0.62, fill=BAD_T)
-    T(sl, L + hw + 0.5, hy, hw - 0.5, 0.62, "아직: 수요 · 소액 경제성 · 감사 · 기관 연동", 13.5, "SemiBold", BAD, anchor="ctr")
+    box(sl, L, hy, hw, 0.62, fill=POINT_T)
+    T(sl, L + 0.25, hy, hw - 0.5, 0.62, "증명: 메인넷 체결 1 · 거부 2, 테스트넷 133 거부 9", 13.5, "SemiBold", POINT, anchor="ctr")
+    box(sl, L + hw + 0.25, hy, hw, 0.62, fill=PANEL)
+    T(sl, L + hw + 0.5, hy, hw - 0.5, 0.62, "아직: 수요 · 소액 경제성 · 감사 · 기관 연동", 13.5, "SemiBold", SUB, anchor="ctr")
     # hub and spokes
     cy0 = 2.85
     hubx, hubw, hubh = L, 3.2, 1.85
     rows = [("HSKSwap", "QuoterV2 견적 읽기: 메인넷\nSwapRouter02 남은 양: 포크", "LP 배분 설계", RETAIL, False),
-            ("HashKey Chain", "정산 컨트랙트 배포\n체결 1 · 거부 2: 메인넷", "사전 등록 파일럿", OK, False),
+            ("HashKey Chain", "정산 컨트랙트 배포\n체결 1 · 거부 2: 메인넷", "사전 등록 파일럿", POINT, False),
             ("HTP · HSP · OTC Marketplace", "기관 정산 연결: 향후\n공식 권한, KYC, 수탁 연동 필요", "공식 연동 논의", INST, True)]
     ch, cg = 1.05, 0.25
     total = len(rows) * ch + (len(rows) - 1) * cg
@@ -593,7 +594,7 @@ def s18_proposal(sl, log, shot):
         box(sl, cx, y, cw2, ch, fill=WHITE, line=col, dash=fut, lw=1.5)
         T(sl, cx + 0.25, y + 0.1, cw2 - rw - 0.5, 0.35, name, 14.5, "Bold", col)
         T(sl, cx + 0.25, y + 0.43, cw2 - rw - 0.5, 0.55, what, 11.5, color=SUB, lnspc=1.15)
-        box(sl, cx + cw2 - rw - 0.12, y + 0.12, rw, ch - 0.24, fill=RETAIL_T if col == RETAIL else OK_T if col == OK else INST_T)
+        box(sl, cx + cw2 - rw - 0.12, y + 0.12, rw, ch - 0.24, fill=POINT_T if col == POINT else PANEL)
         T(sl, cx + cw2 - rw, y + 0.17, rw - 0.25, 0.25, "요청", 10.5, "SemiBold", col)
         T(sl, cx + cw2 - rw, y + 0.4, rw - 0.25, 0.4, ask, 15, "Bold", INK)
     footer(sl, log, "결과는 좋든 나쁘든 전부 공개합니다. 메인넷 기록 3건은 12장, 133 거부 9건은 개인 4건과 기관 5건입니다.", None)
