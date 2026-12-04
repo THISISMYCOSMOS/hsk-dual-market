@@ -1,6 +1,6 @@
 # 피치덱 숫자·주장 출처와 검증 환경
 
-12/4 작성, 같은 날 12분 구조(본편 18장 + 부록 3장)에 맞춰 장 번호를 고쳤습니다. `pitch-plan.md`(팀 기획안)의 주장을 세 갈래로 교차검증했습니다: 개인 코드·기록, 기관 코드·기록, HashKey 공개 자료. 주장마다 서로 독립적인 출처 두 개를 찾았고, 하나뿐이면 그렇게 적었습니다.
+12/4 작성, 같은 날 12분 구조(본편 17장 + 부록 3장)에 맞춰 장 번호를 고쳤습니다. 기관 문제 장을 2장에 합친 뒤 번호를 다시 맞췄습니다. `pitch-plan.md`(팀 기획안)의 주장을 세 갈래로 교차검증했습니다: 개인 코드·기록, 기관 코드·기록, HashKey 공개 자료. 주장마다 서로 독립적인 출처 두 개를 찾았고, 하나뿐이면 그렇게 적었습니다.
 
 환경 표기: **메인넷**(체인 177 실제 tx), **메인넷 읽기**(견적만 읽음), **포크**(메인넷 포크 로컬 실행), **테스트넷 133**, **로컬**(로컬 앱·모의 원장), **가상**(설명용 수치), **향후**(구현 안 됨).
 
@@ -15,11 +15,11 @@
 | 수수료 최적화 | 수수료 = 운영 가스 + 최소 이익(기본 0). 요율 없음. 서명 상한 maxFeeAmount를 FeeLimit으로 강제 | "운영 가스만 회수, 요율 미정" |
 | 손익분기 약 80 WHSK | 80은 백엔드가 받아 주는 최소 크기(첫 가스 추정 때문). 경제적 손익분기 추정은 약 65 WHSK | 65(추정)와 80(최소 크기) 구분 |
 | 1차 실패 원인: 견적 블록 지연 | 기록은 QUOTE_WINDOW_EXPIRED 20회. 2차는 허용 지연 8블록, 견적 창 8초 | 부록 1 |
-| 7일 수치·72개 지갑 4,949달러 | 7일 수치는 저장소에 있으나 사전 등록 아님. 72개 지갑·4,949달러는 저장소에 근거 없음 | 13장은 10개월 사전 등록 결과만, 7일은 부록 3에 '사전 등록 아님'으로, 72개 지갑은 뺌 |
+| 7일 수치·72개 지갑 4,949달러 | 7일 수치는 저장소에 있으나 사전 등록 아님. 72개 지갑·4,949달러는 저장소에 근거 없음 | 12장은 10개월 사전 등록 결과만, 7일은 부록 3에 '사전 등록 아님'으로, 72개 지갑은 뺌 |
 | 기관 암호화 저장·RBAC | 기관 전용 서비스(모의 원장)에 구현·테스트됨. 133 정산 경로(앱 주문장)는 평문 | "구현 · 모의 원장", 연결은 향후 |
-| 기관 중간가격 | 전용 서비스에서 한도 사이 잉여를 똑같이 나눔. 133 정산은 먼저 들어온 호가 가격(7.80) | 10장 가상 가격선 + 각주 |
+| 기관 중간가격 | 전용 서비스에서 한도 사이 잉여를 똑같이 나눔. 133 정산은 먼저 들어온 호가 가격(7.80) | 8장 가상 가격선 + 각주 |
 | WETH/USDT 기관 거래 | 모의 원장에만. 133은 USD/HKD 테스트 토큰 | "가상 시나리오" |
-| 재무 최적화 | 목표 금액·기한 → 등록한 매도 주문으로 모의 체결 후 FEASIBLE/SHORTFALL. 보유 하한 1개. 상환·RWA·지급 없음 | 10장 한 줄(모의 원장), 상환은 14장 고도화의 향후 |
+| 재무 최적화 | 목표 금액·기한 → 등록한 매도 주문으로 모의 체결 후 FEASIBLE/SHORTFALL. 보유 하한 1개. 상환·RWA·지급 없음 | 8장 한 줄(모의 원장), 상환은 13장 고도화의 향후 |
 | GF Token USD = 펀드 | GF Securities(HK)의 토큰화 증권(펀드 아님), 전문투자자 대상, 일 단위 상환 | "토큰화 증권" |
 | HSKSwap 공식 DEX | 공식 문서에 HSKSwap 페이지 없음. 컨트랙트는 Uniswap V3 호환 | "공식" 표현 안 씀 |
 | HIP→HTP→HSP 흐름 | 세 이름은 확인. 순서는 자료마다 다르고 HSP의 P를 Platform/Protocol로 다르게 씀 | 화살표 없이 나란히 |
@@ -34,22 +34,22 @@
 | 2 | 풀 수수료 0.30% | 메인넷 | contracts/src/Market.sol `POOL_FEE = 3000` | figure-brief.md:18 |
 | 5 | 39,480 / 39,600 / 39,720 μUSDT, 각 +120 | 메인넷 | tx 0x908cfb25e08486ff1a763aa0dd5f25e1007cf25834d205ef233d2dbe2f8a03f3 OrderFilled 이벤트 | mainnet-settlement-preregistration.md 2차 실행 절 |
 | 5 | 블록 30,985,843, 0.5 WHSK, 수수료 0, 가스 0.3178 HSK ≈ 0.025 USDT | 메인넷 | Blockscout tx | 같은 문서 |
-| 6, 17 | 개인 정산 22건, 위반 거부 4건 | 테스트넷 133 | reports/dual-market 133 trade-01..20 + 2건(직접 셈) | README.md:27-31 |
-| 12 | 메인넷 거부 2건(QuoteChanged 블록 30,987,306, NoTrade 30,987,291) | 메인넷 | reports/dual-market/mainnet-refusal-records-live-20261204.json | Blockscout tx 0x2d26…51e2, 0x802e…87d8 |
-| 9 | AES-256-GCM, trader/viewer | 로컬(모의 원장) | backend/app/institutional/book.py:61-115, service.py:120-180 | backend/tests/test_institution_service.py:39-99 |
-| 10 | 2,990 / 3,000 / 3,010 | 가상(규칙은 로컬에서 실행 확인) | bounds.py allocate | 1 WETH 실행 결과 3,000.000000 USDT |
-| 10 | 133 기관 체결 7.80 HKD, 10,000 test USD | 테스트넷 133 | reports/dual-market/institution-book-133.json | reports/optimarket-demo-133/Timeline.md 1:12 |
-| 10, 17 | 기관 정산 12건, 위반 거부 5건 | 테스트넷 133 | fill-01..10 + book-133 1 + 이전 배포 1(직접 셈) | README.md:27-31. 거부 시험 안 성공 tx 1건 추가로 체인상 13건 |
-| 10 | 검사 항목 | 테스트넷 133 | InstitutionalSettlement.sol:100-121 | InstitutionalSettlement.t.sol:102-257 |
-| 11 | 영상 100.1초, 장면 순서 | 로컬·테스트넷 133 | reports/optimarket-demo-133/Timeline.md | capture/timeline.json |
-| 16 | 100 WHSK +8,259/+8,260, 수수료 31,373, 운영자 +0.0044 | 포크 | mainnet-settlement-rehearsal.md 크기별 결과 표 | OrderFilled benchmarkUSDT와 잔액 변화로 재확인(같은 문서) |
-| 16 | 1,000 WHSK 각 +237,029, 수수료 31,813, 운영자 +0.0035 | 포크 | 같은 표 | 같은 문서 |
-| 13 | 0.5 WHSK 운영자 −0.025 | 메인넷 | tx 가스 0.3178 HSK | 같은 표 0.5행(포크 −0.0253) |
-| 13 | 손익분기 약 65 WHSK / 최소 크기 80 | 포크 | mainnet-settlement-rehearsal.md:141 | 출처 하나(추정) |
-| 13 | 666 WHSK, 0.41 USDT, 90일 ≤ 0 | 메인넷 기록 | docs/demo-day/matching-frequency-preregistration.md 결과 절 | 사전 등록 커밋이 결과 커밋보다 먼저(git log) |
+| 6, 16 | 개인 정산 22건, 위반 거부 4건 | 테스트넷 133 | reports/dual-market 133 trade-01..20 + 2건(직접 셈) | README.md:27-31 |
+| 11 | 메인넷 거부 2건(QuoteChanged 블록 30,987,306, NoTrade 30,987,291) | 메인넷 | reports/dual-market/mainnet-refusal-records-live-20261204.json | Blockscout tx 0x2d26…51e2, 0x802e…87d8 |
+| 7 | AES-256-GCM, trader/viewer | 로컬(모의 원장) | backend/app/institutional/book.py:61-115, service.py:120-180 | backend/tests/test_institution_service.py:39-99 |
+| 8 | 2,990 / 3,000 / 3,010 | 가상(규칙은 로컬에서 실행 확인) | bounds.py allocate | 1 WETH 실행 결과 3,000.000000 USDT |
+| 8 | 133 기관 체결 7.80 HKD, 10,000 test USD | 테스트넷 133 | reports/dual-market/institution-book-133.json | reports/optimarket-demo-133/Timeline.md 1:12 |
+| 8, 16 | 기관 정산 12건, 위반 거부 5건 | 테스트넷 133 | fill-01..10 + book-133 1 + 이전 배포 1(직접 셈) | README.md:27-31. 거부 시험 안 성공 tx 1건 추가로 체인상 13건 |
+| 8 | 검사 항목 | 테스트넷 133 | InstitutionalSettlement.sol:100-121 | InstitutionalSettlement.t.sol:102-257 |
+| 10 | 영상 100.1초, 장면 순서 | 로컬·테스트넷 133 | reports/optimarket-demo-133/Timeline.md | capture/timeline.json |
+| 15 | 100 WHSK +8,259/+8,260, 수수료 31,373, 운영자 +0.0044 | 포크 | mainnet-settlement-rehearsal.md 크기별 결과 표 | OrderFilled benchmarkUSDT와 잔액 변화로 재확인(같은 문서) |
+| 15 | 1,000 WHSK 각 +237,029, 수수료 31,813, 운영자 +0.0035 | 포크 | 같은 표 | 같은 문서 |
+| 12 | 0.5 WHSK 운영자 −0.025 | 메인넷 | tx 가스 0.3178 HSK | 같은 표 0.5행(포크 −0.0253) |
+| 12 | 손익분기 약 65 WHSK / 최소 크기 80 | 포크 | mainnet-settlement-rehearsal.md:141 | 출처 하나(추정) |
+| 12 | 666 WHSK, 0.41 USDT, 90일 ≤ 0 | 메인넷 기록 | docs/demo-day/matching-frequency-preregistration.md 결과 절 | 사전 등록 커밋이 결과 커밋보다 먼저(git log) |
 | 부록 3 | 668건 중 643건(96.3%), 99.6% | 메인넷 기록, 사전 등록 아님 | reports/dual-market/matching-frequency-7d-local-not-preregistered-20261204.json | — |
 | 부록 1 | 테스트 516개(pytest 407, Solidity 54, Playwright 45, 포크 10) | 로컬 | pytest --collect-only, forge, playwright --list로 개수 확인 | docs/demo-day/test-run-20261204.md(실패 0의 유일한 근거) |
-| 7 | 서명·전송 거부 29건(18종), 허용 10건, 도구 11개 | 로컬 | backend/tests 코파일럿 테스트 | pitch-prep.md |
+| 9 | 서명·전송 거부 29건(18종), 허용 10건, 도구 11개 | 로컬 | backend/tests 코파일럿 테스트 | pitch-prep.md |
 
 ## 공개 자료 (HashKey 생태계)
 
@@ -76,35 +76,35 @@
 | 장 | 값 | 환경 | 출처 1 | 출처 2 |
 |---|---|---|---|---|
 | 2 | 1,000 WHSK 차이 0.514 USDT | 메인넷 읽기 | reports/dual-market/mainnet-177-price-impact-20261203.json | pitch-prep.md:97 |
-| 8 | 100,000 WHSK 4.44%를 기관 문제 근거로 | 메인넷 읽기 | 같은 JSON | 2장과 같은 값 |
-| 14 | 견적 네 번 계산, 633,639 gas | 메인넷 | roadmap.md:177 | faq-v2.md:129-131 |
-| 7, 부록 2 | 133 정산 34건에 모델 호출 없음 | 테스트넷 133 | faq-v2.md:347 | pitch-prep.md:176 |
-| 15 | 파일럿 잴 숫자 4개 | 향후 | roadmap.md 2-5 | matching-frequency-preregistration.md:90 |
-| 11 | 영상 장면별 환경 | 로컬·테스트넷 133 | reports/optimarket-demo-133/Timeline.md 표의 Environment 열 | capture/timeline.json |
+| 2 | 100,000 WHSK 4.44%를 기관 문제 근거로 | 메인넷 읽기 | 같은 JSON | 막대 그래프와 같은 값 |
+| 13 | 견적 네 번 계산, 633,639 gas | 메인넷 | roadmap.md:177 | faq-v2.md:129-131 |
+| 9, 부록 2 | 133 정산 34건에 모델 호출 없음 | 테스트넷 133 | faq-v2.md:347 | pitch-prep.md:176 |
+| 14 | 파일럿 잴 숫자 4개 | 향후 | roadmap.md 2-5 | matching-frequency-preregistration.md:90 |
+| 10 | 영상 장면별 환경 | 로컬·테스트넷 133 | reports/optimarket-demo-133/Timeline.md 표의 Environment 열 | capture/timeline.json |
 
 ## Fable 3차 검토 뒤 새로 쓴 사실
 
 | 장 | 값 | 환경 | 출처 1 | 출처 2 |
 |---|---|---|---|---|
-| 12 | 배포 코드 해시 `0x20a7dea0…dc1c63`, `matchesBuild: true`, `codeHashPinned: true` | 메인넷 | reports/dual-market/mainnet-settlement-live-20261204-attempt2.json:9-12 | docs/demo-day/mainnet-settlement-preregistration.md(배포 확인 절차) |
-| 12 | NoTrade tx status 1, 로그 PlanResult(planId, 0) 1건, Transfer 0건, 개선 118·119 μUSDT | 메인넷 | MP:194, MP:197, MP:199 | slide-copy.md:399-425(같은 tx의 탐색기 로그 캡처) |
-| 12 | NoTrade 서명자는 자금 없는 새 키라 잔고가 아니라 로그가 증거 | 메인넷 | MP:199 | slide-copy.md:411 |
+| 11 | 배포 코드 해시 `0x20a7dea0…dc1c63`, `matchesBuild: true`, `codeHashPinned: true` | 메인넷 | reports/dual-market/mainnet-settlement-live-20261204-attempt2.json:9-12 | docs/demo-day/mainnet-settlement-preregistration.md(배포 확인 절차) |
+| 11 | NoTrade tx status 1, 로그 PlanResult(planId, 0) 1건, Transfer 0건, 개선 118·119 μUSDT | 메인넷 | MP:194, MP:197, MP:199 | slide-copy.md:399-425(같은 tx의 탐색기 로그 캡처) |
+| 11 | NoTrade 서명자는 자금 없는 새 키라 잔고가 아니라 로그가 증거 | 메인넷 | MP:199 | slide-copy.md:411 |
 | 6 | 주문 경로 네 곳: EIP-712 서명, 고정 견적과 eth_call, settleQuoted, QuoterV2(SwapRouter02는 혼합 정산·포크) | 코드 | docs/demo-day/appendix/tech.md:43-66 | contracts/src/QuotedRetailSettlement.sol:16-31 |
 | 6, 부록 1 | `settle`을 직접 불러도 개선 검사는 남고, 백엔드는 언제나 `settleQuoted` | 코드 | tech.md T5(:266, SOL:80-81, QRS:16-31) | tech.md:352 |
 | 부록 1 | 기준을 TWAP이 아니라 QuoterV2로 하는 이유 | 코드 | tech.md T7(:278, MKT:56-69) | backend/app/market_data/provider.py:136 |
-| 10 | 자금 목표 상태값 FEASIBLE/SHORTFALL과 부족액 | 모의 원장 | backend/app/institutional/book.py:300 | backend/app/institutional/service.py:413 |
+| 8 | 자금 목표 상태값 FEASIBLE/SHORTFALL과 부족액 | 모의 원장 | backend/app/institutional/book.py:300 | backend/app/institutional/service.py:413 |
 
-12장에서 "탐색기 소스 검증"이라는 말은 쓰지 않습니다. 저장소에서 그 근거 문서를 찾지 못했고, 대신 배포 코드 해시가 저장소 빌드와 같다는 기록으로 말합니다.
+11장에서 "탐색기 소스 검증"이라는 말은 쓰지 않습니다. 저장소에서 그 근거 문서를 찾지 못했고, 대신 배포 코드 해시가 저장소 빌드와 같다는 기록으로 말합니다.
 
 ## 독립 검토 뒤 고친 표현
 
 | 장 | 전 | 후 | 근거 |
 |---|---|---|---|
-| 13, 부록 3 | 10개월 맞출 수 있던 물량 666 WHSK | 봇 추정 주소(스왑 50건 이상)를 뺀 표본 B의 값이라고 명시. 봇 포함 표본 A: 5분 창 37,150 WHSK, 순 절감 −232.9 USDT | matching-frequency-preregistration.md:24-26, 62-82 |
-| 7 | 서명·전송 요청 29/29 거부 | 권한 밖 요청 29/29 거부, 모델 앞 규칙 필터(MOCK 테스트) | backend/app/agent/guardrails.py, backend/tests/test_copilot_guardrails.py:12-23, 45-83 |
-| 7 | 각주 tools.py:47 | copilot.py:14-26(도구 11개) | copilot.py:14-26 |
-| 8 | 100,000 WHSK 4.44% | 100,000 WHSK(약 8천 USDT) 4.44%, 풀이 얇다 | mainnet-177-price-impact-20261203.json(매도 약 7,865, 매수 약 8,222 USDT) |
-| 11 | 0:00~0:33 로컬 앱 · 메인넷 읽기 | 로컬 모의 엔진 · 풀만 메인넷 읽기 | Timeline.md:19-30 |
-| 11 | 기관 정산 영수증 | 기관 정산 영수증(이전 tx 0xb67c…, 블록 36431008. 영상 속 tx는 0xfece…, 블록 36526290) | README.md:209-219 |
-| 5, 16, 부록 3 | 운영 가스만 회수 | 가스 추정치만큼 받음(100 WHSK에서 수수료가 실제 비용보다 커 운영자 +0.0044) | mainnet-settlement-rehearsal.md:125-127 |
-| 14 | 스왑의 약 5배 | 비교 대상(포크 HSKSwap 스왑 126,525 gas)을 각주에 | faq-v2.md:129-131 |
+| 12, 부록 3 | 10개월 맞출 수 있던 물량 666 WHSK | 봇 추정 주소(스왑 50건 이상)를 뺀 표본 B의 값이라고 명시. 봇 포함 표본 A: 5분 창 37,150 WHSK, 순 절감 −232.9 USDT | matching-frequency-preregistration.md:24-26, 62-82 |
+| 9 | 서명·전송 요청 29/29 거부 | 권한 밖 요청 29/29 거부, 모델 앞 규칙 필터(MOCK 테스트) | backend/app/agent/guardrails.py, backend/tests/test_copilot_guardrails.py:12-23, 45-83 |
+| 9 | 각주 tools.py:47 | copilot.py:14-26(도구 11개) | copilot.py:14-26 |
+| 2 | 100,000 WHSK 4.44% | 100,000 WHSK(약 8천 USDT) 4.44%, 풀이 얇다 | mainnet-177-price-impact-20261203.json(매도 약 7,865, 매수 약 8,222 USDT) |
+| 10 | 0:00~0:33 로컬 앱 · 메인넷 읽기 | 로컬 모의 엔진 · 풀만 메인넷 읽기 | Timeline.md:19-30 |
+| 10 | 기관 정산 영수증 | 기관 정산 영수증(이전 tx 0xb67c…, 블록 36431008. 영상 속 tx는 0xfece…, 블록 36526290) | README.md:209-219 |
+| 5, 15, 부록 3 | 운영 가스만 회수 | 가스 추정치만큼 받음(100 WHSK에서 수수료가 실제 비용보다 커 운영자 +0.0044) | mainnet-settlement-rehearsal.md:125-127 |
+| 13 | 스왑의 약 5배 | 비교 대상(포크 HSKSwap 스왑 126,525 gas)을 각주에 | faq-v2.md:129-131 |

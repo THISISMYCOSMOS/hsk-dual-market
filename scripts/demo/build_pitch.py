@@ -60,7 +60,7 @@ def s01_cover(sl, log, shot):
 
 
 def s02_overview(sl, log, shot):
-    title(sl, log, "개인은 견적, 기관은 한도가 기준입니다", "엔진이 계획을 계산하고, 컨트랙트가 이 기준으로 판정합니다")
+    title(sl, log, "개인은 견적, 기관은 한도가 기준입니다", "같은 체인 위에서, 체결을 판정하는 기준만 다릅니다")
     # top: conversational AI
     box(sl, L, 1.85, CW, 0.75, fill=PANEL)
     T(sl, L, 1.85, CW, 0.75, "대화형 AI   ·   시장 조회 · 주문 의도 정리 · 계획 설명", 15, "SemiBold", INK, align="c", anchor="ctr")
@@ -90,52 +90,64 @@ def s02_overview(sl, log, shot):
 
 
 def s03_problem(sl, log, shot):
-    title(sl, log, "반대 주문도 각자 풀 수수료를 냅니다", "1,000 WHSK 견적에서 사고파는 값 차이 0.64%(0.514 USDT)")
+    title(sl, log, "반대 주문도 각자 풀을 거쳐 비용을 냅니다", "주문이 클수록 차이가 커지고, 기관에게는 노출과 조건 문제가 더해집니다")
     # left: before picture
-    x0, y0 = L, 2.2
-    box(sl, x0, y0, 5.6, 3.8, fill=PANEL)
+    x0, y0 = L, 1.95
+    box(sl, x0, y0, 5.6, 3.2, fill=PANEL)
     T(sl, x0 + 0.3, y0 + 0.25, 5, 0.35, "지금: 각자 풀로 갑니다", 15, "Bold", INK)
-    person(sl, x0 + 0.45, y0 + 1.25, 0.6, RETAIL)
-    T(sl, x0 + 0.05, y0 + 1.95, 1.4, 0.6, "판매자\n1,000 WHSK", 12, "SemiBold", INK, align="c")
-    person(sl, x0 + 4.55, y0 + 1.25, 0.6, RETAIL)
-    T(sl, x0 + 4.15, y0 + 1.95, 1.4, 0.6, "구매자\nUSDT", 12, "SemiBold", INK, align="c")
-    pool(sl, x0 + 2.45, y0 + 1.2, 0.7, DEX)
-    T(sl, x0 + 1.9, y0 + 1.95, 1.8, 0.35, "HSKSwap 풀", 12, "SemiBold", INK, align="c")
-    arrow(sl, x0 + 1.15, y0 + 1.55, x0 + 2.35, y0 + 1.55, RETAIL, label="수수료 0.30%", lsize=11, lw=1.6)
-    arrow(sl, x0 + 4.45, y0 + 1.55, x0 + 3.25, y0 + 1.55, RETAIL, label="수수료 0.30%", lsize=11, lw=1.6)
-    T(sl, x0 + 0.3, y0 + 2.85, 5.0, 0.9, "서로 상대가 될 수 있는데,\n둘 다 풀에 수수료와 가격 영향을 냅니다.", 13, color=SUB)
+    dy = y0 + 1.4
+    person(sl, x0 + 0.45, dy, 0.6, RETAIL)
+    T(sl, x0 + 0.05, dy + 0.7, 1.4, 0.6, "판매자\nWHSK", 12, "SemiBold", INK, align="c")
+    person(sl, x0 + 4.55, dy, 0.6, RETAIL)
+    T(sl, x0 + 4.15, dy + 0.7, 1.4, 0.6, "구매자\nUSDT", 12, "SemiBold", INK, align="c")
+    pool(sl, x0 + 2.45, dy - 0.05, 0.7, DEX)
+    T(sl, x0 + 1.9, dy + 0.7, 1.8, 0.35, "HSKSwap 풀", 12, "SemiBold", INK, align="c")
+    arrow(sl, x0 + 1.15, dy + 0.3, x0 + 2.35, dy + 0.3, RETAIL, label="수수료 0.30%", lsize=11, lw=1.6)
+    arrow(sl, x0 + 4.45, dy + 0.3, x0 + 3.25, dy + 0.3, RETAIL, label="수수료 0.30%", lsize=11, lw=1.6)
     # right: real quote gap chart
     x1 = 6.75
     T(sl, x1, y0, 5.9, 0.35, "사는 값과 파는 값의 차이 (HSKSwap 견적)", 15, "Bold", INK)
     chip(sl, x1, y0 + 0.45, "메인넷 견적 · 읽기 전용", OK)
-    bar_chart(sl, x1 - 0.1, y0 + 0.8, 5.95, 3.0, ["1,000 WHSK", "10,000 WHSK", "100,000 WHSK"],
+    bar_chart(sl, x1 - 0.1, y0 + 0.8, 5.95, 2.45, ["1,000 WHSK", "10,000 WHSK", "100,000 WHSK"],
               [0.64, 0.98, 4.44], RETAIL, fmt='0.00"%"', vmax=5.4)
-    box(sl, L, 6.25, CW, 0.6, fill=RETAIL_T)
-    T(sl, L + 0.3, 6.25, CW - 0.6, 0.6, "주문이 클수록 차이가 커집니다. 차이 전체가 절감액은 아닙니다", 14.5, "SemiBold", NAVY, anchor="ctr")
-    footer(sl, log, "HSKSwap QuoterV2 읽기 전용 견적(블록 30,942,140과 30,942,145). 절감액은 가스와 서비스 비용을 뺀 값입니다.", None)
-
+    # bottom: who feels which problem
+    by, bh = y0 + 3.45, 1.25
+    hw = (CW - 0.3) / 2
+    for i, (icon, head, body) in enumerate([
+            (person, "개인 · 1,000 WHSK", "양쪽이 각자 풀 수수료 0.30%와 가격 영향을 냅니다"),
+            (building, "기관 · 100,000 WHSK(약 8천 USDT)",
+             "가격 영향 4.44%에 주문 노출(가설)과 지킬 조건(허용 상대 · 한도 · 만기)이 더해집니다")]):
+        x = L + i * (hw + 0.3)
+        box(sl, x, by, hw, bh, fill=WHITE, line=LINE)
+        icon(sl, x + 0.3, by + 0.33, 0.55, SLATE)
+        T(sl, x + 1.1, by + 0.16, hw - 1.35, 0.38, head, 14.5, "Bold", INK)
+        log.fit(sl, x + 1.1, by + 0.55, hw - 1.35, 0.62, body, (13, 12.5, 12), color=SUB, what="2장 띠", lnspc=1.25)
+    footer(sl, log, "HSKSwap QuoterV2 읽기 전용 견적(블록 30,942,140과 30,942,145)이며, 차이에서 가스와 서비스 비용을 빼야 절감액입니다.", None)
 
 
 def s05_price(sl, log, shot):
-    title(sl, log, "둘 다 120 μUSDT씩 나아졌습니다", "메인넷 1건 · 0.5 WHSK · 블록 30,985,843 · 순개선을 똑같이 나눔")
-    chip(sl, L, 2.0, "메인넷 실측 · μUSDT", OK)
-    price_line(sl, 2.2, 3.7, 8.9, "39,480", "39,600", "39,720",
+    title(sl, log, "둘 다 120 μUSDT씩 나아졌습니다", "메인넷 실측 1건 · 0.5 WHSK · 블록 30,985,843 · 단위 μUSDT")
+    price_line(sl, 2.2, 3.4, 8.9, "39,480", "39,600", "39,720",
                "판매자가 HSKSwap에서 받을 값", "직접 체결가", "구매자가 HSKSwap에서 낼 값",
                color=POINT, gain_l="판매자 +120 (약 +0.30%)", gain_r="구매자 +120 (약 +0.30%)", gain_color=POINT)
-    box(sl, L, 5.2, CW, 1.2, fill=PANEL)
+    by, bh = 4.95, 1.05
+    box(sl, L, by, CW, bh, fill=PANEL)
+    cw3 = CW / 3
     for i, (k, v) in enumerate([("탐색", "상대 주문과 수량 조합 (최대 7건)"), ("가격", "양쪽 순개선이 같아지게 나누는 규칙"),
                                 ("수수료", "가스 추정치만큼, 서명한 상한 이하")]):
-        x = L + 0.3 + i * (CW - 0.6) / 3
-        T(sl, x, 5.35, 3.6, 0.35, k, 14, "Bold", RETAIL)
-        T(sl, x, 5.72, 3.7, 0.5, v, 13, color=SUB)
-    footer(sl, log, "tx 0x908cfb25…a03f3. 수수료 0. 운영자 가스 약 0.025 USDT가 개선 합계보다 컸습니다.", None)
+        x = L + i * cw3
+        if i:
+            line(sl, x, by + 0.2, x, by + bh - 0.2, PANEL_LINE, 1)
+        T(sl, x, by + 0.17, cw3, 0.35, k, 14, "Bold", INK, align="c")
+        T(sl, x, by + 0.55, cw3, 0.35, v, 13, color=SUB, align="c")
+    footer(sl, log, "tx 0x908cfb25…a03f3은 수수료 0으로 보냈고, 운영자 가스 약 0.025 USDT가 개선 합계보다 컸습니다.", None)
 
 def s12_demo(sl, log, shot):
-    title(sl, log, "대화부터 테스트넷 정산까지, 실제 화면", "데모 영상 100초. 아래 띠가 장면별 실행 환경입니다")
+    title(sl, log, "대화부터 테스트넷 정산까지, 실제 화면", "데모 영상 100초, 아래 띠는 장면별 실행 환경입니다")
     y = 1.85
     shots = [("docs/media/02-copilot-pool.png", "대화형 AI: 메인넷 풀 조회", "로컬 모의 엔진 · 풀만 메인넷 읽기", RETAIL, None),
              ("docs/media/01-receipt-133.png", "개인 정산 영수증", "테스트넷 133", RETAIL, (0.205, 0.02, 0.975, 0.79)),
-             ("docs/media/08-institution-receipt.png", "기관 정산 영수증(이전 tx)", "테스트넷 133", INST, (0.205, 0.30, 0.975, 0.98))]
+             ("docs/media/08-institution-receipt.png", "기관 정산 영수증(이전 tx)", "테스트넷 133", INST, (0.205, 0.21, 0.975, 0.98))]
     sw = (CW - 0.5) / 3
     for i, (path, cap, env, col, crop) in enumerate(shots):
         x = L + i * (sw + 0.25)
@@ -186,7 +198,7 @@ def s17_closing(sl, log, shot):
 
 
 def s08_architecture(sl, log, shot):
-    title(sl, log, "원본 주문은 오프체인에, 승인된 정산만 온체인에", "암호화·권한은 모의 원장에 구현, 133 정산 경로와의 연결은 향후", accent_color=INST)
+    title(sl, log, "기관의 원본 주문은 오프체인에 둡니다", "암호화 · 권한 · 조합은 모의 원장에 구현했고, 테스트넷 133 정산은 암호화하지 않는 별도 경로입니다", accent_color=INST)
     oy, oh = 1.8, 4.75
     ow = 7.3
     box(sl, L, oy, ow, oh, fill=INST_T)
@@ -225,7 +237,7 @@ def s08_architecture(sl, log, shot):
     arrow(sl, cx + cw2 / 2, oy + 2.57, cx + cw2 / 2, oy + 2.95, SLATE)
     box(sl, cx + 0.25, oy + 2.98, cw2 - 0.5, 0.75, fill=PANEL)
     T(sl, cx + 0.25, oy + 2.98, cw2 - 0.5, 0.75, "자산 교환 정산", 14, "Bold", INK, align="c", anchor="ctr")
-    footer(sl, log, "암호화·권한·조합은 모의 원장에 구현·테스트. 테스트넷 133 정산은 암호화하지 않는 별도 주문장 경로입니다.", None)
+    footer(sl, log, "", None)
 
 
 
@@ -236,10 +248,10 @@ def s08_architecture(sl, log, shot):
 
 # ====================================================================== 12-minute structure (old deck + plan)
 def s04_match(sl, log, shot):
-    title(sl, log, "둘 다 나을 때만 직접 체결합니다", "기준은 각자의 HSKSwap 견적입니다. 못 미치면 실행하지 않습니다")
+    title(sl, log, "둘 다 나을 때만 직접 체결합니다", "각자의 HSKSwap 견적보다 낫지 않으면 실행하지 않습니다")
     cw, gap, y, h = (CW - 0.35) / 2, 0.35, 1.9, 3.55
     specs = [("Direct", "반대 주문이 수량까지 맞을 때", "한 tx에서 직접 교환해 둘 다 풀 수수료와 가격 영향을 피합니다.", "메인넷 1건", OK),
-             ("Hybrid", "반대 주문이 일부만 맞을 때", "겹치는 만큼 직접 교환하고, 남는 양만 같은 tx에서 HSKSwap으로 보냅니다.", "메인넷 포크에서만", SUB)]
+             ("Hybrid", "반대 주문이 일부만 맞을 때", "겹치는 만큼 직접, 남는 양만 같은 tx에서 HSKSwap으로 보냅니다.", "메인넷 포크에서만", SUB)]
     for i, (name, when, what, env, ecol) in enumerate(specs):
         x = L + i * (cw + gap)
         box(sl, x, y, cw, h, fill=WHITE, line=LINE)
@@ -270,14 +282,12 @@ def s04_match(sl, log, shot):
     sy = 5.7
     box(sl, L, sy, CW, 0.8, fill=POINT_T)
     pool(sl, L + 0.3, sy + 0.18, 0.42)
-    T(sl, L + 0.95, sy, 2.6, 0.8, "둘 다 낫지 않으면", 15, "Bold", POINT, anchor="ctr")
-    T(sl, L + 3.4, sy, CW - 3.6, 0.8, "실행하지 않고 HSKSwap 견적만 보여 줍니다. 거래는 사용자가 직접 합니다.", 13.5, color=SUB, anchor="ctr")
-    chip(sl, R, 6.6, "수량은 설명용 예시", SUB, align="r")
-    footer(sl, log, "", None)
+    T(sl, L + 0.95, sy, CW - 1.25, 0.8, "둘 다 낫지 않으면 실행하지 않고, HSKSwap 견적만 보여 줍니다", 15, "Bold", POINT, anchor="ctr")
+    footer(sl, log, "두 그림의 수량은 설명용 예시입니다.", None)
 
 
 def s06_chain_check(sl, log, shot):
-    title(sl, log, "계산은 엔진이, 판정은 컨트랙트가 합니다", "직접 매칭은 새롭지 않습니다. 정산 tx 안의 견적 재확인이 다릅니다")
+    title(sl, log, "계산은 엔진이, 판정은 컨트랙트가 합니다", "새로운 것은 직접 매칭이 아니라 정산 tx 안의 견적 재확인입니다")
     # order path: four places
     py, ph = 1.8, 1.05
     nodes = [("사용자 서명", "EIP-712 주문: 한도, 최소 개선, 수수료 상한", RETAIL_T, RETAIL),
@@ -330,10 +340,10 @@ def s06_chain_check(sl, log, shot):
         box(sl, xx, yy, wv, 0.32, fill=BAD_T, radius=0.16)
         T(sl, xx, yy, wv, 0.32, "`" + r + "`", 11, "SemiBold", BAD, align="c", anchor="ctr")
         xx += wv + 0.12
-    footer(sl, log, "되돌린 tx도 가스는 냅니다. 운영자가 다른 정산 함수를 직접 부르는 경우는 부록 1에 있습니다.", None)
+    footer(sl, log, "되돌린 tx도 가스는 내며, 운영자가 다른 정산 함수를 직접 부르는 경우는 부록 1에 있습니다.", None)
 
 def s12_evidence(sl, log, shot):
-    title(sl, log, "메인넷에서 1번 체결하고 2번 거부했습니다", "같은 컨트랙트입니다. 조건은 저희가, 판정은 컨트랙트가 했습니다", accent_color=OK)
+    title(sl, log, "메인넷에서 1번 체결하고 2번 거부했습니다", "조건은 저희가 넣었고, 판정은 같은 컨트랙트가 했습니다", accent_color=OK)
     cards = [("체결", "+120 μUSDT", "판매자와 구매자 모두 HSKSwap 견적보다 나음", "블록 30,985,843 · status 1", TX["settled"], OK, PANEL),
              ("거부", "QuoteChanged", "기준 견적을 1 μUSDT 높게 넣자 정산 전체를 되돌림", "블록 30,987,306 · status 0", TX["quotechanged"], BAD, PANEL),
              ("거부", "NoTrade", "개선 약 120 μUSDT가 서명한 최소 1 USDT에 못 미침. tx는 성공, 로그는 PlanResult(planId, 0)",
@@ -346,7 +356,7 @@ def s12_evidence(sl, log, shot):
         T(sl, x + 0.25, y + 0.15, 1.5, 0.3, kind, 13, "Bold", col)
         chip(sl, x + cw2 - 0.25, y + 0.15, "메인넷 177", OK, fill=WHITE, align="r")
         T(sl, x + 0.25, y + 0.45, cw2 - 0.5, 0.5, val, 24, "Bold", POINT)
-        log.fit(sl, x + 0.25, y + 1.0, cw2 - 0.5, 0.78, desc, (12.5, 12, 11.5), color=SUB, what="12장 설명", lnspc=1.25)
+        log.fit(sl, x + 0.25, y + 1.0, cw2 - 0.5, 0.78, desc, (12.5, 12, 11.5), color=SUB, what="11장 설명", lnspc=1.25)
         T(sl, x + 0.25, y + 1.8, cw2 - 0.5, 0.3, meta, 12, "SemiBold", INK)
         T(sl, x + 0.25, y + 2.08, cw2 - 0.5, 0.3, f"`{tx[:10]}…{tx[-5:]}`", 11.5, color=SUB)
         box(sl, x + cw2 / 2 - 0.72, y + 2.45, 1.44, 1.44, fill=WHITE, radius=0.06)
@@ -356,33 +366,10 @@ def s12_evidence(sl, log, shot):
     check(sl, L + 0.3, by + 0.19, 0.27, OK)
     T(sl, L + 0.75, by, 5.2, 0.65, "배포된 코드 해시 = 저장소 빌드 (matchesBuild)", 13.5, "Bold", INK, anchor="ctr")
     T(sl, L + 5.9, by, CW - 6.2, 0.65, f"`{CODE_HASH[:12]}…{CODE_HASH[-6:]}`  ·  컨트랙트 `{CONTRACT[:10]}…{CONTRACT[-4:]}`", 12, color=SUB, anchor="ctr")
-    footer(sl, log, "제출 마감 뒤 팀 지갑끼리 0.5 WHSK로 보냈습니다. NoTrade 서명자는 자금 없는 새 키라 잔고가 아니라 로그가 증거입니다.", None)
-
-def s08_inst_problem(sl, log, shot):
-    title(sl, log, "기관에게는 가격만큼 정보와 조건이 중요합니다", "공개 풀은 비싸고(실측), 노출되면 불리하며(가설), 조건이 많습니다", accent_color=INST)
-    y, h = 1.9, 2.85
-    cw2 = (CW - 0.6) / 3
-    cards = [(pool, "공개 풀은 큰 주문에 비쌉니다", "WHSK 100,000개(약 8천 USDT)에서 사고파는 값 차이가 4.44%입니다. 풀이 얇습니다", "메인넷 견적"),
-             (lock, "주문이 드러나면 불리합니다", "수량, 한도가격, 보유 자산이 보이면 상대가 먼저 움직일 수 있습니다", "가설"),
-             (building, "지켜야 할 조건이 많습니다", "허용 상대, 단가 한도, 만기, 보유 하한, 상품별 전송·환매 제한", None)]
-    for i, (icon, head, body, env) in enumerate(cards):
-        x = L + i * (cw2 + 0.3)
-        box(sl, x, y, cw2, h, fill=WHITE, line=LINE)
-        icon(sl, x + 0.3, y + 0.3, 0.5, INST if icon is not pool else DEX)
-        if env:
-            chip(sl, x + cw2 - 0.25, y + 0.38, env, OK if env != "가설" else SUB, align="r")
-        T(sl, x + 0.3, y + 1.0, cw2 - 0.6, 0.4, head, 16.5, "Bold", INK)
-        T(sl, x + 0.3, y + 1.5, cw2 - 0.6, 1.0, body, 13.5, color=SUB, lnspc=1.3)
-    by = 5.1
-    box(sl, L, by, CW, 1.15, fill=INST_T)
-    T(sl, L + 0.3, by + 0.2, 6, 0.35, "HashKey는 이미 기관 인프라를 운영합니다", 14, "Bold", INST)
-    chip(sl, L + 5.0, by + 0.22, "공개 자료", SUB, fill=WHITE)
-    T(sl, L + 0.3, by + 0.6, CW - 0.6, 0.35, "HIP 발행  ·  HTP 거래  ·  HSP 결제·정산  ·  OTC Marketplace 블록 거래", 13.5, "SemiBold", INK)
-    footer(sl, log, "4.44%는 WHSK/USDT 풀의 메인넷 읽기 전용 견적입니다. HashKey 2026 중간 실적(HKEX 공시 2026-08-27), FY2025 실적(2026-03-27).", None)
-
+    footer(sl, log, "제출 마감 뒤 팀 지갑끼리 0.5 WHSK로 보냈고, NoTrade 서명자는 자금 없는 새 키라 잔고가 아니라 로그가 증거입니다.", None)
 
 def s10_inst_verify(sl, log, shot):
-    title(sl, log, "서명한 한도를 벗어나면 거부합니다", "테스트넷 133: 정산 12건, 위반 5/5 거부. 가격 배분·자금 목표는 모의 원장", accent_color=INST)
+    title(sl, log, "서명한 한도를 벗어나면 거부합니다", "테스트넷 133 정산은 먼저 온 호가로 체결하고, 한도 사이 배분과 자금 목표는 모의 원장입니다", accent_color=INST)
     lw_ = 6.9
     y = 1.85
     box(sl, L, y, lw_, 2.6, fill=WHITE, line=LINE)
@@ -405,11 +392,11 @@ def s10_inst_verify(sl, log, shot):
     nx = L + lw_ + 0.55
     box(sl, nx - 0.25, y, R - nx + 0.25, fy + 1.95 - y, fill=PANEL)
     chip(sl, nx, y + 0.2, "테스트넷 133", INST)
-    big(sl, nx, y + 0.65, 2.4, "12건", "기관 정산 성공", OK, 40)
-    big(sl, nx + 2.5, y + 0.65, 2.3, "5 / 5", "위반 정산 거부", BAD, 40)
-    T(sl, nx, y + 2.35, 4.8, 0.35, "컨트랙트가 본 것: 위임 서명, 단가 한도, 수량, 허용 상대, 만료", 12.5, "SemiBold", INK)
+    big(sl, nx, y + 0.9, 2.4, "12건", "기관 정산 성공", OK, 40)
+    big(sl, nx + 2.5, y + 0.9, 2.3, "5 / 5", "위반 정산 거부", BAD, 40)
+    T(sl, nx, y + 2.65, 4.8, 0.35, "컨트랙트가 본 것: 위임 서명, 단가 한도, 수량, 허용 상대, 만료", 12.5, "SemiBold", INK)
     from build_deck import text_width
-    xx, yy = nx, y + 2.85
+    xx, yy = nx, y + 3.15
     for r in ["Expired", "CounterpartyNotPermitted", "LimitPriceBreached", "Unauthorized", "InvalidBatch"]:
         wv = text_width(r, "Geist Mono", 11) + 0.3
         if xx + wv > R - 0.1:
@@ -417,10 +404,10 @@ def s10_inst_verify(sl, log, shot):
         box(sl, xx, yy, wv, 0.32, fill=BAD_T, radius=0.16)
         T(sl, xx, yy, wv, 0.32, "`" + r + "`", 11, "SemiBold", BAD, align="c", anchor="ctr")
         xx += wv + 0.12
-    footer(sl, log, "133 기관 정산은 테스트 토큰, 먼저 들어온 호가 7.80에 체결. 한도 사이 배분은 아직 온체인 경로에 잇지 않았습니다.", None)
+    footer(sl, log, "133 기관 정산은 테스트 토큰으로, 먼저 들어온 호가 7.80에 체결했습니다.", None)
 
 def s12_ai_role(sl, log, shot):
-    title(sl, log, "모델에는 서명 키가 없습니다", "모델은 설명, 엔진은 계산, 서명은 범위, 컨트랙트는 판정을 맡습니다")
+    title(sl, log, "모델에는 서명 키가 없습니다", "모델은 이해와 설명만 맡고, 숫자 · 서명 · 판정은 맡지 않습니다")
     steps = [("대화", "사용자가 말로 요청", PANEL, INK),
              ("언어 모델 · 로컬", "의도 이해, 읽기 도구로 시장 조회, 계획 설명", RETAIL_T, RETAIL),
              ("최적화 엔진", "상대·수량 조합, 가격 규칙, 수수료. 보내기 전 eth_call", NAVY, WHITE),
@@ -429,7 +416,7 @@ def s12_ai_role(sl, log, shot):
     n = len(steps)
     gap = 0.32
     bw = (CW - gap * (n - 1)) / n
-    y, h = 1.95, 1.75
+    y, h = 2.0, 1.5
     for i, (k, v, fill, col) in enumerate(steps):
         x = L + i * (bw + gap)
         box(sl, x, y, bw, h, fill=fill, line=POINT if fill == WHITE else None, lw=1.5)
@@ -437,7 +424,7 @@ def s12_ai_role(sl, log, shot):
         T(sl, x + 0.18, y + 0.62, bw - 0.36, 1.05, v, 12.5, color="DCE6F0" if fill == NAVY else SUB, lnspc=1.3)
         if i < n - 1:
             arrow(sl, x + bw + 0.03, y + h / 2, x + bw + gap - 0.03, y + h / 2, SUB)
-    by = 4.1
+    by = 3.95
     lw_ = 7.3
     box(sl, L, by, lw_, 2.5, fill=PANEL)
     T(sl, L + 0.3, by + 0.2, lw_ - 0.6, 0.35, "모델이 할 수 없는 것", 15, "Bold", INK)
@@ -458,25 +445,26 @@ def s12_ai_role(sl, log, shot):
 def s14_limits(sl, log, shot):
     title(sl, log, "수요와 소액 경제성은 아직 증명 못 했습니다", "분석 규칙을 먼저 커밋하고 메인넷 10개월 기록을 봤습니다")
     y = 1.9
-    chip(sl, L, y, "메인넷 10개월 · 사전 등록 분석 · 봇 추정 주소 제외 표본", OK)
     cw2 = (CW - 0.9) / 4
+    chip(sl, L, y, "메인넷 10개월 · 사전 등록 분석 · 봇 추정 주소 제외 표본", OK)
+    chip(sl, L + 3 * (cw2 + 0.3), y, "메인넷 실측 1건", OK)
     nums = [("666 WHSK", "5분 안에 맞출 수 있던 물량", "10개월 합계, 상한", RETAIL),
             ("0.41 USDT", "가스 뺀 절감", "10개월 합계, 상한", RETAIL),
             ("0 이하", "최근 90일 절감", "상한 기준", BAD),
-            ("−0.025 USDT", "0.5 WHSK 건의 운영자 손익", "메인넷 실측, 가스 뒤", BAD)]
+            ("−0.025 USDT", "0.5 WHSK 건의 운영자 손익", "가스 뒤", BAD)]
     for i, (v, lab, sub, col) in enumerate(nums):
         x = L + i * (cw2 + 0.3)
-        box(sl, x, y + 0.45, cw2, 1.6, fill=PANEL)
-        big(sl, x + 0.22, y + 0.62, cw2 - 0.3, v, lab, col, 24, 13, sub)
-    box(sl, L, 4.4, CW, 0.85, fill=RETAIL_T)
-    T(sl, L + 0.3, 4.4, CW - 0.6, 0.85, "손익분기는 한 건 약 65 WHSK(포크 추정)인데, 봇 추정 주소를 뺀 10개월 물량은 합쳐서 666 WHSK였습니다.",
-      14.5, "SemiBold", NAVY, anchor="ctr")
-    T(sl, L, 5.55, CW, 0.5, "빈도는 실제 주문으로만 알 수 있어, 사전 등록 파일럿이 필요합니다.", 15, "Bold", INK)
-    footer(sl, log, "스왑 50건 이상 주소를 뺀 표본(666 중 591이 한 쌍). 봇 포함 전체는 5분 창 37,150 WHSK, 순 절감 −232.9 USDT. 모두 추정 상한.", None)
+        box(sl, x, y + 0.5, cw2, 2.0, fill=PANEL)
+        big(sl, x + 0.22, y + 0.8, cw2 - 0.3, v, lab, col, 26, 13, sub)
+    box(sl, L, 4.85, CW, 1.1, fill=RETAIL_T)
+    log.fit(sl, L + 0.3, 4.85, CW - 0.6, 1.1,
+            "손익분기는 한 건 약 65 WHSK(포크 추정)인데 10개월 물량은 다 합쳐 666 WHSK였고, 그런 쌍의 빈도는 실제 주문으로만 알 수 있어 사전 등록 파일럿이 필요합니다.",
+            (15, 14.5, 14), "SemiBold", NAVY, what="12장 띠", anchor="ctr", lnspc=1.3)
+    footer(sl, log, "스왑 50건 이상 주소를 뺀 표본이며(666 중 591이 한 쌍), 봇 포함 전체는 5분 창 37,150 WHSK, 순 절감 −232.9 USDT로 모두 추정 상한입니다.", None)
 
 
 def s15_advance(sl, log, shot):
-    title(sl, log, "고도화 계획: 한계마다 조치 하나", "모두 향후 작업입니다. 날짜 대신 순서와 완료 기준으로 관리합니다")
+    title(sl, log, "고도화 계획: 한계마다 조치 하나", "모두 향후 작업이며, 날짜 대신 순서와 완료 기준으로 관리합니다")
     lanes = [("보안", "계획 전 풀 조작은 못 막습니다", "TWAP 괴리 한도를\n정산 조건에 넣기", RETAIL),
              ("비용", "정산 가스가 스왑의 약 5배\n(견적 네 번 계산, 633,639 gas)", "견적 계산 횟수 줄이기", RETAIL),
              ("제품", "정산 tx를 운영 스크립트가 보냅니다", "승인 뒤 워커가\n직접 정산", RETAIL),
@@ -496,9 +484,7 @@ def s15_advance(sl, log, shot):
         T(sl, x + 0.22, y + 2.63, bw - 0.44, 0.9, act, 15, "Bold", INK, lnspc=1.25)
     ay = 5.75
     box(sl, L, ay, CW, 0.7, fill=WHITE, line=LINE)
-    T(sl, L + 0.3, ay, 2.6, 0.7, "메인넷 파일럿 전에", 14, "Bold", INK, anchor="ctr")
-    T(sl, L + 2.9, ay, CW - 3.2, 0.7, "외부 감사 · 운영 키 역할 분리 · 버전 확정", 14, "SemiBold", NAVY, anchor="ctr")
-    chip(sl, R, 6.6, "향후", SUB, align="r")
+    T(sl, L, ay, CW, 0.7, "메인넷 파일럿 전에 외부 감사, 운영 키 역할 분리, 버전 확정을 마칩니다", 14.5, "SemiBold", INK, align="c", anchor="ctr")
     footer(sl, log, "633,639 gas는 메인넷 정산 1건 실측, 비교한 스왑은 포크의 HSKSwap 스왑 126,525 gas입니다.", None)
 
 def s16_plan(sl, log, shot):
@@ -522,7 +508,7 @@ def s16_plan(sl, log, shot):
         T(sl, x + 0.25, y + 1.68, bw - 0.5, 1.1, done, 15, "SemiBold", INK, lnspc=1.3)
     my = 5.2
     T(sl, L, my, 6, 0.35, "파일럿에서 잴 숫자", 15, "Bold", INK)
-    chip(sl, L + 2.4, my + 0.03, "향후 · 사전 등록", SUB)
+    chip(sl, R, my + 0.03, "향후 · 사전 등록", SUB, align="r")
     mw = (CW - 0.6) / 4
     for i, m in enumerate(["낸 주문 대비 체결 비율", "체결마다 양쪽 개선", "QuoteChanged 비율과 가스", "80 WHSK 이상 쌍의 빈도"]):
         x = L + i * (mw + 0.2)
@@ -531,15 +517,15 @@ def s16_plan(sl, log, shot):
     footer(sl, log, "", None)
 
 def s17_revenue(sl, log, shot):
-    title(sl, log, "수익 모델: 개선분 안에서만 받습니다", "지금은 가스 추정치만큼만. 요율 미정, 매출 실적 없음")
+    title(sl, log, "수익 모델: 개선분 안에서만 받습니다", "지금은 가스 추정치만큼만 받고, 요율은 미정, 매출 실적은 없습니다")
     y = 1.9
     lw_ = 7.0
     T(sl, L, y, lw_, 0.35, "크기별 개선액 나누기: 사용자 몫과 수수료", 14, "Bold", INK)
     chip(sl, L, y + 0.42, "메인넷 포크", SUB)
     stacked_bars(sl, L - 0.1, y + 0.75, lw_ + 0.1, 2.2, ["100 WHSK", "1,000 WHSK"],
-                 [("사용자 개선(양쪽 합)", [34.49, 93.71]), ("서비스 수수료", [65.51, 6.29])],
+                 [("사용자 개선 · 양쪽 합", [34.49, 93.71]), ("서비스 수수료", [65.51, 6.29])],
                  [POINT, "AAB6C3"], fmt='0"%";;;', label_size=12.5)
-    T(sl, L, y + 3.05, lw_, 0.65, "수수료는 서명한 상한 이하이고, 빼고도 HSKSwap보다 나아야 체결합니다. 클수록 사용자 몫이 커집니다.",
+    T(sl, L, y + 3.05, lw_, 0.65, "수수료는 서명한 상한 이하이고, 수수료를 빼고도 HSKSwap보다 나아야 체결합니다.",
       13, color=SUB, lnspc=1.3)
     T(sl, L, y + 3.85, lw_, 0.35, "운영자 손익(가스 뒤): 100 WHSK +0.0044 USDT, 1,000 WHSK +0.0035 USDT", 12.5, "SemiBold", INK)
     rx = L + lw_ + 0.4
@@ -558,7 +544,7 @@ def s17_revenue(sl, log, shot):
 
 
 def s18_proposal(sl, log, shot):
-    title(sl, log, "검증할 수 있는 해법을 제안합니다", "지금 바로 상용화할 수 있는 모델은 아닙니다. 증명한 것과 남은 것을 밝히고, 세 가지를 요청합니다")
+    title(sl, log, "검증할 수 있는 해법을 제안합니다", "지금 바로 상용화할 모델이 아니라, 증명한 것과 남은 것을 밝히고 세 가지를 요청하는 제안입니다")
     # one line: not commercial yet, proven vs not yet
     hy = 1.8
     hw = (CW - 0.25) / 2
@@ -590,7 +576,7 @@ def s18_proposal(sl, log, shot):
         box(sl, cx + cw2 - rw - 0.12, y + 0.12, rw, ch - 0.24, fill=POINT_T if col == POINT else PANEL)
         T(sl, cx + cw2 - rw, y + 0.17, rw - 0.25, 0.25, "요청", 10.5, "SemiBold", col)
         T(sl, cx + cw2 - rw, y + 0.4, rw - 0.25, 0.4, ask, 15, "Bold", INK)
-    footer(sl, log, "결과는 좋든 나쁘든 전부 공개합니다. 메인넷 기록 3건은 12장, 133 거부 9건은 개인 4건과 기관 5건입니다.", None)
+    footer(sl, log, "결과는 좋든 나쁘든 전부 공개하며, 메인넷 기록 3건은 11장, 133 거부 9건은 개인 4건과 기관 5건입니다.", None)
 
 # ====================================================================== appendix (Q&A)
 
@@ -634,18 +620,17 @@ SLIDES = [
     ("04", s04_match),
     ("05", s05_price),
     ("06", s06_chain_check),
-    ("07", s12_ai_role),
-    ("08", s08_inst_problem),
-    ("09", s08_architecture),
-    ("10", s10_inst_verify),
-    ("11", s12_demo),
-    ("12", s12_evidence),
-    ("13", s14_limits),
-    ("14", s15_advance),
-    ("15", s16_plan),
-    ("16", s17_revenue),
-    ("17", s18_proposal),
-    ("18", s17_closing),
+    ("07", s08_architecture),
+    ("08", s10_inst_verify),
+    ("09", s12_ai_role),
+    ("10", s12_demo),
+    ("11", s12_evidence),
+    ("12", s14_limits),
+    ("13", s15_advance),
+    ("14", s16_plan),
+    ("15", s17_revenue),
+    ("16", s18_proposal),
+    ("17", s17_closing),
     ("A1", qa_page("부록 1. 메인넷 1건이 증명한 것과 아닌 것", [
         ("메인넷 1건이 무엇을 증명합니까?",
          "배포 코드 해시가 저장소 빌드와 같은 컨트랙트가 정산 순간 견적을 다시 계산해 양쪽이 나을 때만 체결했다는 것입니다. 경제성과 수요는 아닙니다(팀 지갑, 마감 뒤, 0.5 WHSK, 가스 약 0.025 USDT가 개선 합계 240 μUSDT보다 큼)."),
@@ -692,10 +677,10 @@ SLIDES = [
 
 
 # ====================================================================== build
-NO_PAGE_NUM = {"01", "18"}  # cover and closing (dark slides) carry no page number
+NO_PAGE_NUM = {"01", "17"}  # cover and closing (dark slides) carry no page number
 # accent line above each title: retail slides purple, institutional blue, shared slides purple -> blue
-RETAIL_IDS = {"03", "04", "05", "06", "07"}
-INST_IDS = {"08", "09", "10"}
+RETAIL_IDS = {"04", "05", "06"}
+INST_IDS = {"07", "08"}
 
 
 def section_of(sid):
