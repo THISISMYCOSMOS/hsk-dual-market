@@ -73,7 +73,7 @@ HSK OptimalMarket입니다. 개인과 기관은 거래하는 목적이 다릅니
 
 ## 03
 
-발표 (약 45초)
+발표 (약 50초)
 개인 흐름은 네 단계입니다. 사용자가 한도와 최소 개선을 서명하면, 엔진이 반대 주문을 맞춰 가격을 계산하고, 컨트랙트가 HSKSwap 견적을 다시 확인해 둘 다 나을 때만 정산합니다. 기관 흐름도 네 단계입니다. 주문을 암호화해 보관하고, 기관이 한도를 위임 서명하면, 엔진이 상대와 가격을 계산하고, 컨트랙트가 그 한도를 검사해 정산합니다. 개인은 메인넷까지, 기관은 테스트넷 133과 모의 원장까지 왔습니다. 두 엔진의 입구는 대화형 AI 에이전트입니다. 주문을 이해하고 계획과 HSKSwap 대비 차이를 설명하지만, 숫자·서명·판정은 맡기지 않습니다. 그 이유는 데모 직전에 보여 드리겠습니다.
 
 출처: contracts/src/QuotedRetailSettlement.sol, contracts/src/InstitutionalSettlement.sol, backend/app/agent/orchestrator.py(로컬 Ollama, TRADE_MODEL qwen3:1.7b, CHAT_MODEL qwen2.5:3b, :25-26). 기관 채팅은 모델을 부르지 않고(service.py:252), 기관 검토·목표 기능이 같은 로컬 모델을 씁니다. AI 문장은 Track 1(AI Agent Trading) 틀을 1분 30초 무렵에 밝히려고 넣었습니다.
