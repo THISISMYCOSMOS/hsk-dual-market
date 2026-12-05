@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>심사위원 질의 대비</title>
+<style>
+@font-face { font-family: "Pretendard"; font-weight: 400; src: url("fonts/Pretendard-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 600; src: url("fonts/Pretendard-SemiBold.woff2") format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 700; src: url("fonts/Pretendard-Bold.woff2") format("woff2"); }
+:root {
+  --ink: #1a1d24; --sub: #5b6170; --line: #e3e6ec; --accent: #5b4fd6; --accent-bg: #f2f0fd;
+  --warn: #b4232c; --warn-bg: #fdf1f1; --ok-bg: #f4f6f9;
+}
+@page { size: A4; margin: 14mm 14mm 16mm 14mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #fff; }
+body { font-family: "Pretendard", sans-serif; color: var(--ink); font-size: 9.6pt; line-height: 1.55; word-break: keep-all; }
+h1 { font-size: 20pt; margin: 0 0 2mm; letter-spacing: -0.02em; }
+h2 { font-size: 13pt; margin: 7mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 2px solid var(--ink); letter-spacing: -0.01em; break-after: avoid; }
+h3 { font-size: 10.5pt; margin: 5mm 0 2mm; color: var(--accent); break-after: avoid; }
+p { margin: 0 0 2mm; }
+.meta { color: var(--sub); font-size: 9pt; margin-bottom: 4mm; }
+.lead { background: var(--ok-bg); border-radius: 2mm; padding: 3mm 4mm; margin: 3mm 0; }
+.formula { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5mm; margin: 3mm 0; }
+.formula div { border: 1px solid var(--line); border-radius: 2mm; padding: 2.5mm 3mm; }
+.formula b { display: block; color: var(--accent); font-size: 10pt; }
+.strength { border-left: 3px solid var(--accent); padding: 1.5mm 0 1.5mm 3.5mm; margin: 0 0 3mm; break-inside: avoid; }
+.strength .t { font-weight: 700; font-size: 10.5pt; }
+.strength .q { margin-top: 1mm; }
+.strength .n { color: var(--sub); font-size: 8.8pt; margin-top: 0.5mm; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm; font-size: 9pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.6mm 2mm; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--sub); font-size: 8.6pt; border-bottom: 1.5px solid var(--ink); }
+td.num { font-weight: 700; white-space: nowrap; }
+.env { display: inline-block; font-size: 7.6pt; font-weight: 600; padding: 0 1.4mm; border-radius: 1mm; background: var(--ok-bg); color: var(--sub); white-space: nowrap; }
+.qa { border: 1px solid var(--line); border-radius: 2mm; padding: 2.8mm 3.5mm; margin: 0 0 2.5mm; break-inside: avoid; }
+.qa .q { font-weight: 700; font-size: 10pt; margin-bottom: 1.5mm; }
+.qa .q .tag { font-size: 7.6pt; font-weight: 700; color: #fff; background: var(--warn); border-radius: 1mm; padding: 0.2mm 1.4mm; margin-left: 1.5mm; vertical-align: 1px; }
+.qa .a { background: var(--accent-bg); border-radius: 1.5mm; padding: 2mm 2.8mm; }
+.qa .more { margin-top: 1.5mm; color: #353a45; }
+.qa .more b { color: var(--ink); }
+.qa .warn { margin-top: 1.5mm; color: var(--warn); font-size: 8.8pt; }
+.fix td:first-child { white-space: nowrap; font-weight: 700; }
+.fix .bad { color: var(--warn); }
+.check li { margin-bottom: 1mm; }
+ul { margin: 1mm 0 2mm; padding-left: 5mm; }
+.pb { break-before: page; }
+.foot { margin-top: 6mm; color: var(--sub); font-size: 8pt; }
+</style>
+</head>
+<body>
+
+<h1>심사위원 질의 대비</h1>
+<div class="meta">HSK OptimalMarket · 박성준, 정유진 · 12/5 15:10 Track 1 오프라인 08번 · 팀당 10분</div>
+
+<div class="lead"><b>이 한 장의 원칙.</b> 단점은 한 문장으로 인정하고, 이미 되는 것과 다음 계획으로 끝냅니다. 숫자는 하나만, 환경(메인넷 · 포크 · 테스트넷)을 붙여서. 하지 않은 것은 했다고 말하지 않고, 계획은 "예정"이라고 붙입니다.</div>
+
+<h2>1. 답변 공식</h2>
+<div class="formula">
+  <div><b>① 짧게 인정</b>"지금은 ~까지입니다." 사과나 긴 설명 없이 한 문장.</div>
+  <div><b>② 이미 되는 것</b>"대신 핵심인 ~는 이미 메인넷에서 확인했습니다."</div>
+  <div><b>③ 다음 계획</b>"~를 더할 예정입니다." 날짜는 약속하지 않음.</div>
+</div>
+<p>말의 비율은 <b>인정 1 : 강점 2 : 계획 1</b>. 기본은 10초 답, 꼬리 질문이 오면 그때 늘립니다. 다른 팀 이름은 말하지 않고, "저희는 ~합니다"로만 비교합니다.</p>
+
+<h2>2. 밀 강점 세 가지</h2>
+<div class="strength">
+  <div class="t">① 시장을 예측하지 않아도 생기는 이득</div>
+  <div class="q">"저희는 시장을 맞히지 않아도 됩니다. 상대만 있으면 수수료와 가격 영향이 빠지고, 주문이 클수록 나눌 몫이 커집니다. 안 맞으면 아무것도 체결되지 않아 손해도 없습니다."</div>
+  <div class="n">숫자: 같은 HSKSwap 풀의 매수·매도 견적 차이 1,000 WHSK 0.64% → 10만 WHSK 4.44% <span class="env">메인넷 견적</span></div>
+</div>
+<div class="strength">
+  <div class="t">② "풀보다 나쁘지 않다"를 체인이 보장하고, 실패까지 공개</div>
+  <div class="q">"정산하는 순간 컨트랙트가 HSKSwap 견적을 다시 읽어, 둘 다 나을 때만 체결합니다. 거부한 두 건까지 지금 Blockscout에서 보실 수 있습니다."</div>
+  <div class="n">숫자: 견적이 1 μUSDT만 달라도 전체 되돌림, 개선이 모자라면 토큰 이동 0 <span class="env">메인넷</span></div>
+</div>
+<div class="strength">
+  <div class="t">③ 에이전트가 계산하고, 서명이 권한을 정하고, 체인이 판정</div>
+  <div class="q">"계산은 에이전트와 엔진이 하고, 사용자는 주문마다 한도에 서명하고, 그 범위는 체인이 지킵니다. 운영자인 저희도 그 범위를 벗어날 수 없습니다."</div>
+  <div class="n">숫자: 운영자가 일부러 규칙을 어긴 정산 3건(서명 필드 변경, 수수료 상한 초과, 운영자 키로 서명한 위임서) 모두 거부 <span class="env">테스트넷</span></div>
+</div>
+
+<h2>3. 외울 숫자</h2>
+<table>
+  <tr><th style="width:24%">숫자</th><th>뜻</th><th style="width:15%">환경</th></tr>
+  <tr><td class="num">체결 1 · 거부 2</td><td>같은 컨트랙트가 체결도, 두 종류의 거부도 함 (팀 지갑끼리 만든 조건)</td><td><span class="env">메인넷</span></td></tr>
+  <tr><td class="num">각 +120 μUSDT</td><td>0.5 WHSK 체결, 판매자·구매자 둘 다 약 0.30% 개선</td><td><span class="env">메인넷</span></td></tr>
+  <tr><td class="num">118 · 119 μUSDT</td><td>NoTrade 건의 실제 개선. 덱의 "120"은 부정확</td><td><span class="env">메인넷</span></td></tr>
+  <tr><td class="num">약 0.025 USDT</td><td>견적을 네 번 다시 계산하는 정산 한 건의 가스 (스왑의 약 5배)</td><td><span class="env">메인넷</span></td></tr>
+  <tr><td class="num">0.64% → 4.44%</td><td>1천 → 10만 WHSK 매수·매도 견적 차이. 같은 크기 상대가 있을 때 나눌 수 있는 상한</td><td><span class="env">메인넷 견적</span></td></tr>
+  <tr><td class="num">각 +0.237 USDT</td><td>1,000 WHSK 직접 체결, 수수료 뒤 개선</td><td><span class="env">포크</span></td></tr>
+  <tr><td class="num">각 약 +0.155 USDT</td><td>1,000 WHSK 중 600 직접 + 400 HSKSwap, 한 트랜잭션 혼합 정산</td><td><span class="env">포크</span></td></tr>
+  <tr><td class="num">6%</td><td>1,000 WHSK에서 수수료가 개선에서 차지하는 몫 (100 WHSK는 약 3분의 2)</td><td><span class="env">포크</span></td></tr>
+  <tr><td class="num">80 / 약 65 WHSK</td><td>백엔드가 받는 최소 크기 / 손익분기 추정</td><td><span class="env">포크</span></td></tr>
+  <tr><td class="num">22 + 12 · 4 + 5</td><td>개인 + 기관 정산 · 조건을 깬 정산 거부 (9건 모두)</td><td><span class="env">테스트넷</span></td></tr>
+  <tr><td class="num">29 / 29 · 516</td><td>권한 밖 요청 거부 · 테스트 개수(실패 0)</td><td><span class="env">로컬</span></td></tr>
+  <tr><td class="num">666 WHSK</td><td>10개월 사람 거래 중 5분 안에 맞출 수 있던 물량. 묻지 않으면 꺼내지 않음</td><td><span class="env">메인넷 기록</span></td></tr>
+</table>
+<p style="color:var(--sub);font-size:8.8pt">헷갈리면: 메인넷에서 실제로 돈이 오간 건 0.5 WHSK 한 건입니다. 크기별 숫자는 포크입니다.</p>
+
+<h2>4. 질문과 답</h2>
+<p style="color:var(--sub);font-size:8.8pt">보라 칸이 10초 답입니다. 아래 줄은 꼬리 질문이 오면 덧붙입니다. <span style="color:var(--warn);font-weight:700">최상</span> 표시는 블라인드 검토자 둘이 똑같이 짚은 질문입니다.</p>
+
+<h3>A. 아이디어 · 수요</h3>
+<div class="qa">
+  <div class="q">"반대 주문이 실제로 동시에 얼마나 있습니까?"<span class="tag">최상</span></div>
+  <div class="a">"지금은 드뭅니다. 하지만 안 맞으면 아무것도 체결되지 않아 평소대로 HSKSwap을 쓰면 되니 손해가 없고, 맞으면 풀이 얇을수록 크게 아낍니다. 그래서 큰 주문을 모으는 이유가 될 수 있다고 보고, 파일럿에서 빈도부터 재겠습니다."</div>
+  <div class="more">1,000 WHSK는 견적 차이 0.64%, 10만 WHSK는 4.44%입니다. 지정가 주문은 만료까지 기다리니 꼭 같은 순간일 필요도 없습니다. <b>숫자를 물으면:</b> 10개월 사람 거래에서 5분 안에 맞출 수 있던 물량 666 WHSK. 그래서 기록 분석이 아니라 파일럿으로 잽니다.</div>
+  <div class="warn">"자동으로 HSKSwap에 보낸다", "거래 속도가 빨라진다", "다른 체인에 비해", "유동성을 불러온다"(단정)는 쓰지 않습니다.</div>
+</div>
+<div class="qa">
+  <div class="q">"개인과 기관, 두 제품이라 10분에 흐려집니다."<span class="tag">최상</span></div>
+  <div class="a">"두 제품이 아니라 큰 주문을 위한 하나의 실행 계층입니다. 기준만 둘입니다. 공개 주문은 HSKSwap 견적보다 나은가, 비공개 주문은 직접 서명한 상대와 한도 안인가입니다."</div>
+  <div class="more">원리는 하나, 엔진이 계산하고 서명한 기준을 체인이 검사합니다. 기관 쪽은 여기에 주문 정보 보호와 목적 기반 계산을 더합니다.</div>
+</div>
+<div class="qa">
+  <div class="q">"기다렸다가 더 좋은 가격에 체결하는 방식과 뭐가 다릅니까?"</div>
+  <div class="a">"기다리는 게 아니라 상대를 찾습니다. 직접 맞춘 물량은 풀 수수료도 가격 영향도 내지 않아서, 주문이 클수록 나눌 몫이 커집니다. 그리고 두 사람 모두 나아야 하고, 그걸 컨트랙트가 강제합니다."</div>
+</div>
+
+<h3>B. AI · Track 1</h3>
+<div class="qa">
+  <div class="q">"트레이딩 에이전트가 아니라 매칭·정산 인프라 아닙니까? 왜 Track 1입니까?"<span class="tag">최상</span></div>
+  <div class="a">"트레이딩에는 무엇을 살지와 어떻게 체결할지, 두 결정이 있습니다. 저희 에이전트는 두 번째를 스스로 정합니다. 누구와, 얼마나, 어느 경로로, 얼마에, 아니면 체결하지 않을지입니다."</div>
+  <div class="more">언어 모델은 말을 주문으로 옮기고 왜 나은지 설명합니다. 자금을 다루는 에이전트라면 돈이 걸린 판정은 서명과 체인이 해야 한다는 설계입니다. <b>"그건 규칙 엔진 아닙니까?"</b> → "계산은 일부러 결정론적인 엔진에 맡겼습니다. 같은 입력에 같은 답이 나와야 재현하고 검증할 수 있으니까요. 에이전트는 엔진, 모델, 컨트랙트를 묶은 시스템입니다."</div>
+</div>
+<div class="qa">
+  <div class="q">"모델이 잘못 이해하거나 프롬프트 주입을 받으면요?"</div>
+  <div class="a">"모델에는 서명 키도 전송 도구도 없습니다. 잘못 이해해도 최악은 잘못 채운 주문서이고, 사용자가 확인하고 서명하기 전까지는 아무것도 실행되지 않습니다."</div>
+  <div class="more">초안의 수량과 가격은 규칙 파서가 뽑고, 모델이 낸 값이 서버 값과 다르면 버립니다. 권한 밖 요청 29건을 모두 막았습니다(로컬 테스트). 모델은 로컬에서만 돌려 주문 내용이 외부 AI 서비스로 나가지 않습니다.</div>
+</div>
+
+<h3>C. 다른 방식과 비교</h3>
+<div class="qa">
+  <div class="q">"HashKey 위의 CoW Swap 아닙니까?" <span style="font-weight:400;color:var(--sub);font-size:8.8pt">(먼저 꺼내지 않고, 물으면)</span><span class="tag">최상</span></div>
+  <div class="a">"주문을 직접 맞추는 방식은 CoW와 같은 계열이 맞습니다. 다만 CoW는 사용자가 서명한 한도가까지만 컨트랙트가 강제하고, 풀보다 나은지는 솔버 경쟁 규칙에 맡깁니다. 저희는 그 비교 자체를 정산 트랜잭션 안에서 컨트랙트가 합니다."</div>
+  <div class="more">솔버 경쟁 대신 운영자가 하나라는 점은 물으면 인정합니다.</div>
+  <div class="warn">"CoW보다 안전하다", "CoW는 HashKey Chain에 없다"는 쓰지 않습니다.</div>
+</div>
+<div class="qa">
+  <div class="q">"다른 팀도 AI를 볼트·한도로 묶던데 차별점이 뭡니까?"</div>
+  <div class="a">"저희 차별점은 제한보다 시장 구조입니다. 두 주문을 서로 맞추고, 두 사람 모두 그 순간 HSKSwap보다 나을 때만 체결합니다. AI에게는 한도 있는 지갑 대신 키 자체를 주지 않았습니다."</div>
+</div>
+<div class="qa">
+  <div class="q">"바로 앞 팀도 체결 전에 다시 확인한다던데요?"</div>
+  <div class="a">"저희 확인은 보내기 전이 아니라 정산 트랜잭션 안에서 컨트랙트가 합니다. 메인넷에서 실제로 되돌린 기록도 있습니다. 그리고 시장 사이 차익이 아니라, 두 사용자가 풀에 내던 비용을 아끼게 하는 구조입니다."</div>
+</div>
+<div class="qa">
+  <div class="q">"기관은 이미 RFQ로 거래하는데 뭐가 다릅니까?"</div>
+  <div class="a">"RFQ는 마켓메이커 호가에 스프레드를 내는 구조이고, 저희는 서로 허용한 기관끼리 한도 사이 몫을 반반 나눕니다. RFQ를 대체하기보다 RFQ 전에 먼저 맞춰 보는 단계로 봅니다."</div>
+  <div class="warn">"RFQ보다 나은 가격"은 쓰지 않습니다. 실제 RFQ와 비교한 자료가 없습니다.</div>
+</div>
+
+<h3>D. 컨트랙트 · 메인넷</h3>
+<div class="qa">
+  <div class="q">"메인넷에서 몇 건 했습니까?"</div>
+  <div class="a">"체결과 두 종류의 거부, 세 건을 메인넷에서 보였습니다. 팀 지갑끼리 조건을 만든 시연입니다. 같은 컨트랙트가 맞으면 체결하고, 견적이 바뀌면 되돌리고, 조건에 못 미치면 토큰을 움직이지 않는다는 세 동작입니다."</div>
+  <div class="more">배포 코드는 저장소 빌드와 같고, 지금 Blockscout에서 바로 보실 수 있습니다.</div>
+</div>
+<div class="qa">
+  <div class="q">"8장에 120이라고 했는데 기록은 118, 119네요."</div>
+  <div class="a">"정확한 값은 118과 119입니다. HSKSwap 견적 대비 개선이고, 서명한 최소 1 USDT에 못 미쳐 체결 0건으로 끝났습니다. 핵심은 같습니다. 조건에 못 미치면 컨트랙트가 토큰을 움직이지 않습니다."</div>
+</div>
+<div class="qa">
+  <div class="q">"하나는 실패(revert)이고 하나는 성공인데 왜 다릅니까?"</div>
+  <div class="a">"견적이 바뀌면 계획의 전제가 깨진 거라 전부 되돌립니다. 견적은 맞는데 개선이 모자라면 '이번엔 안 맞음'이라 체결 0건을 정상 결과로 남기고, 같은 주문이 다음에 다시 맞을 수 있게 합니다."</div>
+  <div class="more">평소에는 보내기 전에 미리 실행해 보고 체결 결과가 아니면 보내지 않습니다. 메인넷 NoTrade 건은 거부 기록을 남기려고 일부러 보낸 것입니다.</div>
+</div>
+<div class="qa">
+  <div class="q">"메인넷은 직접 체결만 했는데, 남는 양을 풀로 보내는 경로는요?"</div>
+  <div class="a">"메인넷에서는 핵심인 직접 체결과 두 가지 거부를 사전에 정한 조건대로 보였습니다. 남는 양을 HSKSwap으로 보내는 혼합 정산은 같은 배포 코드 안에 있고, 메인넷 풀 상태를 복사한 포크에서 검증했습니다. 메인넷 실거래는 파일럿에서 확인할 예정입니다."</div>
+  <div class="more">포크에서 1,000 WHSK를 600 직접, 400 HSKSwap으로 한 트랜잭션에 정산해 양쪽 각 약 0.155 USDT 나았습니다.</div>
+  <div class="warn">"풀로 보내는 건 연결이 안 돼 있다"고 말하지 않습니다. 코드는 있고 메인넷 실행만 안 했습니다. 상대가 아예 없으면 자동으로 풀에 보내지 않습니다(견적만 보여 줌).</div>
+</div>
+<div class="qa">
+  <div class="q">"계획 전에 풀 가격을 밀어 놓으면요? TWAP으로 막는다면서요?"</div>
+  <div class="a">"계획 뒤의 가격 변동은 이미 컨트랙트가 되돌리고, 계획 전 조작이 있어도 각자 서명한 한도가격이 바닥으로 남습니다. 여기에 풀 가격이 평균에서 크게 벗어나면 체결하지 않는 TWAP 조건을 더할 계획입니다."</div>
+  <div class="warn">TWAP 조건은 아직 구현 전입니다. "막습니다"라고 현재형으로 말하지 않습니다.</div>
+</div>
+<div class="qa">
+  <div class="q">"정산 가스가 스왑의 5배면 작은 주문은요?"</div>
+  <div class="a">"작은 주문은 대상이 아닙니다. 견적을 체인에서 네 번 다시 계산하는 안전장치 비용이고, 그래도 메인넷에서 한 건 약 0.025 USDT였습니다. 같은 견적을 한 번만 계산하게 줄이는 게 다음 작업입니다."</div>
+  <div class="more">지금 백엔드는 80 WHSK 이상만 받고, 손익분기는 포크 추정 약 65 WHSK입니다.</div>
+</div>
+<div class="qa">
+  <div class="q">"운영자가 하나면 결국 중앙화 아닙니까?"</div>
+  <div class="a">"수탁하지 않습니다. 자금은 정산 직전까지 사용자 지갑에 있고, 운영자는 서명한 범위 밖으로 한 푼도 못 옮깁니다. 테스트넷에서 운영자가 일부러 규칙을 어긴 정산 세 건이 모두 거부됐습니다."</div>
+  <div class="more">운영자가 하나인 건 맞습니다. 관리자는 정지만 할 수 있고, 운영 키 분리가 다음 단계입니다.</div>
+</div>
+<div class="qa">
+  <div class="q">"감사는 받았습니까?"</div>
+  <div class="a">"외부 감사는 실자금 운영 전 단계로 계획돼 있습니다. 지금은 테스트 516개가 새 환경에서 실패 없이 통과했고, 조건을 깬 정산이 테스트넷과 메인넷에서 실제로 거부되는 것까지 확인했습니다."</div>
+</div>
+
+<h3>E. 보안 · 기관</h3>
+<div class="qa">
+  <div class="q">"오프체인 보안은 온체인만큼 강하지 않은데, AES로 충분합니까?"</div>
+  <div class="a">"체인은 위변조를 막아 주지만 비밀은 지켜 주지 못합니다. 올리는 순간 모두 공개되니까요. 그래서 비밀이 필요한 주문 원본은 오프체인에서 표준 암호인 AES-256-GCM으로 잠그고, 돈이 걸린 조건은 체인이 지키게 나눴습니다. 오프체인이 뚫려도 잃는 건 비밀이지 돈이 아닙니다."</div>
+  <div class="more">보낼 때는 서버 공개키로 봉인하고, 저장은 기록마다 잠급니다. <b>"AES 자체는?"</b> → "알고리즘은 표준이라 약한 곳이 아닙니다. 약한 곳은 키 관리이고, 관리형 키 보관이 다음 단계입니다." <b>"E2E입니까?"</b> → "계산할 때 서버가 풀기 때문에 엄밀한 E2E는 아닙니다." <b>"주문마다 키가 다릅니까?"</b> → "키는 하나이고, 기록마다 새 nonce로 따로 암호화합니다."</div>
+</div>
+<div class="qa">
+  <div class="q">"기관 쪽에 TEE를 씁니까?"</div>
+  <div class="a">"지금은 서버가 복호화해 매칭하고, 증명 없이 TEE라고 하지 않도록 원격 증명 요청은 거절하게 만들었습니다. 다음 단계는 하드웨어 격리와 원격 증명으로, 운영자인 저희도 주문을 못 보게 하는 것입니다."</div>
+</div>
+<div class="qa">
+  <div class="q">"기관은 어떻게 테스트했고, 메인넷은요?"</div>
+  <div class="a">"기관 정산 컨트랙트를 테스트넷에 배포해 정산 12건, 조건을 깬 5건 거부를 확인했고, 앱 주문 한 건도 실제로 정산됐습니다. 실제 기관 자산은 공식 권한이 필요해서 일부러 테스트 토큰으로 했고, 메인넷은 권한을 얻은 뒤 단계입니다."</div>
+  <div class="more">거부 다섯 가지: 만료, 허용 안 된 상대, 한도 위반, 운영자 키로 서명한 위임서, 두 번 정산. 다음은 앱 주문과 위임서 서명을 잇는 것입니다.</div>
+</div>
+<div class="qa">
+  <div class="q">"Treasury는 어떤 최적화 모델입니까?"</div>
+  <div class="a">"지금은 등록된 매도 주문으로 기한 안에 목표 금액을 채울 수 있는지, 모자라면 얼마인지를 계산합니다. 기관에게 필요한 답이 가격이 아니라 '채울 수 있나'라서 그 질문부터 풀었습니다. 보유 하한, 환매 비용을 더한 정식 모델로 넓히는 게 다음 단계입니다."</div>
+</div>
+
+<h3>F. HashKey · 사업</h3>
+<div class="qa">
+  <div class="q">"HSKSwap LP 수익을 가져가는 것 아닙니까?"</div>
+  <div class="a">"겹치는 물량만큼은 LP 몫이 사용자에게 갑니다. 대신 HSKSwap을 대체하지 않고, 기준 가격과 남는 물량의 출구로 계속 씁니다. 그래서 LP와 나누는 방식을 HSKSwap 팀과 함께 설계하고 싶습니다."</div>
+  <div class="warn">"HSKSwap과 협의 중"은 쓰지 않습니다. 이야기한 기록이 없습니다.</div>
+</div>
+<div class="qa">
+  <div class="q">"풀로 안 보내면 HashKey에는 손해 아닙니까?"</div>
+  <div class="a">"모든 정산은 HashKey Chain 위에서 HSK 가스로 이뤄지고, 기준 가격과 남는 물량도 HSKSwap입니다. 목표는 지금 이 풀에서는 비싸서 못 하는 큰 거래를 체인 위로 끌어오는 것입니다."</div>
+</div>
+<div class="qa">
+  <div class="q">"HashKey Chain의 강점을 어떻게 썼습니까?"</div>
+  <div class="a">"낮은 가스 덕분에 정산 트랜잭션 안에서 견적을 네 번 다시 계산하는 무거운 검사도 한 건 약 0.025 USDT로 할 수 있었습니다. 그리고 HSKSwap을 기준선으로 메인넷 주소에 고정했습니다."</div>
+  <div class="more">기관 쪽은 위임서에 허용 상대 목록을 두어 HashKey의 기관·규제 인프라와 이어질 자리를 만들었습니다. 공식 연동 조건을 논의하고 싶습니다.</div>
+</div>
+<div class="qa">
+  <div class="q">"Trust On-Chain이면 결국 HashKey Chain을 믿으라는 것 아닙니까?"</div>
+  <div class="a">"체인이 코드를 정확히 실행한다는 전제는 맞습니다. 저희가 없앤 건 그 위에서 저희 서버와 운영자를 믿어야 하는 부분입니다. 계산은 저희가 해도 체결 판정은 저희 손을 떠나 있습니다."</div>
+</div>
+<div class="qa">
+  <div class="q">"돈은 어떻게 법니까?"</div>
+  <div class="a">"사용자가 이득을 볼 때만 받습니다. 수수료는 개선분 안에서, 사용자가 서명한 상한 이하로만 받고, 수수료를 내고도 HSKSwap보다 나아야 체결됩니다. 지금은 가스 추정치만큼 받고, 요율은 파일럿 뒤 정합니다."</div>
+  <div class="more">1,000 WHSK에서는 수수료가 개선의 약 6%라 사용자 몫이 대부분입니다(포크).</div>
+</div>
+
+<h2>5. 덱 · 대본 문구 주의</h2>
+<table class="fix">
+  <tr><th style="width:14%">어디</th><th style="width:40%">덱·대본 문구</th><th>질문이 오면 이렇게</th></tr>
+  <tr><td>8장 카드</td><td class="bad">"순절감액이 120 μUSDT"</td><td>실제 118·119, 가스 뺀 값이 아니라 HSKSwap 견적 대비 개선</td></tr>
+  <tr><td>8장 대본</td><td class="bad">"세 건 모두 이 장의 QR로 확인"</td><td>8장에는 QR이 없음. "마지막 장 QR의 컨트랙트 페이지에서"</td></tr>
+  <tr><td>14장 대본</td><td class="bad">"TWAP … 조건으로 막습니다"</td><td>구현 전. "더할 계획입니다"</td></tr>
+  <tr><td>12장 대본</td><td class="bad">"모델이 읽기 도구로 시장을 조회"</td><td>어떤 도구를 부를지는 서버 규칙이 정하고, 모델은 결과를 설명</td></tr>
+  <tr><td>5장</td><td class="bad">DEX 방식 · "조건 미충족 → 기존 경로"</td><td>상대가 없으면 견적만 보여 주고 사용자가 직접 스왑. 혼합은 포크에서 확인</td></tr>
+  <tr><td>11장</td><td class="bad">"Treasury Optimization Engine"</td><td>지금은 목표 충족 여부와 부족액 계산(모의 원장). 화면은 확장안</td></tr>
+  <tr><td>14장</td><td class="bad">"최소 주문량 80 WHSK 설정"</td><td>백엔드가 받아 주는 최소 크기. 손익분기는 약 65(포크 추정)</td></tr>
+  <tr><td>17장 QR</td><td class="bad">README "No mainnet deployment"</td><td>제출 시점 문장 그대로. 메인넷 기록은 별도 문서와 체인에 있음</td></tr>
+</table>
+
+<h2>6. 바꿔 말할 표현</h2>
+<table class="fix">
+  <tr><th style="width:42%">이렇게 말하지 않고</th><th>이렇게 말합니다</th></tr>
+  <tr><td class="bad">"그건 못 막습니다" (로 끝내기)</td><td>"~는 이미 막고, ~는 다음에 더할 계획입니다"</td></tr>
+  <tr><td class="bad">"수요가 없습니다"</td><td>"지금 기록에서는 드물고, 안 맞아도 손해가 없는 구조입니다"</td></tr>
+  <tr><td class="bad">"AI가 최적 가격을 찾습니다"</td><td>"가격은 두 사람 이득이 같아지게 나누는 규칙입니다"</td></tr>
+  <tr><td class="bad">"AI가 자동으로 거래합니다"</td><td>"에이전트가 체결 계획을 세우고, 실행은 사용자 서명이 허락합니다"</td></tr>
+  <tr><td class="bad">"MEV에 안전합니다"</td><td>"앞에서 풀을 움직이면 정산이 통째로 되돌려집니다"</td></tr>
+  <tr><td class="bad">"종단 간(E2E) 암호화입니다"</td><td>"브라우저에서 서비스까지 봉인하고, 자금 조건은 체인이 지킵니다"</td></tr>
+  <tr><td class="bad">"TEE로 보호합니다"</td><td>"지금은 서버가 복호화하고, 하드웨어 격리는 다음 단계입니다"</td></tr>
+  <tr><td class="bad">"실사용자", "기관 메인넷 정산"</td><td>"실제 주문은 파일럿에서", "기관은 테스트넷에서 위임서 정산을 확인"</td></tr>
+  <tr><td class="bad">"HSKSwap과 협의 중", "다른 팀보다 안전"</td><td>"함께 설계하고 싶습니다", "저희가 검사하는 건 이것입니다"</td></tr>
+</table>
+
+<h2>7. 현장 체크리스트</h2>
+<ul class="check">
+  <li><b>탭 미리 열기:</b> 메인넷 컨트랙트 Blockscout 페이지, 체결 <code>0x908c…a03f3</code>, QuoteChanged <code>0x2d26…51e2</code>, NoTrade <code>0x802e…87d8</code>. "보여 줄 수 있냐"에 바로 화면을 돌립니다.</li>
+  <li><b>메인넷 소스 검증 여부는 발표 전 탐색기에서 직접 확인.</b> 확인 전에는 "배포 코드 해시가 저장소 빌드와 같습니다"로만 말합니다.</li>
+  <li><b>역할 나누기:</b> 한 사람이 답하고, 다른 한 사람은 탭과 숫자를 맡습니다.</li>
+  <li><b>모를 때:</b> "그 부분은 확인하지 못했습니다. 저희 쪽에서 확실한 건 ~입니다." 지어내지 않습니다.</li>
+  <li><b>마지막 한 줄:</b> "체결되면 두 사람 모두 HSKSwap보다 낫고, 그 판정은 체인이 합니다. 감사합니다."</li>
+</ul>
+
+<div class="foot">근거와 전체 질문 목록: docs/demo-day/judge-qa.md · 장별 기술 질문: judge-tech-questions.md · 답변 가이드: judge-answer-guide.md</div>
+</body>
+</html>
