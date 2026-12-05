@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>핵심 질문 13</title>
+<style>
+@font-face { font-family: "Pretendard"; font-weight: 400; src: url("fonts/Pretendard-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 600; src: url("fonts/Pretendard-SemiBold.woff2") format("woff2"); }
+@font-face { font-family: "Pretendard"; font-weight: 700; src: url("fonts/Pretendard-Bold.woff2") format("woff2"); }
+:root { --ink:#1a1d24; --sub:#5b6170; --line:#e3e6ec; --accent:#5b4fd6; --accent-bg:#f2f0fd; --warn:#b4232c; }
+@page { size: A4; margin: 13mm 14mm 14mm 14mm; }
+* { box-sizing: border-box; }
+html, body { margin:0; padding:0; background:#fff; }
+body { font-family:"Pretendard",sans-serif; color:var(--ink); font-size:9.8pt; line-height:1.5; word-break:keep-all; }
+h1 { font-size:18pt; margin:0 0 1mm; letter-spacing:-0.02em; }
+.meta { color:var(--sub); font-size:8.8pt; margin-bottom:3mm; }
+.rule { background:#f4f6f9; border-radius:2mm; padding:2.5mm 3.5mm; margin-bottom:3mm; font-size:9.2pt; }
+.str { display:grid; grid-template-columns:repeat(3,1fr); gap:2mm; margin-bottom:4mm; }
+.str div { border-left:3px solid var(--accent); padding:1mm 0 1mm 2.5mm; font-size:8.8pt; }
+.str b { display:block; font-size:9.4pt; }
+.qa { padding:2.4mm 0 2.6mm; border-top:1px solid var(--line); break-inside:avoid; }
+.q { font-weight:700; font-size:10.2pt; margin-bottom:1.2mm; }
+.q .n { display:inline-block; width:6mm; color:var(--accent); }
+.q .tag { font-size:7.4pt; color:#fff; background:var(--warn); border-radius:1mm; padding:0.2mm 1.3mm; margin-left:1.5mm; vertical-align:1px; }
+.a { background:var(--accent-bg); border-radius:1.5mm; padding:1.8mm 2.6mm; margin-left:6mm; }
+.m { margin:1.2mm 0 0 6mm; color:#3a3f4b; font-size:9.2pt; }
+.w { margin:1mm 0 0 6mm; color:var(--warn); font-size:8.8pt; }
+.box { border:1.5px solid var(--warn); border-radius:2mm; padding:2.5mm 3.5mm; margin-top:4mm; break-inside:avoid; }
+.box b { color:var(--warn); }
+.box ul { margin:1mm 0 0; padding-left:5mm; }
+</style>
+</head>
+<body>
+
+<h1>핵심 질문 13</h1>
+<div class="meta">HSK OptimalMarket · 12/5 15:10 · 보라 칸은 그대로 말할 10초 답, 그 아래는 꼬리 질문이 오면</div>
+
+<div class="rule"><b>답하는 법:</b> 단점은 한 문장으로 인정 → 이미 되는 것 → 다음 계획. 약점으로 끝내지 않고, 하지 않은 것은 했다고 말하지 않습니다.</div>
+
+<div class="str">
+  <div><b>① 예측 없이 생기는 이득</b>상대만 있으면 수수료·가격 영향이 빠지고, 클수록 커짐 (0.64% → 4.44%)</div>
+  <div><b>② 체인이 보장, 실패도 공개</b>정산 순간 HSKSwap 견적을 다시 읽어 둘 다 나을 때만 체결. 메인넷 거부 2건</div>
+  <div><b>③ 계산은 에이전트, 판정은 체인</b>운영자인 저희도 서명 범위를 못 벗어남. 운영자 위반 3건 거부(테스트넷)</div>
+</div>
+
+<div class="qa">
+  <div class="q"><span class="n">1</span>"반대 주문이 실제로 동시에 얼마나 있습니까?"<span class="tag">최상</span></div>
+  <div class="a">"지금은 드뭅니다. 하지만 안 맞으면 아무것도 체결되지 않아 평소대로 HSKSwap을 쓰면 되니 손해가 없고, 맞으면 풀이 얇을수록 크게 아낍니다. 그래서 큰 주문을 모으는 이유가 될 수 있다고 보고, 파일럿에서 빈도부터 재겠습니다."</div>
+  <div class="m">1,000 WHSK는 견적 차이 0.64%, 10만 WHSK는 4.44%입니다.</div>
+  <div class="w">"자동으로 HSKSwap에 보낸다"고 말하지 않기.</div>
+</div>
+
+<div class="qa">
+  <div class="q"><span class="n">2</span>"매칭·정산 인프라 아닙니까? 왜 AI 트레이딩 트랙입니까?"<span class="tag">최상</span></div>
+  <div class="a">"트레이딩에는 무엇을 살지와 어떻게 체결할지, 두 결정이 있습니다. 저희 에이전트는 두 번째를 스스로 정합니다. 누구와, 얼마나, 어느 경로로, 얼마에, 아니면 체결하지 않을지입니다."</div>
+  <div class="m">"규칙 엔진 아닙니까?" → "계산은 일부러 결정론적인 엔진에 맡겼습니다. 에이전트는 엔진, 모델, 컨트랙트를 묶은 시스템이고, 돈이 걸린 판정은 서명과 체인이 합니다."</div>
+</div>
+
+<div class="qa">
+  <div class="q"><span class="n">3</span>"HashKey 위의 CoW Swap 아닙니까?" (먼저 꺼내지 않음)<span class="tag">최상</span></div>
+  <div class="a">"같은 계열이 맞습니다. 다만 CoW는 서명한 한도가까지만 컨트랙트가 강제하고, 풀보다 나은지는 솔버 경쟁 규칙에 맡깁니다. 저희는 그 비교 자체를 정산 트랜잭션 안에서 컨트랙트가 합니다."</div>
+</div>
+
+<div class="qa">
+  <div class="q"><span class="n">4</span>"개인과 기관, 두 제품이라 흐려집니다."<span class="tag">최상</span></div>
+  <div class="a">"두 제품이 아니라 큰 주문을 위한 하나의 실행 계층입니다. 기준만 둘입니다. 공개 주문은 HSKSwap 견적보다 나은가, 비공개 주문은 직접 서명한 상대와 한도 안인가입니다."</div>
+</div>
+
+<div class="qa">
+  <div class="q"><span class="n">5</span>"바로 앞 팀도 체결 전에 다시 확인한다던데요?"</div>
+  <div class="a">"저희 확인은 보내기 전이 아니라 정산 트랜잭션 안에서 컨트랙트가 합니다. 메인넷에서 실제로 되돌린 기록도 있습니다. 그리고 시장 사이 차익이 아니라, 두 사용자가 풀에 내던 비용을 아끼는 구조입니다."</div>
+</div>
+
+<div class="qa">
+  <div class="q"><span class="n">6</span>"메인넷에서 몇 건 했고, 풀로 보내는 경로도 했습니까?"</div>
+  <div class="a">"체결과 두 종류의 거부, 세 건을 메인넷에서 보였습니다. 팀 지갑끼리 조건을 만든 시연입니다. 남는 양을 HSKSwap으로 보내는 혼합 정산은 같은 배포 코드 안에 있고, 메인넷 상태를 복사한 포크에서 검증했습니다."</div>
+  <div class="w">"풀로 보내는 건 연결이 안 돼 있다"고 말하지 않기. 코드는 있고 메인넷 실행만 안 함.</div>
+</div>
+
+<div class="qa">
+  <div class="q"><span class="n">7</span>"8장에 120이라고 했는데 기록은 118, 119네요."</div>
+  <div class="a">"정확한 값은 118과 119입니다. HSKSwap 견적 대비 개선이고, 서명한 최소 1 USDT에 못 미쳐 체결 0건으로 끝났습니다. 조건에 못 미치면 컨트랙트가 토큰을 움직이지 않는다는 핵심은 같습니다."</div>
+</div>
+
+<div class="qa">
+  <div class="q"><span class="n">8</span>"계획 전에 풀 가격을 밀어 놓으면요?"</div>
+  <div class="a">"계획 뒤의 변동은 이미 컨트랙트가 되돌리고, 계획 전 조작이 있어도 각자 서명한 한도가격이 바닥으로 남습니다. 여기에 TWAP 조건을 더할 계획입니다."</div>
+  <div class="w">TWAP은 구현 전. "막습니다"라고 현재형으로 말하지 않기.</div>
+</div>
+
+<div class="qa">
+  <div class="q"><span class="n">9</span>"HSKSwap LP 수익을 가져가는 것 아닙니까? HashKey에 손해 아닙니까?"</div>
+  <div class="a">"겹치는 물량만큼은 LP 몫이 사용자에게 갑니다. 대신 HSKSwap을 대체하지 않고 기준 가격과 남는 물량의 출구로 계속 쓰고, 모든 정산은 HashKey Chain 위에서 이뤄집니다. LP와 나누는 방식은 HSKSwap 팀과 함께 설계하고 싶습니다."</div>
+</div>
+
+<div class="qa">
+  <div class="q"><span class="n">10</span>"오프체인 보안은 약한데, AES로 충분합니까?"</div>
+  <div class="a">"체인은 위변조를 막아 주지만 비밀은 지켜 주지 못합니다. 그래서 주문 원본은 오프체인에서 표준 암호인 AES-256-GCM으로 잠그고, 돈이 걸린 조건은 체인이 지키게 나눴습니다. 오프체인이 뚫려도 잃는 건 비밀이지 돈이 아닙니다."</div>
+  <div class="m">"E2E입니까?" → "계산할 때 서버가 풀어서 엄밀한 E2E는 아닙니다. 하드웨어 격리가 다음 단계입니다."</div>
+</div>
+
+<div class="qa">
+  <div class="q"><span class="n">11</span>"운영자가 하나면 결국 중앙화 아닙니까?"</div>
+  <div class="a">"수탁하지 않습니다. 자금은 정산 직전까지 사용자 지갑에 있고, 운영자는 서명한 범위 밖으로 못 옮깁니다. 테스트넷에서 운영자가 일부러 규칙을 어긴 정산 세 건이 모두 거부됐습니다."</div>
+</div>
+
+<div class="qa">
+  <div class="q"><span class="n">12</span>"기관은 어떻게 테스트했고, 메인넷은요?"</div>
+  <div class="a">"기관 정산 컨트랙트를 테스트넷에 배포해 정산 12건, 조건을 깬 5건 거부를 확인했습니다. 실제 기관 자산은 공식 권한이 필요해서 일부러 테스트 토큰으로 했고, 메인넷은 권한을 얻은 뒤 단계입니다."</div>
+</div>
+
+<div class="qa">
+  <div class="q"><span class="n">13</span>"감사는 받았습니까?"</div>
+  <div class="a">"외부 감사는 실자금 운영 전 단계로 계획돼 있습니다. 지금은 테스트 516개가 실패 없이 통과했고, 조건을 깬 정산이 테스트넷과 메인넷에서 실제로 거부되는 것까지 확인했습니다."</div>
+</div>
+
+<div class="box">
+  <b>덱에서 찔릴 곳 세 개</b>
+  <ul>
+    <li>8장 NoTrade "순절감액 120" → 실제 118·119, HSKSwap 견적 대비 개선 (7번)</li>
+    <li>8장 대본 "이 장의 QR로" → 8장에는 QR이 없음. "마지막 장 QR에서"</li>
+    <li>14장 대본 "TWAP으로 막습니다" → "더할 계획입니다" (8번)</li>
+  </ul>
+</div>
+
+</body>
+</html>
